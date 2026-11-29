@@ -1,17 +1,14 @@
 "use client";
 
-import Image from "next/image";
 import { m as motion, useReducedMotion } from "framer-motion";
 import { useCallback, useRef, useState } from "react";
+import { PostImage } from "@/components/blog/post-image";
 import { AlbumTitle } from "@/components/photos/album-title";
 import { ScrollReveal } from "@/components/scroll-reveal";
 import { CONTENT_SUBTITLE_CLASSES } from "@/components/ui/class-constants";
 import { BackButton } from "@/components/ui/back-button";
 import { photosEntranceVariants } from "@/lib/photos-motion";
 import type { Photo } from "@/types/content";
-
-const BLUR_DATA_URL =
-  "data:image/jpeg;base64,/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AJQAB/9k=";
 
 type Props = {
   title: string;
@@ -77,35 +74,24 @@ export function PhotoAlbumMotion({ title, slug, description, photos }: Props) {
               className="grid grid-cols-2 gap-4"
             >
               <figure className="m-0">
-                <Image
-                  key={photo.src}
+                <PostImage
                   src={photo.src}
                   alt={photo.alt}
                   width={photo.width ?? DEFAULT_IMG_W}
                   height={photo.height ?? DEFAULT_IMG_H}
-                  style={{ width: "100%", height: "auto" }}
                   sizes={DUET_SIZES}
-                  placeholder="blur"
-                  blurDataURL={BLUR_DATA_URL}
-                  quality={72}
-                  className="rounded-md border border-border"
+                  rounded="rounded-md"
                   priority={index === 0}
-                  fetchPriority={index === 0 ? "high" : undefined}
                 />
               </figure>
               <figure className="m-0">
-                <Image
-                  key={photo.duetWith.src}
+                <PostImage
                   src={photo.duetWith.src}
                   alt={photo.duetWith.alt}
                   width={photo.duetWith.width ?? DEFAULT_IMG_W}
                   height={photo.duetWith.height ?? DEFAULT_IMG_H}
-                  style={{ width: "100%", height: "auto" }}
                   sizes={DUET_SIZES}
-                  placeholder="blur"
-                  blurDataURL={BLUR_DATA_URL}
-                  quality={72}
-                  className="rounded-md border border-border"
+                  rounded="rounded-md"
                 />
               </figure>
             </ScrollReveal>
@@ -119,19 +105,15 @@ export function PhotoAlbumMotion({ title, slug, description, photos }: Props) {
               className="m-0"
             >
               <figure className="m-0">
-                <Image
+                <PostImage
                   src={photo.src}
                   alt={photo.alt}
                   width={photo.width ?? DEFAULT_IMG_W}
                   height={photo.height ?? DEFAULT_IMG_H}
-                  style={{ width: "100%", height: "auto" }}
+                  caption={photo.caption}
                   sizes={SINGLE_SIZES}
-                  placeholder="blur"
-                  blurDataURL={BLUR_DATA_URL}
-                  quality={72}
-                  className="rounded-md border border-border"
+                  rounded="rounded-md"
                   priority={index === 0}
-                  fetchPriority={index === 0 ? "high" : undefined}
                 />
                 {photo.caption ? (
                   <figcaption className="mt-3 text-lg text-muted md:text-xl">

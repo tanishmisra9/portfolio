@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { X } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { HOVER_FILL_LINK, HoverFill } from "@/components/ui/hover-fill";
 import { IconButton } from "@/components/ui/icon-button";
 import { Tooltip } from "@/components/ui/tooltip";
 
-// Same shared LQIP placeholder used by /photos (components/photos/photo-album-motion.tsx).
+// LQIP placeholder for post and album images.
 const BLUR_DATA_URL =
   "data:image/jpeg;base64,/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AJQAB/9k=";
 
@@ -16,20 +16,51 @@ const TAP_ZOOM = 2.5;
 const DOUBLE_TAP_MS = 300; // a second tap this soon is ignored, so an iOS double-tap zooms in rather than in-and-out
 const DRAG_PX = 6; // a press that moved further is a drag, not a tap
 const FILL_MS = 220; // HoverFill's 200ms rise: a touch on the X closes once the fill is up
+const SWIPE_PX = 50; // a one-finger, mostly horizontal drag this long at 1x changes picture
 
-type Props = { src: string; alt: string; width: number; height: number; caption?: string; linked?: boolean };
+type Item = { src: string; alt: string; width: number; height: number; caption?: string };
+type Props = Item & {
+  linked?: boolean;
+  sizes?: string; // the thumbnail's measured rendered width
+  priority?: boolean;
+  rounded?: string;
+};
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** A post image that opens on its own, with its caption, in a native modal <dialog> (Esc, focus trap and focus return
+/** A post or album image that opens on its own, with its caption, in a native modal <dialog> (Esc, focus trap and focus return
  *  come with showModal). A linked image keeps its link and gets no preview: a button can't sit inside an <a>. */
-export function PostImage({ src, alt, width, height, caption, linked }: Props) {
+export function PostImage({
+  src,
+  alt,
+  width,
+  height,
+  caption,
+  linked,
+  sizes = "(max-width: 768px) 100vw, 768px",
+  priority,
+  rounded = "rounded-lg",
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
+  // What the preview is showing, or null when closed. The pictures are read from the page on open, so one dialog can
+  // step through every previewable image in the post or album without a shared provider.
+  const [view, setView] = useState<{ items: Item[]; index: number } | null>(null);
+  const shown = view?.items[view.index];
+  const many = (view?.items.length ?? 0) > 1;
+  const step = useCallback(
+    (by: 1 | -1) => setView((v) => v && { ...v, index: (v.index + by + v.items.length) % v.items.length }), // loops
+    [],
+  );
   const pointerType = useRef("mouse");
   const resetZoom = useRef<() => void>(undefined); // set by Zoomable
   const [resetKey, setResetKey] = useState(0);
   const close = () => dialog.current?.close();
+  // Stepping replaces the caption and Reset remounts itself. If that removed the focused node, focus fell to <body>,
+  // outside the dialog's key handler, and the arrow keys stopped working.
+  useEffect(() => {
+    const d = dialog.current;
+    if (d?.open && !d.contains(document.activeElement)) d.focus();
+  }, [view?.index, resetKey]);
 
   const image = (
     <Image
@@ -38,11 +69,13 @@ export function PostImage({ src, alt, width, height, caption, linked }: Props) {
       width={width}
       height={height}
       style={{ width: "100%", height: "auto" }}
-      sizes="(max-width: 768px) 100vw, 768px"
+      sizes={sizes}
+      priority={priority}
+      fetchPriority={priority ? "high" : undefined}
       placeholder="blur"
       blurDataURL={BLUR_DATA_URL}
       quality={72}
-      className="rounded-lg border border-border"
+      className={`${rounded} border border-border`}
     />
   );
   if (linked) return image;
@@ -54,45 +87,67 @@ export function PostImage({ src, alt, width, height, caption, linked }: Props) {
         // The label replaces the img's own name, so it must carry the alt (what the image shows) or screen readers lose it.
         aria-label={alt || caption ? `Enlarge image: ${alt || caption}` : "Enlarge image"}
         onMouseDown={(e) => e.preventDefault()}
-        onClick={() => {
-          setOpen(true);
+        // Linked images render no button, so they're never part of the set.
+        data-post-image={JSON.stringify({ src, alt, width, height, caption } satisfies Item)}
+        onClick={(e) => {
+          const all = [...(e.currentTarget.closest("article") ?? document).querySelectorAll<HTMLElement>("[data-post-image]")];
+          setView({ items: all.map((el) => JSON.parse(el.dataset.postImage!) as Item), index: all.indexOf(e.currentTarget) });
           dialog.current?.showModal();
         }}
-        className="block w-full cursor-zoom-in rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/70"
+        className={`block w-full cursor-zoom-in ${rounded} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/70`}
       >
         {image}
       </button>
       <dialog
         ref={dialog}
-        aria-label={caption || alt || "Image"}
-        onClose={() => setOpen(false)}
+        tabIndex={-1} // so it can take focus back
+        aria-label={shown?.caption || shown?.alt || "Image"}
+        onClose={() => setView(null)}
+        onKeyDown={(e) => {
+          if (!many || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return; // leave browser shortcuts alone
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          step(e.key === "ArrowRight" ? 1 : -1);
+        }}
         // Taps are classified on pointerup by Zoomable (image → zoom, elsewhere → close on the following click), not by
         // the click alone: a click after a drag lands on whatever is under the release point and closed mid-pan.
         // group/preview: Zoomable sets data-zoomed on the dialog past 1x (named, so HoverFill's own `group` is unaffected).
         className="post-image-dialog group/preview m-0 h-dvh max-h-none w-screen max-w-none touch-none bg-bg p-0 text-fg outline-none backdrop:bg-transparent"
       >
-        {open && (
-          <div className="flex h-full flex-col items-center justify-center overflow-hidden p-4 md:p-10">
+        {view && shown && (
+          // With arrows: phones keep a bottom strip for them, md+ side gutters, so they never cover the picture.
+          <div
+            className={`flex h-full flex-col items-center justify-center overflow-hidden p-4 ${many ? "pb-24 md:px-[5.5rem] md:py-10" : "md:p-10"}`}
+          >
             <figure className="flex min-h-0 max-w-full flex-col items-center">
-              <Zoomable resetRef={resetZoom}>
+              {/* Keyed so each picture is a fresh mount: it starts at 1x and the previous one never lingers. */}
+              <Zoomable key={`image-${view.index}`} resetRef={resetZoom} onSwipe={many ? step : undefined}>
                 <Image
-                  src={src}
-                  alt={alt}
-                  width={width}
-                  height={height}
+                  src={shown.src}
+                  alt={shown.alt}
+                  width={shown.width}
+                  height={shown.height}
                   sizes="200vw"
                   quality={75}
                   loading="eager"
                   draggable={false}
-                  placeholder="blur"
-                  blurDataURL={BLUR_DATA_URL}
-                  // Short screens (a phone in landscape): a smaller image so a long caption still fits below it.
-                  className="h-auto max-h-[80dvh] w-auto max-w-full select-none object-contain [@media(max-height:500px)]:max-h-[60dvh]"
+                  // Gone once loaded: on very short screens flex squeezes the box, and the fill would show beside the picture.
+                  onLoad={(e) => e.currentTarget.classList.remove("bg-fg/[0.07]")}
+                  // The box is sized from the known dimensions, not the file: with w-auto it was 0x0 until the file arrived,
+                  // so stepping on a slow connection showed a blank screen and no blur placeholder. --fit-w is the screen
+                  // minus the container's side padding; keep the two in step. Short screens (a phone in landscape) get a
+                  // smaller image so a long caption still fits below it.
+                  // bg-fg/[0.07] marks the box while loading (the page's blur placeholder is near-black: invisible here).
+                  style={{ width: `min(var(--fit-w), calc(var(--fit-h) * ${shown.width / shown.height}))`, aspectRatio: `${shown.width} / ${shown.height}` }}
+                  className={`h-auto max-h-[var(--fit-h)] max-w-full select-none object-contain bg-fg/[0.07] [--fit-h:80dvh] [--fit-w:calc(100vw-2rem)] [@media(max-height:500px)]:[--fit-h:60dvh] ${
+                    many ? "md:[--fit-w:calc(100vw-11rem)]" : "md:[--fit-w:calc(100vw-5rem)]"
+                  }`}
                 />
               </Zoomable>
-              {caption && (
-                <figcaption className="relative mt-4 max-h-[25dvh] touch-pan-y overflow-y-auto text-center text-muted transition-opacity duration-200 group-data-[zoomed]/preview:pointer-events-none group-data-[zoomed]/preview:opacity-0 motion-reduce:transition-none">
-                  {caption}
+              {shown.caption && (
+                <figcaption
+                  key={`caption-${view.index}`} /* a fresh node, so a long caption starts scrolled to the top */ className="relative mt-4 max-h-[25dvh] touch-pan-y overflow-y-auto text-center text-muted transition-opacity duration-200 group-data-[zoomed]/preview:pointer-events-none group-data-[zoomed]/preview:opacity-0 motion-reduce:transition-none">
+                  {shown.caption}
                 </figcaption>
               )}
             </figure>
@@ -100,7 +155,7 @@ export function PostImage({ src, alt, width, height, caption, linked }: Props) {
             {/* Reset, only while zoomed (`invisible` also takes it out of the Tab order at 1x). Phones: bottom centre,
                 under the thumb, where the caption was (it fades out while zoomed). md+: beside the X (right-6 + 46px X + 8px). */}
             {/* Positioned by a wrapper: HOVER_FILL_LINK carries `relative`, which beats `absolute` on the button itself. */}
-            <div className="invisible absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-10 -translate-x-1/2 opacity-0 transition-[opacity,visibility] duration-200 group-data-[zoomed]/preview:visible group-data-[zoomed]/preview:opacity-100 motion-reduce:transition-none md:bottom-auto md:left-auto md:right-[4.875rem] md:top-6 md:translate-x-0">
+            <div data-hidden-at="fit" className="invisible absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-10 -translate-x-1/2 opacity-0 transition-[opacity,visibility] duration-200 group-data-[zoomed]/preview:visible group-data-[zoomed]/preview:opacity-100 motion-reduce:transition-none md:bottom-auto md:left-auto md:right-[4.875rem] md:top-6 md:translate-x-0">
               {/* Keyed so each press remounts it: a tap also opens the tooltip, which would otherwise float for 1.5s over
                   a button that has just faded out. */}
               <Tooltip key={resetKey} label="Reset zoom">
@@ -131,6 +186,25 @@ export function PostImage({ src, alt, width, height, caption, linked }: Props) {
                 }}
               />
             </div>
+            {/* After Close in the markup, so Close comes first in the Tab order (focus opens on the dialog itself). Phones: bottom corners (Reset
+                sits between them); md+: the side edges. Hidden while zoomed, like the caption; arrow keys still work. */}
+            {many &&
+              ([[-1, "Previous image", <ChevronLeft key="l" />, "left-4 md:left-6"], [1, "Next image", <ChevronRight key="r" />, "right-4 md:right-6"]] as const).map(
+                ([by, label, icon, side]) => (
+                  <div
+                    key={label}
+                    data-hidden-at="zoom"
+                    className={`absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-10 bg-bg transition-[opacity,visibility] duration-200 group-data-[zoomed]/preview:invisible group-data-[zoomed]/preview:opacity-0 motion-reduce:transition-none md:bottom-auto md:top-1/2 md:-translate-y-1/2 ${side}`}
+                  >
+                    <IconButton icon={icon} label={label} onClick={() => step(by)} />
+                  </div>
+                ),
+              )}
+            {many && (
+              <p aria-live="polite" className="sr-only">
+                Image {view.index + 1} of {view.items.length}
+              </p>
+            )}
           </div>
         )}
       </dialog>
@@ -138,10 +212,18 @@ export function PostImage({ src, alt, width, height, caption, linked }: Props) {
   );
 }
 
-/** Pinch, drag-to-pan, tap/click to toggle zoom, and trackpad pinch (Chrome/Firefox ctrl+wheel, Safari gesture
+/** Pinch, drag-to-pan, swipe to change picture (touch, at 1x), tap/click to toggle zoom, and trackpad pinch (Chrome/Firefox ctrl+wheel, Safari gesture
  *  events). State lives in closure variables and is written straight to style.transform, so no React render per move.
- *  Mounted only while the dialog is open, so every open starts at 1x. */
-function Zoomable({ children, resetRef }: { children: ReactNode; resetRef: React.RefObject<(() => void) | undefined> }) {
+ *  Mounted only while the dialog is open and keyed by picture, so every open and every picture starts at 1x. */
+function Zoomable({
+  children,
+  resetRef,
+  onSwipe,
+}: {
+  children: ReactNode;
+  resetRef: React.RefObject<(() => void) | undefined>;
+  onSwipe?: (by: 1 | -1) => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -160,6 +242,8 @@ function Zoomable({ children, resetRef }: { children: ReactNode; resetRef: React
       node.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
       node.style.cursor = s > 1 ? "grab" : "zoom-in";
       dlg.toggleAttribute("data-zoomed", s > 1); // fades the caption out and the reset button in
+      // A focused control this hides would drop focus to <body>, killing the arrow keys.
+      if (document.activeElement?.closest(`[data-hidden-at="${s > 1 ? "zoom" : "fit"}"]`)) dlg.focus();
     };
     // The untransformed centre in viewport coordinates (offset* ignore transforms; the offsetParent is the fixed dialog).
     const centre = () => {
@@ -180,6 +264,7 @@ function Zoomable({ children, resetRef }: { children: ReactNode; resetRef: React
     let pinch: { d: number; mx: number; my: number; s: number; x: number; y: number } | null = null;
     let down = { x: 0, y: 0 };
     let moved = false;
+    let multi = false; // a second finger touched during this gesture, so it can't be a swipe
     let onImage = false;
     let closeOnClick = false; // set by a still tap off the image; the click that follows closes
     let lastTap = -Infinity;
@@ -200,10 +285,12 @@ function Zoomable({ children, resetRef }: { children: ReactNode; resetRef: React
       if (pts.size === 1) {
         down = { x: e.clientX, y: e.clientY };
         moved = false;
+        multi = false;
         onImage = node.contains(target);
         if (s > 1) node.style.cursor = "grabbing";
       } else if (pts.size === 2) {
         moved = true; // a pinch is never a tap
+        multi = true;
         pinch = { ...mid(), s, x, y };
       }
     };
@@ -226,8 +313,13 @@ function Zoomable({ children, resetRef }: { children: ReactNode; resetRef: React
       if (pts.size < 2) pinch = null;
       if (pts.size > 0) return;
       apply(false); // restores the grab cursor
-      // Only a press that didn't move counts: a pan or pinch never closes or toggles, wherever it is released.
-      if (e.type !== "pointerup" || moved) return;
+      if (e.type !== "pointerup") return;
+      const dx = e.clientX - down.x;
+      if (onSwipe && !multi && s === 1 && e.pointerType !== "mouse" && Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > 1.5 * Math.abs(e.clientY - down.y)) {
+        return onSwipe(dx < 0 ? 1 : -1); // swipe left = next
+      }
+      // Only a press that didn't move counts as a tap: a pan or pinch never closes or toggles, wherever it is released.
+      if (moved) return;
       // Backdrop or caption: close on the click that follows, not here. Closing on pointerup let that click land on the
       // page underneath, and in landscape the image's enlarge button sits there, so the preview reopened at once.
       if (!onImage) return void (closeOnClick = true);
@@ -296,7 +388,7 @@ function Zoomable({ children, resetRef }: { children: ReactNode; resetRef: React
       // The dialog outlives this component: a stale flag made the next open flash Reset and fade the caption in.
       dlg.removeAttribute("data-zoomed");
     };
-  }, [resetRef]);
+  }, [resetRef, onSwipe]);
 
   return (
     <div ref={ref} data-zoom className="flex min-h-0 max-w-full justify-center">
