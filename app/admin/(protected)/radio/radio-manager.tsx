@@ -174,11 +174,16 @@ export function RadioManager({ samples, liveUrls }: { samples: Sample[]; liveUrl
         </div>
       )}
 
-      {samples.some((s) => s.rms === null) && (
-        <Button onClick={analyzeLoudness}>Analyze loudness ({samples.filter((s) => s.rms === null).length} clips)</Button>
-      )}
-
-      <SaveStatus state={status} />
+      {/* With the button, or an error (which may wrap), this is a normal row. Otherwise the status floats in the gap
+          above the list, so "Saving…" appearing and clearing never moves the rows being clicked. */}
+      <div
+        className={samples.some((s) => s.rms === null) || status.status === "error" ? "flex flex-wrap items-center gap-4" : "relative !mt-0 h-0"}
+      >
+        {samples.some((s) => s.rms === null) && (
+          <Button onClick={analyzeLoudness}>Analyze loudness ({samples.filter((s) => s.rms === null).length} clips)</Button>
+        )}
+        <SaveStatus state={status} className={samples.some((s) => s.rms === null) || status.status === "error" ? "" : "absolute left-0 top-0.5"} />
+      </div>
 
       <div className="space-y-2">
         {samples.map((sample) => {
