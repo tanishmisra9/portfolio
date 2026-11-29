@@ -1,7 +1,7 @@
 "use client";
 
 import { useReducedMotion } from "framer-motion";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FireworkCanvas } from "@/components/photos/firework-canvas";
 import { FogCanvas } from "@/components/photos/fog-canvas";
 import { NYCTitle } from "@/components/photos/nyc-title";
@@ -18,12 +18,16 @@ type Props = {
 };
 
 export function AlbumTitle({ title, slug }: Props) {
-  const reduceMotion = useReducedMotion();
+  // Applied after mount: the server can't know the preference, and it picks which title element renders.
+  const prefersReduced = useReducedMotion();
+  const [reduceMotion, setReduceMotion] = useState(false);
+  useLayoutEffect(() => setReduceMotion(!!prefersReduced), [prefersReduced]);
   const isSuperMax = slug === "super-max";
   const isSnowfall = slug === "snowfall";
   const isNewYear = slug === "new-year";
   const isNYC = slug === "new-york";
-  const interactiveSuperMax = isSuperMax && !reduceMotion;
+  // The live preference, not the delayed one, so reduced motion never starts the sound download.
+  const interactiveSuperMax = isSuperMax && !prefersReduced;
   const [phase, setPhase] = useState<AnimPhase>("idle");
   const [ukFlying, setUkFlying] = useState(false);
   const [fogActive, setFogActive] = useState(false);
