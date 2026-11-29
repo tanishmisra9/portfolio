@@ -87,7 +87,7 @@ The whole site moved to one visual language. The rules live in `CLAUDE.md` ("v2 
   continuous sound clip: gun burst, growl, drive-off. The name then re-enters from the left.
   - It has vertical "sauce": landing kicks, a squat on drive-off and a wobble on re-entry.
   - While the growl swells, the parked name has a subtle engine rumble.
-- **Botched stop (40% chance):** one tire cross-threads, gets left behind, and sneaks back.
+- **Botched stop (40% chance):** one tire cross-threads, the crew jabs at it, then seats it with a slower slam.
   - It has its own sound clip (`pitstop-botch.mp3`, built by `scripts/pitstop-sfx`).
   - It's never the same tire twice in a row (`sessionStorage`).
   - The next stop's variant is rolled and preloaded ahead of time.

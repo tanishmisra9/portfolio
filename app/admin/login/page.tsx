@@ -13,13 +13,12 @@ export default function LoginPage() {
       <form action={formAction} className="w-full max-w-sm space-y-4 border border-border bg-surface p-6 backdrop-blur-md md:p-8">
         <h1 className="font-display text-3xl/[1.4] font-extrabold tracking-tight text-fg">Log In</h1>
         {/* ponytail: not checked by login(); exists only so Safari's password manager sees a username + password pair */}
-        <Input type="text" name="username" placeholder="Username" autoComplete="username" aria-label="Username" />
+        <Input type="text" name="username" placeholder="Username" autoComplete="username" aria-label="Username" autoFocus />
         <Input
           type="password"
           name="password"
           placeholder="Type here"
           autoComplete="current-password"
-          autoFocus
           aria-invalid={!!error}
           aria-describedby={error ? "login-error" : undefined}
           className={`tracking-[0.3em] placeholder:tracking-normal ${error ? "!border-danger" : ""}`}
