@@ -91,7 +91,7 @@ const rank = (l: SocialLink) => {
 };
 
 /** Public footer on every page except /admin (own chrome) and /f1 (full-screen intro). */
-export function SiteFooter({ social }: { social: SocialLink[] }) {
+export function SiteFooter({ social, version }: { social: SocialLink[]; version: string }) {
   const pathname = usePathname();
   if (pathname?.startsWith("/admin") || pathname === "/f1") return null;
   const links = social.some((l) => l.label === "Instagram") ? social : [...social, INSTAGRAM];
@@ -155,7 +155,14 @@ export function SiteFooter({ social }: { social: SocialLink[] }) {
           </ul>
         </div>
       </div>
-      <p className="mt-12 text-sm text-dim">© {new Date().getFullYear()} Tanish Misra</p>
+      <div className="mt-12 flex flex-wrap items-center gap-x-1 text-sm text-dim">
+        <p>© {new Date().getFullYear()} Tanish Misra</p>
+        <Tooltip label="What's changed">
+          <Link href="/changelog" {...noMouseFocus} aria-label={`v${version}, changelog`} className={`${linkClass} tabular-nums`}>
+            <HoverFill>v{version}</HoverFill>
+          </Link>
+        </Tooltip>
+      </div>
       </div>
     </footer>
   );

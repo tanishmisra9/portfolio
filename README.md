@@ -28,6 +28,7 @@ All content lives in a database and is edited through a built-in, password-prote
 | `/thoughts` | Post index |
 | `/thoughts/[slug]` | A single post |
 | `/quotes` | Generative typographic quote cloud |
+| `/changelog` | Version history, linked from the footer |
 | `/admin/login` | Admin sign-in |
 | `/admin` | Admin dashboard → Portfolio, Photos, Thoughts, Quotes, Radio |
 
@@ -194,6 +195,7 @@ npm run start
 | `npm run check:states` | Forbidden-edge check for the UI state machines (needs Node 22.18+) |
 | `npm run check:botch` | Ties the hero's botched pit-stop visuals to the baked sound clip |
 | `npm run check:admin` | Boundary checks: markdown import (no executable frontmatter), Blob-only image fetch, locked album slugs |
+| `npm run check:version` | Version number, changelog and bump check (see [Versioning](#versioning)) |
 | `npm run db:push` | Apply `db/schema.ts` to the database |
 | `npm run db:studio` | Open Drizzle Studio |
 | `npm run admin:hash-password` | Generate an admin password hash |
@@ -263,6 +265,18 @@ Things that are easy to miss:
 - **After adding or changing a variable, redeploy** (Deployments → Redeploy). A change only applies to the next build, not the deployment already serving traffic.
 - Keep `OPENAI_API_KEY` server-only (never a `NEXT_PUBLIC_` variable).
 - Content changes in the admin don't need a deploy — they go live on **Publish**.
+
+## Versioning
+
+`version` in `package.json` is the release number. The footer shows it and links to `/changelog`, which reads [`lib/changelog.ts`](lib/changelog.ts).
+
+Every change that ships bumps it **in the same commit** and adds a changelog entry:
+
+- **major** (2.x to 3.0): a full redesign
+- **minor** (2.2 to 2.3): a new user-visible feature or page
+- **patch** (2.2.0 to 2.2.1): a fix, polish, refactor or chore
+
+Lower numbers reset to 0. Docs-only changes, and content edited in `/admin`, don't bump. `npm run check:version` (also run in CI) fails if the two disagree or shipped code changed without a bump.
 
 ## Acknowledgments
 

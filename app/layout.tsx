@@ -11,6 +11,7 @@ import { getRadioTriggers } from "@/lib/radio-triggers";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
+import pkg from "../package.json";
 
 // Not preloaded (here or for Inter Tight below): both are fallbacks behind Poppins everywhere except the /quotes cloud, and
 // preloading put 69 kB (47 + 22) of fonts no other page paints on every page's critical path. Not preloaded, a face is
@@ -105,7 +106,7 @@ export default async function RootLayout({
           <MotionProvider>
           <SiteChrome radioSamples={radioSamples} radioGains={radioGains} radioTriggers={radioTriggers} />
           {children}
-          <SiteFooter social={social} />
+          <SiteFooter social={social} version={pkg.version} />
           <TapFill />
           </MotionProvider>
           </div>

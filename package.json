@@ -1,6 +1,6 @@
 {
   "name": "portfolio",
-  "version": "0.1.0",
+  "version": "2.2.0",
   "private": true,
   "engines": {
     "node": ">=22.18"
@@ -15,6 +15,7 @@
     "check:colors": "node scripts/check-colors.mjs",
     "check:states": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-states.mjs",
     "check:botch": "node scripts/check-botch.mjs",
+    "check:version": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-version.mjs",
     "check:admin": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-admin.mjs",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
