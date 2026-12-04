@@ -20,9 +20,10 @@ if (CHANGELOG[0].version !== version) {
 }
 
 const num = (v) => {
-  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(v);
-  if (!m) errors.push(`"${v}" is not a major.minor.patch version.`);
-  return m ? Number(m[1]) * 1e8 + Number(m[2]) * 1e4 + Number(m[3]) : 0;
+  // The optional fourth number is a tweak; a tweak of 0 is never written.
+  const m = /^(\d+)\.(\d+)\.(\d+)(?:\.([1-9]\d*))?$/.exec(v);
+  if (!m) errors.push(`"${v}" is not a major.minor.patch[.tweak] version (a tweak of 0 is left off).`);
+  return m ? Number(m[1]) * 1e12 + Number(m[2]) * 1e8 + Number(m[3]) * 1e4 + Number(m[4] ?? 0) : 0;
 };
 CHANGELOG.forEach((release, i) => {
   num(release.version);

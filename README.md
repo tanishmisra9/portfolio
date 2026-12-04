@@ -270,13 +270,16 @@ Things that are easy to miss:
 
 `version` in `package.json` is the release number. The footer shows it and links to `/changelog`, which reads [`lib/changelog.ts`](lib/changelog.ts).
 
-Every change that ships bumps it **in the same commit** and adds a changelog entry:
+Every change that ships bumps it **in the same commit** and adds a changelog entry, at the smallest level that fits:
 
 - **major** (2.x to 3.0): a full redesign
 - **minor** (2.2 to 2.3): a new user-visible feature or page
-- **patch** (2.2.0 to 2.2.1): a fix, polish, refactor or chore
+- **patch** (2.2.0 to 2.2.1): a bug fix, a round of polish, a refactor or a chore
+- **tweak** (2.2.1 to 2.2.1.1): one small change to something already there, such as a hover, a spacing or a line of copy
 
-Lower numbers reset to 0. Docs-only changes, and content edited in `/admin`, don't bump. `npm run check:version` (also run in CI) fails if the two disagree or shipped code changed without a bump.
+Lower numbers reset to 0, and a tweak of 0 is never written. `npm version` rejects four numbers, so for a tweak edit `package.json` and both root `version` fields in `package-lock.json` by hand. Docs-only changes, and content edited in `/admin`, don't bump. `npm run check:version` (also run in CI) fails if the two disagree or shipped code changed without a bump.
+
+On 2026-12-04 the history was renumbered: 1.7.0 and 1.7.1 became 1.6.2, 1.8.0 to 1.11.1 moved down one minor, 2.0.0 to 2.1.1 merged into 2.0.0, and 2.2.0 became 2.1.0. Older commit messages keep the old numbers.
 
 ## Acknowledgments
 

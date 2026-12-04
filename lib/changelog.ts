@@ -5,117 +5,77 @@ export type Release = { version: string; date: string; changes: string[] };
 
 export const CHANGELOG: Release[] = [
   {
-    version: "2.2.0",
+    version: "2.1.0",
     date: "2026-12-02",
     changes: [
       "The site now has a version number, in the footer, and this changelog.",
     ],
   },
   {
-    version: "2.1.1",
-    date: "2026-11-28",
-    changes: [
-      "Fixed album titles when reduced motion is turned on.",
-    ],
-  },
-  {
-    version: "2.1.0",
-    date: "2026-11-28",
-    changes: [
-      "Step through the pictures in a post with the arrow keys, buttons or a swipe.",
-      "Album photos now open in the same full-screen view.",
-    ],
-  },
-  {
-    version: "2.0.2",
-    date: "2026-11-28",
-    changes: [
-      "Small admin fixes: sign-in starts on the username field, and saving no longer shifts the radio list.",
-    ],
-  },
-  {
-    version: "2.0.1",
-    date: "2026-11-28",
-    changes: [
-      "Centred the back-to-top button on phones, and put it first for keyboards and screen readers.",
-      "Entries on the home page no longer dim as you scroll on a phone.",
-    ],
-  },
-  {
     version: "2.0.0",
     date: "2026-11-28",
     changes: [
-      "Redesigned the whole site: Poppins, sharp rectangles, solid headings and one shared hover fill.",
+      "Redesigned the whole site: faster and more accessible, with a new footer and privacy and legal pages.",
       "Photos became a scroll through a day of light, with pencil strokes you can hear.",
+      "The blog became Thoughts; its pictures and album photos open full-screen, and you can step through them.",
       "The pit stop on my name is now four tires, and sometimes it goes wrong.",
-      "The blog became Thoughts, with a list of sections and full-screen pictures.",
-      "A new footer, with privacy and legal pages.",
-      "Faster pages: less script and fewer fonts to download, and photos sized to the screen.",
-      "Smoother scrolling and far less work while idle, especially on phones.",
-      "Accessibility, reliability and security fixes.",
     ],
   },
   {
-    version: "1.11.1",
+    version: "1.10.1",
     date: "2026-11-10",
     changes: [
       "Gave the /f1 intro sound, matched it to the theme, and fixed it on phones.",
     ],
   },
   {
-    version: "1.11.0",
+    version: "1.10.0",
     date: "2026-11-09",
     changes: [
       "Added /f1, an intro built around the start lights.",
     ],
   },
   {
-    version: "1.10.1",
+    version: "1.9.1",
     date: "2026-09-21",
     changes: [
       "Large photos upload reliably, publishing is faster, and deleted pages now disappear.",
     ],
   },
   {
-    version: "1.10.0",
+    version: "1.9.0",
     date: "2026-09-12",
     changes: [
       "Moved the content into a database, with an admin to edit and publish it.",
     ],
   },
   {
-    version: "1.9.1",
+    version: "1.8.1",
     date: "2026-08-09",
     changes: [
       "Fixed the header flickering when switching themes in Safari.",
     ],
   },
   {
-    version: "1.9.0",
+    version: "1.8.0",
     date: "2026-08-08",
     changes: [
       "Added light mode.",
     ],
   },
   {
-    version: "1.8.0",
+    version: "1.7.0",
     date: "2026-08-07",
     changes: [
       "Added a blog.",
     ],
   },
   {
-    version: "1.7.1",
-    date: "2026-08-04",
-    changes: [
-      "Switched to the browser’s own scrolling, in place of a smooth-scroll library.",
-    ],
-  },
-  {
-    version: "1.7.0",
+    version: "1.6.2",
     date: "2026-08-04",
     changes: [
       "Grouped certifications into programs you can expand, and added tooltips.",
+      "Switched to the browser’s own scrolling, in place of a smooth-scroll library.",
     ],
   },
   {
