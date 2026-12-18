@@ -2,7 +2,7 @@ import { BUILD_GROUP, BUILD_PHASE, move, type BuildGroupState, type BuildPhase }
 
 /**
  * The "agents build the page" effect. One fixed canvas draws everything that isn't the page (cursors, selection boxes,
- * size labels, guides, rulers); the page itself is ordinary HTML whose pieces ("leaves") are uncovered with inline
+ * size labels, guides); the page itself is ordinary HTML whose pieces ("leaves") are uncovered with inline
  * opacity / clip-path while a box is drawn over them, then cleaned. Rects are read live every frame, so scrolling and
  * resizing mid-build need no handling. The frame loop stops when nobody is working.
  */
@@ -14,7 +14,6 @@ type Agent = {
   y: number;
   color: string;
   tool: Tool;
-  angle: number;
   busy: boolean;
   /** Pieces done so far: the next one goes to whoever has done least. */
   work: number;
@@ -23,8 +22,8 @@ type Agent = {
   /** Where it's heading when it has no job. */
   path: { x0: number; y0: number; x1: number; y1: number; t0: number; dur: number; bend: number } | null;
 };
-/** text: typed. box: grey block, then the real thing. wipe: grey block, uncovered top to bottom. line: a border. */
-type Kind = "text" | "box" | "wipe" | "line";
+/** text: typed. box: solid block, then the real thing. wipe: solid block, uncovered top to bottom. */
+type Kind = "text" | "box" | "wipe";
 type Leaf = {
   el: HTMLElement;
   kind: Kind;
@@ -46,7 +45,6 @@ const COLORS = ["#ff7a8a", "#45d6a4", "#ffc24d", "#b18cff", "#58c4f6", "#ff9f5a"
 const INKS = ["#d0304c", "#0b7f5a", "#a05a00", "#7a4be0", "#1570b0", "#b84a08", "#b02f98", "#0b7874"];
 const RED = "#ff4a4a";
 const FONT = '500 11px system-ui, -apple-system, sans-serif';
-const RULER = 18;
 /** A cursor with nothing left to do waits this long before it goes. */
 const LINGER = 80;
 const HOLD = 170; // the finished selection stays this long
@@ -59,14 +57,12 @@ const PIECE_LIMIT = 3000;
 const OPENING_LIMIT = 6000;
 /** How fast the whole show plays. Every duration in this file is written at 1x. */
 const SPEED = 2;
-/** Opening beats, in ms. */
-const SWARM_IN = 420;
-const BURST = 760;
-const FRAME_FROM = 900;
-const GUIDE_FROM = 1120;
-const DRAW_FROM = 1380;
-
-const CHROME = "[data-site-header], [data-site-header] a, [data-site-header] button";
+/** The opening: the red guide slides in, then the name is drawn against it. */
+const GUIDE_MS = 300;
+const DRAW_FROM = 160;
+/** The name is faintly there from the first paint, so the page is never blank. Matches globals.css. */
+const HERO_FROM = "0.15";
+const FOOTER = "[data-site-footer]";
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const prog = (t: number, from: number, dur: number) => clamp((t - from) / dur, 0, 1);
@@ -83,7 +79,6 @@ function rectOf(el: HTMLElement, kind: Kind): Rect {
     const ink = range.getBoundingClientRect();
     if (ink.width) r = ink;
   }
-  if (kind === "line") return { x: r.left, y: r.bottom, w: r.width, h: 0 };
   return { x: r.left, y: r.top, w: r.width, h: r.height };
 }
 
@@ -106,7 +101,6 @@ export class BuildEngine {
   private raf = 0;
   private last = 0;
   private t = 0;
-  private openedAt = 0;
   private startY = 0;
   private dark = true;
   private vw = 0;
@@ -138,16 +132,16 @@ export class BuildEngine {
       this.setPhase("quiet");
       // The first screen isn't observed (the opening normally reveals it), so it's shown here.
       for (const g of this.groups) {
-        if (g.el.matches(CHROME)) this.finishGroup(g);
+        if (g.el.dataset.build === "hero") this.finishGroup(g);
         else if (g.opening) this.fadeIn(g);
       }
       this.observe();
       return;
     }
     for (const g of this.groups) g.el.removeAttribute("data-built");
-    const n = this.vw < 768 ? 5 : 8;
+    const n = this.vw < 768 ? 4 : 6;
     this.agents = Array.from({ length: n }, (_, i) => ({
-      x: -40, y: 0, color: COLORS[i % COLORS.length], tool: "arrow", angle: 0, busy: false, work: 0, freeAt: 0, path: null,
+      x: -40, y: 0, color: COLORS[i % COLORS.length], tool: "arrow", busy: false, work: 0, freeAt: 0, path: null,
     }));
     // Reloaded partway down, or on a #link: the top isn't on screen, so there's nothing to open with.
     if (window.scrollY > this.vh / 2) {
@@ -163,16 +157,11 @@ export class BuildEngine {
     this.setPhase("opening");
     this.startY = window.scrollY;
     this.t = 0;
-    this.openedAt = 0;
     this.began = performance.now();
-    this.font = getComputedStyle(document.body).fontFamily;
     this.agents.forEach((a, i) => {
-      const left = i % 2 === 0;
-      a.x = this.vw * (left ? 0.04 + Math.random() * 0.18 : 0.78 + Math.random() * 0.18);
-      a.y = this.vh * (0.22 + Math.random() * 0.5);
+      a.x = i % 2 ? this.vw + 24 : -24;
+      a.y = this.vh * (0.2 + Math.random() * 0.5);
     });
-    const homes = this.agents.map((a) => ({ x: a.x, y: a.y }));
-    this.swarm = homes;
     for (const g of this.groups) if (g.opening) this.beginGroup(g, DRAW_FROM);
     this.observe();
     // Any sign of wanting the page ends the opening at once.
@@ -181,8 +170,6 @@ export class BuildEngine {
     this.wake();
   }
   private began = 0;
-  private font = "sans-serif";
-  private swarm: { x: number; y: number }[] = [];
 
   /** Finish the opening now; sections further down still build as they're reached. */
   private skipOpening = () => {
@@ -218,12 +205,11 @@ export class BuildEngine {
 
   private collect() {
     const els = [
-      ...document.querySelectorAll<HTMLElement>(CHROME),
       ...document.querySelectorAll<HTMLElement>("main [data-build]"),
-      ...document.querySelectorAll<HTMLElement>("[data-site-footer]"),
+      ...document.querySelectorAll<HTMLElement>(FOOTER),
     ].filter(shown);
     this.groups = els.map((el) => {
-      const opening = el.matches(CHROME) || el.dataset.build === "hero" || el.dataset.build === "hero-text";
+      const opening = el.dataset.build === "hero" || el.dataset.build === "hero-text";
       return { el, state: "hidden", opening, leaves: [], since: 0 };
     });
   }
@@ -235,8 +221,6 @@ export class BuildEngine {
       leaves.push(leaf);
       return leaf;
     };
-    if (g.el.matches("[data-site-header]")) return add(g.el, "line"), leaves;
-    if (g.el.matches(CHROME)) return add(g.el, "box"), leaves;
     if (g.el.dataset.build === "hero") return add(g.el, "wipe"), leaves;
     if (g.el.dataset.build === "hero-text") return add(g.el, "text"), leaves;
 
@@ -305,10 +289,10 @@ export class BuildEngine {
     const order = g.opening ? this.groups.filter((x) => x.opening).indexOf(g) : 0;
     g.leaves.forEach((l, i) => {
       l.readyAt = at + (g.opening ? order * 85 : i * gap);
-      if (l.kind !== "line") l.el.style.opacity = "0";
+      l.el.style.opacity = g.el.dataset.build === "hero" ? HERO_FROM : "0";
       this.pending.push(l);
     });
-    if (g.leaves[0]?.kind !== "line") g.el.setAttribute("data-built", "");
+    g.el.setAttribute("data-built", "");
     if (!g.leaves.length) this.finishGroup(g);
   }
 
@@ -484,7 +468,7 @@ export class BuildEngine {
       const big = Math.sqrt(r.w * r.h);
       this.jobs.push({
         leaf: l, agent: a, x0: a.x, y0: a.y, bend: (Math.random() - 0.5) * 0.3, t0: this.t,
-        travel: clamp(90 + dist * 0.28, 110, 340),
+        travel: clamp(90 + dist * 0.28, 110, 440),
         draw: l.kind === "text" ? 110 : clamp(110 + big * 0.55, 140, 360),
         reveal: l.kind === "text" ? clamp(chars * 7, 160, 560) : l.kind === "wipe" ? 260 : 110,
       });
@@ -512,14 +496,7 @@ export class BuildEngine {
       [a.x, a.y] = curve(j.x0, j.y0, tx, ty, j.bend, inOut(go));
       return false;
     }
-    if (l.kind === "line") {
-      [a.x, a.y] = [r.x + r.w * draw, r.y];
-      this.line(r.x, r.y, a.x, r.y, this.ink, 1 - fade);
-      this.dot(r.x, r.y, 1 - fade);
-      this.dot(a.x, r.y, 1 - fade);
-      this.tag(`${Math.round(r.w * draw)}`, r.x + (r.w * draw) / 2, r.y + 5, this.ink, 1 - fade);
-      if (draw >= 1) l.el.setAttribute("data-built", "");
-    } else if (l.kind === "text") {
+    if (l.kind === "text") {
       const box = { x: r.x - 3, y: r.y - 1, w: (r.w + 6) * draw, h: r.h + 2 };
       const caret = this.type(l.el, r, rev);
       if (rev < 1) {
@@ -540,7 +517,7 @@ export class BuildEngine {
       a.tool = src || draw >= 1 ? "arrow" : "cross";
       [a.x, a.y] = [b.x + b.w, b.y + b.h];
       if (l.kind === "wipe") {
-        l.el.style.opacity = rev > 0 ? "1" : "0";
+        if (rev > 0) l.el.style.opacity = "1";
         l.el.style.clipPath = `inset(-12% -4% ${(1 - out(rev)) * 112 - 12}% -4%)`;
         const y = b.y + b.h * out(rev);
         if (rev < 1) this.fill({ x: b.x, y, w: b.w, h: b.y + b.h - y });
@@ -634,100 +611,32 @@ export class BuildEngine {
     }
     for (const c of [...this.copies]) this.stepCopy(c);
     for (const a of this.agents) {
-      if (this.phase !== "opening" || this.t >= BURST) a.angle *= 0.78; // straighten up after the swarm
       this.stepPath(a);
       this.cursor(a);
     }
 
     const active = this.jobs.length || this.pending.length || this.copies.length || this.queue.length;
     if (this.phase === "opening") {
-      if (this.t > DRAW_FROM) this.sendHome();
+      if (this.t > GUIDE_MS) this.sendHome();
     } else if (this.sendHome() && !active) this.sleep();
   };
 
-  /** Swarm a blank mark, burst apart, then rulers, the page frame and the left guide. */
+  /** One cursor slides the red guide onto the page's left edge; the others are already drawing the name against it. */
   private stepOpening() {
     const { t, vw, vh } = this;
-    const cx = vw / 2;
-    const cy = vh * 0.46;
-    if (t < BURST) {
-      const mark = vw < 768 ? 84 : 112;
-      const gather = inOut(prog(t, 0, SWARM_IN));
-      this.agents.forEach((a, i) => {
-        const s = this.swarm[i];
-        const ang = (i / this.agents.length) * Math.PI * 2 + t * 0.0042;
-        const rad = mark * 1.02 + (i % 4) * 18; // clear of the mark's corners
-        const x = lerp(s.x, cx + Math.cos(ang) * rad, gather);
-        const y = lerp(s.y, cy + Math.sin(ang) * rad * 0.8, gather);
-        if (Math.hypot(x - a.x, y - a.y) > 0.5) a.angle = Math.atan2(y - a.y, x - a.x) + Math.PI * 0.75;
-        a.x = x;
-        a.y = y;
-        a.path = null;
-      });
-      const alpha = 1 - prog(t, BURST - 120, 120);
-      const c = this.ctx;
-      // The header logo's look: page font, heavy, in the text colour.
-      c.globalAlpha = alpha;
-      c.strokeStyle = c.fillStyle = this.dark ? "#e5e5e5" : "#1c1c1a";
-      c.lineWidth = 3;
-      c.strokeRect(cx - mark / 2, cy - mark / 2, mark, mark);
-      c.font = `800 ${mark * 0.43}px ${this.font}`;
-      c.textAlign = "center";
-      c.textBaseline = "alphabetic";
-      const ink = c.measureText("TM");
-      c.fillText("TM", cx, cy + (ink.actualBoundingBoxAscent - ink.actualBoundingBoxDescent) / 2);
-      c.globalAlpha = 1;
-      return;
-    }
-    if (this.openedAt === 0) {
-      this.openedAt = t;
-      this.agents.forEach((a, i) => {
-        // Spread on a loose grid, so they cover the screen instead of clumping.
-        const cols = vw < 768 ? 2 : 4;
-        const rows = Math.ceil(this.agents.length / cols);
-        const x = ((i % cols) + 0.2 + Math.random() * 0.6) / cols;
-        const y = (Math.floor(i / cols) + 0.15 + Math.random() * 0.7) / rows;
-        this.go(a, 30 + x * (vw - 60), 100 + y * (vh - 200), 380 + Math.random() * 160);
-      });
-    }
-    const last = this.groups.filter((g) => g.opening).every((g) => g.state === "built");
-    const wide = vw >= 768;
-    // The page frame, dragged corner to corner by one crosshair; the rulers light up with it.
-    const p = inOut(prog(t, FRAME_FROM, 460));
-    const gone = prog(t, FRAME_FROM + 620, 240);
-    const lead = this.agents[4]; // the blue one: a red wash over the page looks like an error
-    this.useInk(lead);
-    if (wide) this.rulers(prog(t, BURST, 160), p * (1 - gone));
-    if (t > FRAME_FROM - 60 && gone < 1) {
-      if (p < 1) {
-        lead.path = null;
-        lead.tool = "cross";
-        lead.work = 1;
-        [lead.x, lead.y] = [vw * p, vh * p];
-      } else if (lead.tool === "cross" && !lead.busy) this.release(lead);
-      const c = this.ctx;
-      c.globalAlpha = 0.09 * (1 - gone);
-      c.fillStyle = this.ink;
-      c.fillRect(0, 0, vw * p, vh * p);
-      c.globalAlpha = 1;
-      this.outline({ x: 0.5, y: 0.5, w: vw * p - 1, h: vh * p - 1 }, 0.8 * (1 - gone));
-      this.tag(`${Math.round(vw * p)} × ${Math.round(vh * p)}`, (vw * p) / 2, Math.min(vh * p + 5, vh - 24), this.ink, 1 - gone);
-    }
-    // The red guide, pulled out of the left ruler onto the page's left edge. Bright while things snap to it.
     const hero = this.groups.find((g) => g.el.dataset.build === "hero");
-    if (hero && wide && t > GUIDE_FROM) {
-      const g = inOut(prog(t, GUIDE_FROM, 300));
-      const x = Math.round(lerp(RULER, hero.el.getBoundingClientRect().left, g)) + 0.5;
-      this.line(x, 0, x, vh, RED, g < 1 ? 0.45 : 0.8);
-      const b = this.agents[1];
-      if (b && g < 1) {
-        b.path = null;
+    if (hero && vw >= 768) {
+      const p = out(prog(t, 0, GUIDE_MS));
+      const x = Math.round(hero.el.getBoundingClientRect().left * p) + 0.5;
+      this.line(x, 0, x, vh, RED, 0.6);
+      const b = this.agents[0];
+      if (p < 1) {
+        b.busy = true;
         b.tool = "resize";
-        b.work = 1;
-        [b.x, b.y] = [x, vh * 0.42];
-      } else if (b?.tool === "resize") this.release(b);
+        [b.x, b.y] = [x, vh * 0.5];
+      } else if (b.tool === "resize") this.release(b);
     }
-    if (last) this.endOpening();
+    if (this.groups.every((g) => !g.opening || g.state === "built")) this.endOpening();
   }
 
   // ---------------------------------------------------------------- drawing
@@ -795,7 +704,8 @@ export class BuildEngine {
     this.dot(r.x + r.w, r.y, alpha);
     this.dot(r.x, r.y + r.h, alpha);
     this.dot(r.x + r.w, r.y + r.h, alpha);
-    if (label || r.w > 60) this.tag(`${Math.round(r.w)} × ${Math.round(r.h)}`, r.x + r.w / 2, r.y + r.h + 5, this.ink, alpha);
+    // Small pieces (tags, icons) go without: a label each was clutter.
+    if (label ? r.w > 110 || r.h > 60 : r.w > 60) this.tag(`${Math.round(r.w)} × ${Math.round(r.h)}`, r.x + r.w / 2, r.y + r.h + 5, this.ink, alpha);
   }
   /** Red spacing measurement between a piece and the copy being dragged out of it. */
   private distance(a: Rect, b: Rect, alpha: number) {
@@ -814,38 +724,6 @@ export class BuildEngine {
       this.tag(`${gap}`, x, y0 + ((b.y > a.y ? 1 : -1) * gap) / 2 - 8, RED, alpha);
     }
   }
-  private rulers(alpha: number, lit: number) {
-    const c = this.ctx;
-    const { vw, vh } = this;
-    c.globalAlpha = alpha;
-    c.fillStyle = this.dark ? "#1b1c1e" : "#ececea";
-    c.fillRect(0, 0, vw, RULER);
-    c.fillRect(0, 0, RULER, vh);
-    c.globalAlpha = alpha * 0.55;
-    c.fillStyle = this.ink;
-    if (lit > 0) {
-      c.fillRect(RULER, 0, (vw - RULER) * lit, RULER);
-      c.fillRect(0, RULER, RULER, (vh - RULER) * lit);
-    }
-    c.globalAlpha = alpha * 0.7;
-    c.strokeStyle = c.fillStyle = this.dark ? "#8b8e94" : "#85857f";
-    c.lineWidth = 1;
-    c.font = "8px system-ui, sans-serif";
-    c.textAlign = "left";
-    c.textBaseline = "top";
-    c.beginPath();
-    for (let x = 50; x < vw; x += 10) {
-      c.moveTo(x + 0.5, RULER);
-      c.lineTo(x + 0.5, RULER - (x % 100 ? 4 : 9));
-      if (x % 100 === 0) c.fillText(String(x), x + 3, 2);
-    }
-    for (let y = 50; y < vh; y += 10) {
-      c.moveTo(RULER, y + 0.5);
-      c.lineTo(RULER - (y % 100 ? 4 : 9), y + 0.5);
-    }
-    c.stroke();
-    c.globalAlpha = 1;
-  }
   private cursor(a: Agent) {
     const c = this.ctx;
     if (a.x < -30 || a.x > this.vw + 30) return;
@@ -854,7 +732,6 @@ export class BuildEngine {
     c.lineJoin = c.lineCap = "round";
     const edge = this.dark ? "#fff" : "#1c1c1a";
     if (a.tool === "arrow") {
-      c.rotate(a.angle);
       c.beginPath();
       c.moveTo(0, 0);
       c.lineTo(5, 15.5);

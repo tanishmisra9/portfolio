@@ -8,7 +8,7 @@ export const CHANGELOG: Release[] = [
     version: "2.2.0",
     date: "2026-12-17",
     changes: [
-      "The home page now builds itself: a crew of cursors draws the header, name, sections and cards as you reach them. Scroll, click or press a key to skip the opening.",
+      "The home page now builds itself: a crew of cursors draws the name, sections and cards as you reach them.",
     ],
   },
   {
