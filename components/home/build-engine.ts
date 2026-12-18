@@ -168,6 +168,12 @@ export class BuildEngine {
       this.observe();
       return;
     }
+    // The script came so late that the CSS failsafe has already shown the page: leave it alone.
+    if (this.groups.some((g) => !g.el.hasAttribute("data-built") && +getComputedStyle(g.el).opacity > 0)) {
+      this.setPhase("following");
+      for (const g of this.groups) this.finishGroup(g);
+      return;
+    }
     for (const g of this.groups) g.el.removeAttribute("data-built");
     const n = this.vw < 768 ? 4 : 6;
     this.agents = Array.from({ length: n }, (_, i) => ({
@@ -214,6 +220,8 @@ export class BuildEngine {
   private endOpening() {
     this.unbindSkip();
     this.setPhase("following");
+    // Only stepOpening lets go of the guide, and it won't run again.
+    for (const a of this.agents) if (a.tool === "resize") this.release(a);
     for (const g of this.queue) g.since = performance.now();
     this.checkDone();
   }
@@ -302,9 +310,11 @@ export class BuildEngine {
     if (g) this.finishGroup(g);
   };
 
+  /** A half-built piece only brings in what's missing: the rest is already being read. */
   private fadeIn(g: Group) {
+    const rest = g.state === "building" ? g.leaves.filter((l) => !l.done && l.el.style.opacity === "0").map((l) => l.el) : [g.el];
     this.finishGroup(g);
-    comeIn(g.el);
+    rest.forEach(comeIn);
   }
 
   private beginGroup(g: Group, at: number) {

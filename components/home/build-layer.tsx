@@ -19,8 +19,16 @@ export function BuildLayer() {
       if (p !== "opening") played = true;
       setPhase(p);
     });
-    engine.start(!played);
-    return () => engine.destroy();
+    if (played) {
+      engine.start(false);
+      return () => engine.destroy();
+    }
+    // A frame later: Next resets the scroll after this effect, and the old page's offset would skip the opening.
+    const frame = requestAnimationFrame(() => engine.start(true));
+    return () => {
+      cancelAnimationFrame(frame);
+      engine.destroy();
+    };
   }, []);
 
   return (

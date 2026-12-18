@@ -21,7 +21,14 @@ This is the middle of three versions. The owner found the first (blank screen, s
 - **No status bar.** An agent count, speed, skip and replay bar was built and removed at the owner's request (2026-12-18); don't re-add it. Scroll, click or any key skips the opening.
 - Reduced motion: the CSS never hides anything and the engine never starts (phase stays `waiting`).
 
+- **A cursor that's busy without a job** (the one sliding the guide) must be let go in `endOpening()`. Missing that left it on screen, with the loop running, for the whole visit.
+- **The failsafe is final.** If it has already shown the page when the script arrives, `start()` marks everything built instead of playing.
+- **The first play starts a frame after mount.** Next resets the scroll after child layout effects, so starting at once read the previous page's offset and skipped the opening.
+- **Past its limit, a half-built piece only fades in what's missing** (`fadeIn`). Fading the whole piece blinked text that was being read.
+
 ## Cost and checks
+
+- `npm run check:build` covers those four in a real browser, against a running site (`BASE`, `ENGINE=webkit`; Playwright as in `scripts/perf/README.md`, or point `PLAYWRIGHT_FROM` at a `package.json` that has it). Each was seen to fail on the code before its fix.
 
 - Measured on production builds, median of 3, against 2.1.2: largest paint 0.38s → 0.93s on desktop and 1.05s → 1.56s on a phone profile (4× CPU), because the name is drawn rather than just faded in. Layout shift 0, longest task unchanged, 60fps.
 - To check a change, use a production build in Playwright, Chromium and WebKit, muted. Interrupt at random moments, jump to the footer mid-opening, go to another page and come back, load `/#projects`, turn on reduced motion, turn off JavaScript (wait 7s). Each time, no on-screen text may have a combined ancestor opacity under 0.9 or a leftover `clip-path`.
