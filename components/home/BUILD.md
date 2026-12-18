@@ -6,8 +6,10 @@ This is the middle of three versions. The owner found the first (blank screen, s
 
 - **Files:** `build-engine.ts` (everything that moves), `build-layer.tsx` (the canvas), the `.build-layer` rules in `app/globals.css`, `BUILD_PHASE` / `BUILD_GROUP` in `lib/state-machines.ts`.
 - **One fixed canvas draws the cursors, boxes, labels, guides and rulers.** The page stays ordinary HTML, uncovered with inline `opacity` / `clip-path` that is removed afterwards. Rects are read live every frame, so scroll and resize need no code.
-- **Mark a piece with `data-build`:** `""` (contents found automatically: headings and paragraphs are typed, links, buttons and tags are boxed), `"card"` (first child is the card; later cards are duplicated from a finished one beside or above), `"hero"` / `"hero-text"` (opening only). CSS hides it until the engine sets `data-built`. The footer is matched by `data-site-footer`. The header isn't part of it.
+- **Mark a piece with `data-build`:** `""` (contents found automatically: headings are typed; paragraphs, links, buttons and tags get a box and then come in with the site's blur), `"card"` (first child is the card; later cards are duplicated from a finished one beside or above), `"hero"` / `"hero-text"` (opening only). CSS hides it until the engine sets `data-built`. The footer is matched by `data-site-footer`. The header isn't part of it.
 - **Don't wrap a `data-build` piece in `ScrollReveal`:** two things would own its opacity.
+
+- **The blur is the site's load-in** (`comeIn`, same values as `ScrollReveal`), blended in at the owner's request because the page had lost it. It starts once the box is drawn, and runs as its own animation, so finishing a piece early lets it play out.
 
 ## What must stay true
 

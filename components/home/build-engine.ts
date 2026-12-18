@@ -22,8 +22,11 @@ type Agent = {
   /** Where it's heading when it has no job. */
   path: { x0: number; y0: number; x1: number; y1: number; t0: number; dur: number; bend: number } | null;
 };
-/** text: typed. box: solid block, then the real thing. wipe: solid block, uncovered top to bottom. */
-type Kind = "text" | "box" | "wipe";
+/**
+ * text: typed (headings, tagline). soft: an outline, then the text blurs in. box: a solid block, then the piece blurs in.
+ * wipe: a solid block, uncovered top to bottom (the name).
+ */
+type Kind = "text" | "soft" | "box" | "wipe";
 type Leaf = {
   el: HTMLElement;
   kind: Kind;
@@ -73,13 +76,25 @@ const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
 /** Ink box: a paragraph's element is as wide as its column, its text usually isn't. */
 function rectOf(el: HTMLElement, kind: Kind): Rect {
   let r = el.getBoundingClientRect();
-  if (kind === "text") {
+  if (kind === "text" || kind === "soft") {
     const range = document.createRange();
     range.selectNodeContents(el);
     const ink = range.getBoundingClientRect();
     if (ink.width) r = ink;
   }
   return { x: r.left, y: r.top, w: r.width, h: r.height };
+}
+
+/** The site's load-in (ScrollReveal): blur, slight zoom, fade. Takes over from whatever was hiding the element. */
+function comeIn(el: HTMLElement) {
+  el.style.removeProperty("opacity");
+  el.animate(
+    [
+      { opacity: 0, filter: "blur(8px)", scale: 0.98 },
+      { opacity: 1, filter: "blur(0px)", scale: 1 },
+    ],
+    { duration: 600, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+  );
 }
 
 const shown = (el: HTMLElement) => {
@@ -226,7 +241,8 @@ export class BuildEngine {
 
     const walk = (el: HTMLElement, after?: Leaf) => {
       if (el.getAttribute("aria-hidden") === "true" || !shown(el)) return;
-      if (/^(H[1-6]|P)$/.test(el.tagName)) return void add(el, "text", after);
+      if (/^H[1-6]$/.test(el.tagName)) return void add(el, "text", after);
+      if (el.tagName === "P") return void add(el, "soft", after);
       const prev = el.previousElementSibling;
       if (el.tagName === "LI" && !el.querySelector("a")) {
         // Duplicated from its neighbour, unless it wrapped onto a new row.
@@ -234,12 +250,12 @@ export class BuildEngine {
         return void add(el, "box", after, beside ? prev : undefined);
       }
       if (/^(A|BUTTON)$/.test(el.tagName)) return void add(el, "box", after);
-      if (!el.children.length) return void (el.textContent?.trim() && add(el, "text", after));
+      if (!el.children.length) return void (el.textContent?.trim() && add(el, "soft", after));
       for (const c of el.children) if (c instanceof HTMLElement) walk(c, after);
     };
     const card = g.el.dataset.build === "card" ? (g.el.firstElementChild as HTMLElement | null) : null;
     if (card) {
-      const frame = add(card, "wipe");
+      const frame = add(card, "box");
       for (const c of card.children) if (c instanceof HTMLElement) walk(c, frame);
     } else {
       for (const c of g.el.children) if (c instanceof HTMLElement) walk(c);
@@ -273,13 +289,7 @@ export class BuildEngine {
 
   private fadeIn(g: Group) {
     this.finishGroup(g);
-    g.el.animate(
-      [
-        { opacity: 0, filter: "blur(8px)", scale: 0.98 },
-        { opacity: 1, filter: "blur(0px)", scale: 1 },
-      ],
-      { duration: 600, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
-    );
+    comeIn(g.el);
   }
 
   private beginGroup(g: Group, at: number) {
@@ -470,7 +480,7 @@ export class BuildEngine {
         leaf: l, agent: a, x0: a.x, y0: a.y, bend: (Math.random() - 0.5) * 0.3, t0: this.t,
         travel: clamp(90 + dist * 0.28, 110, 440),
         draw: l.kind === "text" ? 110 : clamp(110 + big * 0.55, 140, 360),
-        reveal: l.kind === "text" ? clamp(chars * 7, 160, 560) : l.kind === "wipe" ? 260 : 110,
+        reveal: l.kind === "text" ? clamp(chars * 7, 160, 560) : l.kind === "wipe" ? 260 : 240,
       });
       l.started = true;
     }
@@ -482,6 +492,13 @@ export class BuildEngine {
     const { leaf: l, agent: a } = j;
     this.useInk(a);
     const r = rectOf(l.el, l.kind);
+    // The box stays full size while the piece inside it zooms the last 2%.
+    const k = parseFloat(getComputedStyle(l.el).scale) || 1;
+    if (k < 1) {
+      const e = l.el.getBoundingClientRect();
+      const [cx, cy] = [e.left + e.width / 2, e.top + e.height / 2];
+      Object.assign(r, { x: cx + (r.x - cx) / k, y: cy + (r.y - cy) / k, w: r.w / k, h: r.h / k });
+    }
     const t = this.t - j.t0;
     const go = prog(t, 0, j.travel);
     const draw = inOut(prog(t, j.travel, j.draw));
@@ -522,8 +539,8 @@ export class BuildEngine {
         const y = b.y + b.h * out(rev);
         if (rev < 1) this.fill({ x: b.x, y, w: b.w, h: b.y + b.h - y });
       } else {
-        l.el.style.opacity = String(rev);
-        this.fill(b, 1 - rev);
+        if (rev > 0 && l.el.style.opacity) comeIn(l.el);
+        if (l.kind === "box") this.fill(b, 1 - rev);
       }
       this.selection(b, 1 - fade, true);
       if (src && draw < 1) this.distance(src, b, 1);
