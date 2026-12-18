@@ -35,7 +35,7 @@ type Leaf = {
 };
 type Job = { leaf: Leaf; agent: Agent; x0: number; y0: number; bend: number; t0: number; travel: number; draw: number; reveal: number };
 type Copy = { group: Group; ghost: HTMLElement; agent: Agent; dx: number; dy: number; t0: number };
-type Group = { el: HTMLElement; state: BuildGroupState; opening: boolean; leaves: Leaf[]; count: number; /** Real time it came on screen. */ since: number };
+type Group = { el: HTMLElement; state: BuildGroupState; opening: boolean; leaves: Leaf[]; /** Real time it came on screen. */ since: number };
 
 const COLORS = ["#ff7a8a", "#45d6a4", "#ffc24d", "#b18cff", "#58c4f6", "#ff9f5a", "#f58be0", "#5fe0d0"];
 const BLUE = "#3a9bea";
@@ -101,30 +101,20 @@ export class BuildEngine {
   private openedAt = 0;
   private lastWork = 0;
   private startY = 0;
-  private built = 0;
   private dark = true;
   private vw = 0;
   private vh = 0;
-  speed = 1;
 
   constructor(
     private canvas: HTMLCanvasElement,
-    private on: {
-      phase: (p: BuildPhase) => void;
-      progress: (built: number, total: number) => void;
-      working: (w: boolean) => void;
-    },
+    private onPhase: (p: BuildPhase) => void,
   ) {
     this.ctx = canvas.getContext("2d")!;
   }
 
-  get agentCount() {
-    return this.agents.length;
-  }
-
   private setPhase(to: BuildPhase) {
     this.phase = move(BUILD_PHASE, this.phase, to);
-    this.on.phase(this.phase);
+    this.onPhase(this.phase);
   }
   private setGroup(g: Group, to: BuildGroupState) {
     g.state = move(BUILD_GROUP, g.state, to);
@@ -162,18 +152,6 @@ export class BuildEngine {
     this.open();
   }
 
-  replay() {
-    window.scrollTo(0, 0);
-    for (const g of this.groups) {
-      this.setGroup(g, "hidden");
-      g.el.removeAttribute("data-built");
-    }
-    this.leaving = false;
-    this.built = 0;
-    this.io?.disconnect();
-    this.open();
-  }
-
   private open() {
     this.setPhase("opening");
     this.startY = window.scrollY;
@@ -201,9 +179,8 @@ export class BuildEngine {
   private swarm: { x: number; y: number }[] = [];
 
   /** Finish the opening now; sections further down still build as they're reached. */
-  private skipOpening = (e?: Event) => {
-    // The bar's own buttons (speed, close) aren't an interruption.
-    if (this.phase !== "opening" || (e?.target instanceof Element && e.target.closest("[data-build-bar]"))) return;
+  private skipOpening = () => {
+    if (this.phase !== "opening") return;
     for (const g of this.groups) if (g.opening && g.state !== "built") this.finishGroup(g);
     this.endOpening();
   };
@@ -221,15 +198,6 @@ export class BuildEngine {
   private unbindSkip() {
     window.removeEventListener("scroll", this.onScroll);
     for (const e of INTERRUPTS) window.removeEventListener(e, this.skipOpening, { capture: true });
-  }
-
-  /** The bar's close button: no more cursors on this visit. */
-  quit() {
-    this.unbindSkip();
-    for (const g of this.groups) if (g.state === "building" || g.opening) this.finishGroup(g);
-    if (this.phase !== "quiet" && this.phase !== "done") this.setPhase("quiet");
-    for (const g of this.queue.splice(0)) this.fadeIn(g);
-    this.sleep();
   }
 
   destroy() {
@@ -251,9 +219,7 @@ export class BuildEngine {
     ].filter(shown);
     this.groups = els.map((el) => {
       const opening = el.matches(CHROME) || el.dataset.build === "hero" || el.dataset.build === "hero-text";
-      const g: Group = { el, state: "hidden", opening, leaves: [], count: 0, since: 0 };
-      g.count = this.leavesOf(g).length;
-      return g;
+      return { el, state: "hidden", opening, leaves: [], since: 0 };
     });
   }
 
@@ -365,22 +331,15 @@ export class BuildEngine {
       return false;
     });
     this.queue = this.queue.filter((x) => x !== g);
-    this.built += g.count - g.leaves.filter((l) => l.done).length;
     g.leaves = [];
     g.el.setAttribute("data-built", "");
     this.setGroup(g, "built");
-    this.report();
     this.checkDone();
   }
   private finishLeaf(l: Leaf) {
     l.done = true;
     this.clean(l);
-    this.built++;
-    this.report();
     if (l.group.leaves.every((x) => x.done)) this.finishGroup(l.group);
-  }
-  private report() {
-    this.on.progress(this.built, this.groups.reduce((s, g) => s + g.count, 0));
   }
   private checkDone() {
     if (this.phase === "following" && this.groups.every((g) => g.state === "built")) this.setPhase("done");
@@ -603,14 +562,12 @@ export class BuildEngine {
     if (this.raf) return;
     this.last = 0;
     this.lastWork = this.t;
-    this.on.working(true);
     this.raf = requestAnimationFrame(this.frame);
   }
   private sleep() {
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     this.ctx.clearRect(0, 0, this.vw, this.vh);
-    this.on.working(false);
   }
   private resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -625,7 +582,7 @@ export class BuildEngine {
     // A long frame (or a hidden tab) pauses the show instead of skipping through it.
     const dt = this.last ? Math.min(now - this.last, 50) : 0;
     this.last = now;
-    this.t += dt * this.speed;
+    this.t += dt;
     this.raf = requestAnimationFrame(this.frame);
     this.dark = document.documentElement.classList.contains("dark");
     this.ctx.clearRect(0, 0, this.vw, this.vh);
@@ -738,7 +695,7 @@ export class BuildEngine {
       c.fillRect(0, 0, vw * p, vh * p);
       c.globalAlpha = 1;
       this.outline({ x: 0.5, y: 0.5, w: vw * p - 1, h: vh * p - 1 }, 0.8 * (1 - gone));
-      this.tag(`${Math.round(vw * p)} × ${Math.round(vh * p)}`, (vw * p) / 2, Math.min(vh * p + 5, vh - 92), BLUE, 1 - gone);
+      this.tag(`${Math.round(vw * p)} × ${Math.round(vh * p)}`, (vw * p) / 2, Math.min(vh * p + 5, vh - 24), BLUE, 1 - gone);
     }
     // The red guide, pulled out of the left ruler onto the page's left edge. Bright while things snap to it.
     const hero = this.groups.find((g) => g.el.dataset.build === "hero");

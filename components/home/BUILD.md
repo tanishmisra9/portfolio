@@ -2,17 +2,18 @@
 
 A crew of cursors builds the home page: the opening does the header, name and tagline; everything below is built as it's scrolled to. Modelled on a screen recording of a browser extension that rebuilds Instagram with agent cursors.
 
-- **Files:** `build-engine.ts` (everything that moves), `build-layer.tsx` (canvas + status bar), the `.build-layer` rules in `app/globals.css`, `BUILD_PHASE` / `BUILD_GROUP` in `lib/state-machines.ts`.
+- **Files:** `build-engine.ts` (everything that moves), `build-layer.tsx` (the canvas), the `.build-layer` rules in `app/globals.css`, `BUILD_PHASE` / `BUILD_GROUP` in `lib/state-machines.ts`.
 - **One fixed canvas draws the cursors, boxes, labels, guides and rulers.** The page stays ordinary HTML, uncovered with inline `opacity` / `clip-path` that is removed afterwards. Rects are read live every frame, so scroll and resize need no code.
 - **Mark a piece with `data-build`:** `""` (contents found automatically: headings and paragraphs are typed, links, buttons and tags are boxed), `"card"` (first child is the card; later cards are duplicated from a finished one beside or above), `"hero"` / `"hero-text"` (opening only). CSS hides it until the engine sets `data-built`. The header and footer are matched by `data-site-header` / `data-site-footer`.
 - **Don't wrap a `data-build` piece in `ScrollReveal`:** two things would own its opacity.
 
 ## What must stay true
 
-- **Nothing may stay hidden.** Every way out goes through `finishGroup()`: interruption, scrolling past, keyboard focus, the X, unmount, and the real-time limits (`PIECE_LIMIT` 3s, `OPENING_LIMIT` 6s). If the script never starts, `build-failsafe` in the CSS shows everything after 6s.
+- **Nothing may stay hidden.** Every way out goes through `finishGroup()`: interruption, scrolling past, keyboard focus, unmount, and the real-time limits (`PIECE_LIMIT` 3s, `OPENING_LIMIT` 6s). If the script never starts, `build-failsafe` in the CSS shows everything after 6s.
 - **The limits use real time, the show uses its own clock.** That clock adds at most 50ms a frame, so a slow device slows the show down; without the limits it also kept the content hidden.
 - **Opening pieces aren't observed.** `start(false)` (coming back to the page) has to reveal them itself. Missing that left the name invisible after Back.
 - **Plays once per page load** (`played`, a module variable). Nothing is stored, so `/privacy` needs no mention.
+- **No status bar.** An agent count, speed, skip and replay bar was built and removed at the owner's request (2026-12-18); don't re-add it. Scroll, click or any key skips the opening.
 - Reduced motion: the CSS never hides anything and the engine never starts (phase stays `waiting`).
 
 ## Cost and checks

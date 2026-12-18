@@ -32,8 +32,8 @@ const MACHINES = {
   SAVE_STATUS: { edges: SAVE_STATUS, allowed: ["idle>saving", "saving>saved", "saving>error", "saved>idle", "saved>saving", "error>idle", "error>saving"], terminal: [] },
   AI_STATUS: { edges: AI_STATUS, allowed: ["generating>ready", "generating>failed"], terminal: ["ready", "failed"] },
   TITLE_PHASE: { edges: TITLE_PHASE, allowed: ["waiting>cycling", "waiting>still", "cycling>paused", "paused>cycling"], terminal: ["still"] },
-  BUILD_PHASE: { edges: BUILD_PHASE, allowed: ["waiting>opening", "waiting>following", "waiting>quiet", "opening>following", "opening>quiet", "following>done", "following>quiet", "done>opening"], terminal: ["quiet"] },
-  BUILD_GROUP: { edges: BUILD_GROUP, allowed: ["hidden>building", "hidden>built", "building>built", "built>hidden"], terminal: [] },
+  BUILD_PHASE: { edges: BUILD_PHASE, allowed: ["waiting>opening", "waiting>following", "waiting>quiet", "opening>following", "following>done"], terminal: ["done", "quiet"] },
+  BUILD_GROUP: { edges: BUILD_GROUP, allowed: ["hidden>building", "hidden>built", "building>built"], terminal: ["built"] },
   HALF_PRESS: { edges: HALF_PRESS, allowed: ["off>focusing", "focusing>locked", "focusing>off", "locked>off"], terminal: [] },
 };
 

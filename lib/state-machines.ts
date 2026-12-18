@@ -77,23 +77,23 @@ export type TitlePhase = keyof typeof TITLE_PHASE;
 
 /**
  * The home page build (components/home/build-engine.ts). `waiting` is the server's markup. `opening` is the first screen;
- * `following` builds sections as they're reached; `done` = everything built, Replay goes back to opening. `quiet`
- * (closed, or not the first visit) is terminal: pieces just fade in.
+ * `following` builds sections as they're reached; `done` = everything built. `quiet` = not the
+ * first visit: pieces just fade in. A reload is the only way to play it again.
  */
 export const BUILD_PHASE = {
   waiting: ["opening", "following", "quiet"],
-  opening: ["following", "quiet"],
-  following: ["done", "quiet"],
-  done: ["opening"],
+  opening: ["following"],
+  following: ["done"],
+  done: [],
   quiet: [],
 } as const satisfies Edges<string>;
 export type BuildPhase = keyof typeof BUILD_PHASE;
 
-/** One piece of that page. hidden -> built is a skip; only Replay hides a built one again. */
+/** One piece of that page. hidden -> built is a skip; a built one is never hidden again. */
 export const BUILD_GROUP = {
   hidden: ["building", "built"],
   building: ["built"],
-  built: ["hidden"],
+  built: [],
 } as const satisfies Edges<string>;
 export type BuildGroupState = keyof typeof BUILD_GROUP;
 
