@@ -642,13 +642,13 @@ export class BuildEngine {
     const cx = vw / 2;
     const cy = vh * 0.46;
     if (t < BURST) {
-      const mark = vw < 768 ? 84 : 112;
+      const mark = vw < 768 ? 168 : 224;
       const gather = inOut(prog(t, 0, SWARM_IN));
       this.agents.forEach((a, i) => {
         const s = this.swarm[i];
         const ang = (i / this.agents.length) * Math.PI * 2 + t * 0.0042;
         const rad = mark * 1.02 + (i % 4) * 18; // clear of the mark's corners
-        const x = lerp(s.x, cx + Math.cos(ang) * rad, gather);
+        const x = lerp(s.x, cx + Math.cos(ang) * Math.min(rad, vw / 2 - 18), gather);
         const y = lerp(s.y, cy + Math.sin(ang) * rad * 0.8, gather);
         if (Math.hypot(x - a.x, y - a.y) > 0.5) a.angle = Math.atan2(y - a.y, x - a.x) + Math.PI * 0.75;
         a.x = x;
@@ -660,7 +660,7 @@ export class BuildEngine {
       // The header logo's look: page font, heavy, in the text colour.
       c.globalAlpha = alpha;
       c.strokeStyle = c.fillStyle = this.dark ? "#e5e5e5" : "#1c1c1a";
-      c.lineWidth = 3;
+      c.lineWidth = 5;
       c.strokeRect(cx - mark / 2, cy - mark / 2, mark, mark);
       c.font = `800 ${mark * 0.43}px ${this.font}`;
       c.textAlign = "center";
