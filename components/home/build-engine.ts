@@ -16,6 +16,10 @@ type Agent = {
   tool: Tool;
   angle: number;
   busy: boolean;
+  /** Pieces done so far: the next one goes to whoever has done least. */
+  work: number;
+  /** When it last finished something. */
+  freeAt: number;
   /** Where it's heading when it has no job. */
   path: { x0: number; y0: number; x1: number; y1: number; t0: number; dur: number; bend: number } | null;
 };
@@ -38,11 +42,13 @@ type Copy = { group: Group; ghost: HTMLElement; agent: Agent; dx: number; dy: nu
 type Group = { el: HTMLElement; state: BuildGroupState; opening: boolean; leaves: Leaf[]; /** Real time it came on screen. */ since: number };
 
 const COLORS = ["#ff7a8a", "#45d6a4", "#ffc24d", "#b18cff", "#58c4f6", "#ff9f5a", "#f58be0", "#5fe0d0"];
-const BLUE = "#3a9bea";
+/** The same hues, deep enough for thin lines and white label text on the light page. */
+const INKS = ["#d0304c", "#0b7f5a", "#a05a00", "#7a4be0", "#1570b0", "#b84a08", "#b02f98", "#0b7874"];
 const RED = "#ff4a4a";
-const BLOCK = "rgb(122 128 140 / 0.36)";
 const FONT = '500 11px system-ui, -apple-system, sans-serif';
 const RULER = 18;
+/** A cursor with nothing left to do waits this long before it goes. */
+const LINGER = 80;
 const HOLD = 170; // the finished selection stays this long
 const COPY_MS = 420;
 const COPY_FADE_MS = 260;
@@ -51,6 +57,8 @@ const MAX_WAIT = 900;
 /** Real-time limits. The show's own clock slows down with the frame rate, and a struggling device must not hide the page. */
 const PIECE_LIMIT = 3000;
 const OPENING_LIMIT = 6000;
+/** How fast the whole show plays. Every duration in this file is written at 1x. */
+const SPEED = 2;
 /** Opening beats, in ms. */
 const SWARM_IN = 420;
 const BURST = 760;
@@ -99,7 +107,6 @@ export class BuildEngine {
   private last = 0;
   private t = 0;
   private openedAt = 0;
-  private lastWork = 0;
   private startY = 0;
   private dark = true;
   private vw = 0;
@@ -138,9 +145,9 @@ export class BuildEngine {
       return;
     }
     for (const g of this.groups) g.el.removeAttribute("data-built");
-    const n = this.vw < 768 ? 6 : 15;
+    const n = this.vw < 768 ? 5 : 8;
     this.agents = Array.from({ length: n }, (_, i) => ({
-      x: -40, y: 0, color: COLORS[i % COLORS.length], tool: "arrow", angle: 0, busy: false, path: null,
+      x: -40, y: 0, color: COLORS[i % COLORS.length], tool: "arrow", angle: 0, busy: false, work: 0, freeAt: 0, path: null,
     }));
     // Reloaded partway down, or on a #link: the top isn't on screen, so there's nothing to open with.
     if (window.scrollY > this.vh / 2) {
@@ -161,9 +168,6 @@ export class BuildEngine {
     this.font = getComputedStyle(document.body).fontFamily;
     this.agents.forEach((a, i) => {
       const left = i % 2 === 0;
-      a.busy = false;
-      a.path = null;
-      a.tool = "arrow";
       a.x = this.vw * (left ? 0.04 + Math.random() * 0.18 : 0.78 + Math.random() * 0.18);
       a.y = this.vh * (0.22 + Math.random() * 0.5);
     });
@@ -194,7 +198,6 @@ export class BuildEngine {
     this.unbindSkip();
     this.setPhase("following");
     for (const g of this.queue) g.since = performance.now();
-    for (const a of this.agents) if (!a.busy) this.wander(a);
     this.checkDone();
   }
   private unbindSkip() {
@@ -385,6 +388,7 @@ export class BuildEngine {
     g.el.append(ghost);
     g.el.setAttribute("data-built", "");
     a.busy = true;
+    a.path = null;
     this.copies.push({ group: g, ghost, agent: a, dx: from.left - to.left, dy: from.top - to.top, t0: this.t });
   }
 
@@ -401,6 +405,7 @@ export class BuildEngine {
     c.ghost.style.filter = fade > 0 ? `blur(${fade * 6}px)` : "";
     card.style.opacity = String(fade);
     const a = c.agent;
+    this.useInk(a);
     const reach = out(prog(t, 0, 120));
     a.tool = "arrow";
     a.x = lerp(a.x, x + to.w * 0.62, reach);
@@ -414,29 +419,39 @@ export class BuildEngine {
 
   // ---------------------------------------------------------------- cursors
 
+  /** Nearby, but each piece already done counts like extra distance, so the work goes round instead of to one or two. */
   private freeAgent(r: { x: number; y: number }) {
     let best: Agent | null = null;
     let d = Infinity;
     for (const a of this.agents) {
       if (a.busy) continue;
-      const q = Math.hypot(a.x - r.x, a.y - r.y);
+      const q = Math.hypot(a.x - r.x, a.y - r.y) + a.work * 500;
       if (q < d) [best, d] = [a, q];
     }
+    if (best) best.work++;
     return best;
   }
   private release(a: Agent) {
     a.busy = false;
     a.tool = "arrow";
-    this.wander(a);
+    a.freeAt = this.t;
   }
   private go(a: Agent, x: number, y: number, dur: number, delay = 0) {
     a.path = { x0: a.x, y0: a.y, x1: x, y1: y, t0: this.t + delay, dur, bend: (Math.random() - 0.5) * 0.35 };
   }
-  /** Step aside to somewhere nearby, the way a person parks the mouse. */
-  private wander(a: Agent) {
-    const ang = Math.random() * Math.PI * 2;
-    const d = 70 + Math.random() * 190;
-    this.go(a, clamp(a.x + Math.cos(ang) * d, 24, this.vw - 30), clamp(a.y + Math.sin(ang) * d, 110, this.vh - 90), 380 + Math.random() * 320);
+  private offscreen(a: Agent) {
+    return a.x < -20 || a.x > this.vw + 20;
+  }
+  /** Nobody hangs around: whoever has no piece coming goes straight off the nearest side. Returns true once all are gone. */
+  private sendHome() {
+    const spare = this.agents.filter((a) => !a.busy && !this.offscreen(a));
+    let extra = spare.length - this.pending.length - this.queue.length;
+    for (const a of spare.sort((x, y) => x.freeAt - y.freeAt)) {
+      if (extra-- <= 0) break;
+      if (a.path || this.t - a.freeAt < LINGER) continue;
+      this.go(a, a.x < this.vw / 2 ? -40 : this.vw + 40, a.y + (Math.random() - 0.5) * 120, 340);
+    }
+    return this.agents.every((a) => this.offscreen(a));
   }
   private stepPath(a: Agent) {
     const m = a.path;
@@ -481,6 +496,7 @@ export class BuildEngine {
 
   private stepJob(j: Job) {
     const { leaf: l, agent: a } = j;
+    this.useInk(a);
     const r = rectOf(l.el, l.kind);
     const t = this.t - j.t0;
     const go = prog(t, 0, j.travel);
@@ -498,10 +514,10 @@ export class BuildEngine {
     }
     if (l.kind === "line") {
       [a.x, a.y] = [r.x + r.w * draw, r.y];
-      this.line(r.x, r.y, a.x, r.y, BLUE, 1 - fade);
+      this.line(r.x, r.y, a.x, r.y, this.ink, 1 - fade);
       this.dot(r.x, r.y, 1 - fade);
       this.dot(a.x, r.y, 1 - fade);
-      this.tag(`${Math.round(r.w * draw)}`, r.x + (r.w * draw) / 2, r.y + 5, BLUE, 1 - fade);
+      this.tag(`${Math.round(r.w * draw)}`, r.x + (r.w * draw) / 2, r.y + 5, this.ink, 1 - fade);
       if (draw >= 1) l.el.setAttribute("data-built", "");
     } else if (l.kind === "text") {
       const box = { x: r.x - 3, y: r.y - 1, w: (r.w + 6) * draw, h: r.h + 2 };
@@ -563,7 +579,6 @@ export class BuildEngine {
   private wake() {
     if (this.raf) return;
     this.last = 0;
-    this.lastWork = this.t;
     this.raf = requestAnimationFrame(this.frame);
   }
   private sleep() {
@@ -584,7 +599,7 @@ export class BuildEngine {
     // A long frame (or a hidden tab) pauses the show instead of skipping through it.
     const dt = this.last ? Math.min(now - this.last, 50) : 0;
     this.last = now;
-    this.t += dt;
+    this.t += dt * SPEED;
     this.raf = requestAnimationFrame(this.frame);
     this.dark = document.documentElement.classList.contains("dark");
     this.ctx.clearRect(0, 0, this.vw, this.vh);
@@ -624,17 +639,11 @@ export class BuildEngine {
       this.cursor(a);
     }
 
-    const active = this.phase === "opening" || this.jobs.length || this.pending.length || this.copies.length || this.queue.length;
-    if (active) {
-      this.lastWork = this.t;
-      this.leaving = false;
-    } else if (this.t - this.lastWork > 600 && !this.leaving) {
-      // Nothing left to do here: everyone leaves to the right, like the end of the source video.
-      this.leaving = true;
-      for (const a of this.agents) this.go(a, this.vw + 60, clamp(a.y + (Math.random() - 0.5) * 160, 0, this.vh), 620, Math.random() * 320);
-    } else if (this.leaving && this.agents.every((a) => !a.path)) this.sleep();
+    const active = this.jobs.length || this.pending.length || this.copies.length || this.queue.length;
+    if (this.phase === "opening") {
+      if (this.t > DRAW_FROM) this.sendHome();
+    } else if (this.sendHome() && !active) this.sleep();
   };
-  private leaving = false;
 
   /** Swarm a blank mark, burst apart, then rulers, the page frame and the left guide. */
   private stepOpening() {
@@ -674,7 +683,7 @@ export class BuildEngine {
       this.openedAt = t;
       this.agents.forEach((a, i) => {
         // Spread on a loose grid, so they cover the screen instead of clumping.
-        const cols = vw < 768 ? 2 : 5;
+        const cols = vw < 768 ? 2 : 4;
         const rows = Math.ceil(this.agents.length / cols);
         const x = ((i % cols) + 0.2 + Math.random() * 0.6) / cols;
         const y = (Math.floor(i / cols) + 0.15 + Math.random() * 0.7) / rows;
@@ -686,21 +695,23 @@ export class BuildEngine {
     // The page frame, dragged corner to corner by one crosshair; the rulers light up with it.
     const p = inOut(prog(t, FRAME_FROM, 460));
     const gone = prog(t, FRAME_FROM + 620, 240);
+    const lead = this.agents[4]; // the blue one: a red wash over the page looks like an error
+    this.useInk(lead);
     if (wide) this.rulers(prog(t, BURST, 160), p * (1 - gone));
-    const lead = this.agents[0];
     if (t > FRAME_FROM - 60 && gone < 1) {
       if (p < 1) {
         lead.path = null;
         lead.tool = "cross";
+        lead.work = 1;
         [lead.x, lead.y] = [vw * p, vh * p];
       } else if (lead.tool === "cross" && !lead.busy) this.release(lead);
       const c = this.ctx;
       c.globalAlpha = 0.09 * (1 - gone);
-      c.fillStyle = BLUE;
+      c.fillStyle = this.ink;
       c.fillRect(0, 0, vw * p, vh * p);
       c.globalAlpha = 1;
       this.outline({ x: 0.5, y: 0.5, w: vw * p - 1, h: vh * p - 1 }, 0.8 * (1 - gone));
-      this.tag(`${Math.round(vw * p)} × ${Math.round(vh * p)}`, (vw * p) / 2, Math.min(vh * p + 5, vh - 24), BLUE, 1 - gone);
+      this.tag(`${Math.round(vw * p)} × ${Math.round(vh * p)}`, (vw * p) / 2, Math.min(vh * p + 5, vh - 24), this.ink, 1 - gone);
     }
     // The red guide, pulled out of the left ruler onto the page's left edge. Bright while things snap to it.
     const hero = this.groups.find((g) => g.el.dataset.build === "hero");
@@ -712,6 +723,7 @@ export class BuildEngine {
       if (b && g < 1) {
         b.path = null;
         b.tool = "resize";
+        b.work = 1;
         [b.x, b.y] = [x, vh * 0.42];
       } else if (b?.tool === "resize") this.release(b);
     }
@@ -720,6 +732,11 @@ export class BuildEngine {
 
   // ---------------------------------------------------------------- drawing
 
+  /** Everything a cursor draws is in its own colour. Red stays for the guide and distances. */
+  private ink = "";
+  private useInk(a: Agent) {
+    this.ink = (this.dark ? COLORS : INKS)[this.agents.indexOf(a) % COLORS.length];
+  }
   private line(x0: number, y0: number, x1: number, y1: number, color: string, alpha: number) {
     const c = this.ctx;
     c.globalAlpha = alpha;
@@ -734,14 +751,14 @@ export class BuildEngine {
   private outline(r: Rect, alpha: number) {
     const c = this.ctx;
     c.globalAlpha = alpha;
-    c.strokeStyle = BLUE;
+    c.strokeStyle = this.ink;
     c.lineWidth = 1;
     c.strokeRect(r.x, r.y, r.w, r.h);
     c.globalAlpha = 1;
   }
   private fill(r: Rect, alpha = 1) {
-    this.ctx.globalAlpha = alpha;
-    this.ctx.fillStyle = BLOCK;
+    this.ctx.globalAlpha = alpha * 0.3;
+    this.ctx.fillStyle = this.ink;
     this.ctx.fillRect(r.x, r.y, r.w, r.h);
     this.ctx.globalAlpha = 1;
   }
@@ -749,7 +766,7 @@ export class BuildEngine {
     const c = this.ctx;
     c.globalAlpha = alpha;
     c.fillStyle = "#fff";
-    c.strokeStyle = BLUE;
+    c.strokeStyle = this.ink;
     c.lineWidth = this.dark ? 0.5 : 1.25;
     c.beginPath();
     c.arc(x, y, 3, 0, Math.PI * 2);
@@ -764,13 +781,13 @@ export class BuildEngine {
     c.textAlign = "center";
     c.textBaseline = "middle";
     const w = c.measureText(text).width + 10;
-    c.fillStyle = color === BLUE ? "#1f7fd0" : "#d92d2d";
+    c.fillStyle = color === RED ? "#d92d2d" : color;
     c.fillRect(cx - w / 2, y, w, 16);
-    c.fillStyle = "#fff";
+    c.fillStyle = color === RED || !this.dark ? "#fff" : "#111";
     c.fillText(text, cx, y + 8.5);
     c.globalAlpha = 1;
   }
-  /** Blue box, four white handles, "W × H" underneath. */
+  /** Box in the cursor's colour, four white handles, "W × H" underneath. */
   private selection(r: Rect, alpha: number, label: boolean) {
     if (alpha <= 0) return;
     this.outline(r, alpha);
@@ -778,7 +795,7 @@ export class BuildEngine {
     this.dot(r.x + r.w, r.y, alpha);
     this.dot(r.x, r.y + r.h, alpha);
     this.dot(r.x + r.w, r.y + r.h, alpha);
-    if (label || r.w > 60) this.tag(`${Math.round(r.w)} × ${Math.round(r.h)}`, r.x + r.w / 2, r.y + r.h + 5, BLUE, alpha);
+    if (label || r.w > 60) this.tag(`${Math.round(r.w)} × ${Math.round(r.h)}`, r.x + r.w / 2, r.y + r.h + 5, this.ink, alpha);
   }
   /** Red spacing measurement between a piece and the copy being dragged out of it. */
   private distance(a: Rect, b: Rect, alpha: number) {
@@ -805,7 +822,7 @@ export class BuildEngine {
     c.fillRect(0, 0, vw, RULER);
     c.fillRect(0, 0, RULER, vh);
     c.globalAlpha = alpha * 0.55;
-    c.fillStyle = BLUE;
+    c.fillStyle = this.ink;
     if (lit > 0) {
       c.fillRect(RULER, 0, (vw - RULER) * lit, RULER);
       c.fillRect(0, RULER, RULER, (vh - RULER) * lit);

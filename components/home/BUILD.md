@@ -20,4 +20,6 @@ A crew of cursors builds the home page: the opening does the header, name and ta
 
 - Measured on production builds, median of 4 against 2.1.2: largest paint 0.4s → 2.8s on desktop and 1.0s → 3.6s on a phone profile (4× CPU), because the name is drawn about 2.5s in. Layout shift ~0, no extra long tasks, 60fps, `raf` 0 once idle.
 - To check a change, use a production build in Playwright, Chromium and WebKit, muted. Interrupt at random moments, jump to the footer mid-opening, go to another page and come back, load `/#projects`, turn on reduced motion, turn off JavaScript (wait 7s). Each time, no on-screen text may have a combined ancestor opacity under 0.9 or a leftover `clip-path`.
-- Knobs: the constants at the top of `build-engine.ts` (opening beats, `HOLD`, `COPY_MS`, cursor colours), and the cursor count in `start()` (15, or 6 under 768px).
+- Knobs: the constants at the top of `build-engine.ts` (opening beats, `HOLD`, `COPY_MS`, cursor colours), `SPEED` (2: every duration is written at 1x), and the cursor count in `start()` (8, or 5 under 768px).
+- **Cursors must look busy.** The owner disliked 15 cursors drifting about. Each piece goes to a nearby cursor that has done the least (`freeAgent`), and one with nothing to do leaves at once (`sendHome`). Don't re-add idle wandering.
+- **Colour:** whatever a cursor draws is in its own colour (`COLORS` in dark, the deeper `INKS` in light, where label text is white and needs 4.5:1). Red is only for the guide and distances.
