@@ -19,17 +19,17 @@ const DEFAULT_IMG_H = 900;
 
 const components: Components = {
   h1: ({ node, ...rest }) => (
-    <ScrollReveal variant="slide" className="mt-10">
+    <ScrollReveal variant="fade" className="mt-10">
       <h2 className="scroll-mt-28 font-display text-3xl font-bold text-fg" {...rest} />
     </ScrollReveal>
   ),
   h2: ({ node, ...rest }) => (
-    <ScrollReveal variant="slide" className="mt-8">
+    <ScrollReveal variant="fade" className="mt-8">
       <h3 className="scroll-mt-28 font-display text-2xl font-bold text-fg" {...rest} />
     </ScrollReveal>
   ),
   h3: ({ node, ...rest }) => (
-    <ScrollReveal variant="slide" className="mt-6">
+    <ScrollReveal variant="fade" className="mt-6">
       <h4 className="scroll-mt-28 font-display text-xl font-bold text-fg" {...rest} />
     </ScrollReveal>
   ),
@@ -42,7 +42,7 @@ const components: Components = {
       return <div className="leading-relaxed">{children}</div>;
     }
     return (
-      <ScrollReveal variant="slide">
+      <ScrollReveal variant="fade">
         <p className="leading-relaxed" {...rest}>
           {children}
         </p>
@@ -59,17 +59,17 @@ const components: Components = {
     />
   ),
   ul: ({ node, ...rest }) => (
-    <ScrollReveal variant="slide">
+    <ScrollReveal variant="fade">
       <ul className="list-disc space-y-2 pl-6" {...rest} />
     </ScrollReveal>
   ),
   ol: ({ node, ...rest }) => (
-    <ScrollReveal variant="slide">
+    <ScrollReveal variant="fade">
       <ol className="list-decimal space-y-2 pl-6" {...rest} />
     </ScrollReveal>
   ),
   blockquote: ({ node, ...rest }) => (
-    <ScrollReveal variant="slide">
+    <ScrollReveal variant="fade">
       <blockquote
         className="border-l-2 border-border-strong pl-4 italic text-muted"
         {...rest}
@@ -95,7 +95,7 @@ const components: Components = {
     );
   },
   pre: ({ node, ...rest }) => (
-    <ScrollReveal variant="slide">
+    <ScrollReveal variant="fade">
       <pre
         className="overflow-x-auto rounded-lg border border-border bg-fg/5 p-4 font-mono text-sm"
         {...rest}
@@ -107,7 +107,7 @@ const components: Components = {
     const dims = await getImageDimensions(src);
     const meta = rest as { "data-caption"?: string; "data-linked"?: string }; // stamped by remarkImageMeta
     return (
-      <ScrollReveal variant="slide" className="my-6">
+      <ScrollReveal className="my-6">
         <PostImage
           src={src}
           alt={alt ?? ""}

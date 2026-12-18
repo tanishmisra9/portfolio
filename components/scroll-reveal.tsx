@@ -7,8 +7,8 @@ import { PHOTOS_ENTRANCE_STAGGER_S } from "@/lib/photos-motion";
 type Props = {
   children: ReactNode;
   className?: string;
-  /** "fade" for headers, "slide" for content items */
-  variant?: "fade" | "slide";
+  /** "fade" for headers and post text (opacity only), "blur" for content items (blur + tiny zoom + fade) */
+  variant?: "fade" | "blur";
   /** When true, skip motion (matches `useReducedMotion()`). */
   reducedMotion?: boolean;
   /**
@@ -35,7 +35,7 @@ const ALBUM_INTRO_STAGGER_CAP = 8;
 export function ScrollReveal({
   children,
   className,
-  variant = "slide",
+  variant = "blur",
   reducedMotion: reducedMotionProp = false,
   photoAlbumStaggerIndex,
   photoAlbumIntroComplete,
@@ -47,7 +47,6 @@ export function ScrollReveal({
   const slideEase: [number, number, number, number] = [0.16, 1, 0.3, 1];
   /** Album rows: softer deceleration + a touch longer opacity for a silkier entrance. */
   const albumSlideEase: [number, number, number, number] = [0.2, 0.88, 0.34, 1];
-  const albumSlideDistancePx = 56;
 
   const isAlbumRow = photoAlbumStaggerIndex !== undefined;
   const albumFrozen = isAlbumRow && photoAlbumIntroComplete === false;
@@ -65,14 +64,17 @@ export function ScrollReveal({
   };
   const homeViewport = { once: true as const, margin: "-80px" };
 
+  // No horizontal motion: content blurs in, with a tiny zoom. `filter` ends as "none" (transitionEnd), because even
+  // `blur(0px)` leaves a stacking context / containing block on the element for good.
+  const blurPx = isAlbumRow ? 6 : 8;
   const slideInitial =
     variant === "fade"
       ? { opacity: 0 }
-      : isAlbumRow
-        ? { opacity: 0, x: -albumSlideDistancePx }
-        : { opacity: 0, x: -40 };
+      : { opacity: 0, scale: 0.98, filter: `blur(${blurPx}px)` };
   const slideTarget =
-    variant === "fade" ? { opacity: 1 } : { opacity: 1, x: 0 };
+    variant === "fade"
+      ? { opacity: 1 }
+      : { opacity: 1, scale: 1, filter: "blur(0px)", transitionEnd: { filter: "none" } };
 
   // Reduced motion: the same motion.div, jumping straight to its end state. The server can't know the preference, so
   // it renders `initial` (hidden, offset). Returning a plain div here left that style on the hydrated node for good
@@ -83,7 +85,7 @@ export function ScrollReveal({
       <motion.div
         className={className}
         initial={slideInitial}
-        animate={{ opacity: frozen ? 0 : 1, x: 0 }}
+        animate={frozen ? slideInitial : { opacity: 1, scale: 1, filter: "none" }}
         transition={{ duration: 0 }}
         style={frozen ? { pointerEvents: "none" } : undefined}
       >
@@ -97,7 +99,11 @@ export function ScrollReveal({
       duration: 0.58,
       ease: albumSlideEase,
     },
-    x: {
+    scale: {
+      duration: 0.6,
+      ease: albumSlideEase,
+    },
+    filter: {
       duration: 0.5,
       ease: albumSlideEase,
     },
@@ -156,7 +162,7 @@ export function ScrollReveal({
 
   const transition = isAlbumRow
     ? albumTransitionBase
-    : { duration: 0.5, ease: slideEase };
+    : { duration: 0.6, ease: slideEase };
 
   return (
     <motion.div

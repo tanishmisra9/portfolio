@@ -55,15 +55,16 @@ export function BlogIndexMotion({ posts }: { posts: BlogPostMeta[] }) {
   };
   const item: Variants = reduceMotion
     ? {
-        hidden: { opacity: 1, x: 0, filter: "blur(0px)" },
-        show: { opacity: 1, x: 0, filter: "blur(0px)" },
+        hidden: { opacity: 1, scale: 1, filter: "none" },
+        show: { opacity: 1, scale: 1, filter: "none" },
       }
     : {
-        hidden: { opacity: 0, x: -32, filter: "blur(10px)" },
+        hidden: { opacity: 0, scale: 0.98, filter: "blur(10px)" },
         show: {
           opacity: 1,
-          x: 0,
+          scale: 1,
           filter: "blur(0px)",
+          transitionEnd: { filter: "none" }, // `blur(0px)` would still be a stacking context
           transition: { duration: 0.5, ease: EASE },
         },
       };
@@ -72,11 +73,12 @@ export function BlogIndexMotion({ posts }: { posts: BlogPostMeta[] }) {
   const titleItem: Variants = reduceMotion
     ? item
     : {
-        hidden: { opacity: 0, x: -32, filter: "blur(3px)" },
+        hidden: { opacity: 0, scale: 0.98, filter: "blur(3px)" },
         show: {
           opacity: 1,
-          x: 0,
+          scale: 1,
           filter: "blur(0px)",
+          transitionEnd: { filter: "none" }, // `blur(0px)` would still be a stacking context
           transition: { duration: 0.5, ease: EASE },
         },
       };

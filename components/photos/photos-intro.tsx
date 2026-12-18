@@ -962,6 +962,13 @@ function noteDrawAt(x: number, g: { curlFrac: number; bodyFrac: number } | null)
   return fb + (1 - fb) * clamp01((x - N.head[0]) / (N.head[1] - N.head[0]));
 }
 
+/** Top in page layout, ignoring transforms (unlike getBoundingClientRect). */
+function layoutTop(node: HTMLElement | null): number {
+  let y = 0;
+  for (; node; node = node.offsetParent as HTMLElement | null) y += node.offsetTop;
+  return y;
+}
+
 /**
  * "Here's my work.": lit word by word, then the pencil draws from the end of the line down into the first
  * collection's cover, scrubbed by scroll, with the scratch. It hands the reader from the intro to the photographs.
@@ -1017,7 +1024,7 @@ export function PencilNote({ sound }: { sound: SoundRef }) {
   const measure = useCallback(() => {
     const el = ref.current;
     const a = el?.querySelector("[data-arrow-from]")?.getBoundingClientRect();
-    const cover = document.querySelector("[data-collection-tile]")?.getBoundingClientRect();
+    const cover = document.querySelector<HTMLElement>("[data-collection-tile]");
     if (!el || !a || !cover) return;
     const o = el.getBoundingClientRect();
     const em = parseFloat(getComputedStyle(el.querySelector("h2")!).fontSize);
@@ -1031,13 +1038,13 @@ export function PencilNote({ sound }: { sound: SoundRef }) {
     // The middle of the page (the cover's centre), at the owner's request: the line sweeps from the end of the heading
     // across the tall gap to centre stage. (In the first, short gap, pulling even an em sideways made a cramped hook.)
     // The first tile spans the whole grid, which sits in the same column as this section, so the cover's centre is
-    // this section's centre. Read from layout (clientWidth), not the cover's rect: the tiles slide in on load
-    // (x: −40 → 0), and a measurement taken mid-slide (e.g. a reload restored near the note) left the arrow pointing
-    // left of centre for good. The slide is horizontal only, so the cover's top (below) is unaffected.
+    // this section's centre. Both come from layout (clientWidth, offsetTop), never the cover's rect: the tiles zoom in
+    // on load (scale 0.98 → 1), and a measurement taken mid-entrance (e.g. a reload restored near the note) would stick,
+    // since ResizeObserver doesn't fire for transforms.
     const bx = el.clientWidth / 2;
     // Clear air above the cover (owner: "it overlaps with the collection"). 0.12em measured 12px at the line's centre,
     // but half the stroke width and the tile's hover/focus frame (-inset-3, 12px above the cover) ate all of it.
-    const B: Pt = [bx, cover.top - o.top - Math.max(0.5 * em, 24)];
+    const B: Pt = [bx, layoutTop(cover) - layoutTop(el) - Math.max(0.5 * em, 24)];
     setPath({ ...handDrawnPointer(A, B, em, el.clientWidth), width: Math.max(3.5, 0.075 * em) });
   }, []);
   useLayoutEffect(() => {
@@ -1053,7 +1060,7 @@ export function PencilNote({ sound }: { sound: SoundRef }) {
       ro.disconnect();
     };
   }, [measure]);
-  // The tiles slide in on load: measure again once the reader actually reaches the note, long after that settles.
+  // Measure again once the reader reaches the note, in case something above it moved since load.
   const remeasured = useRef(false);
   useMotionValueEvent(progress, "change", (x) => {
     if (x > 0 && !remeasured.current) {

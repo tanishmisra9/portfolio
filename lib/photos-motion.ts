@@ -10,7 +10,7 @@ export const PHOTOS_ENTRANCE_STAGGER_S = 0.065;
 export function photosEntranceVariants(reduceMotion: boolean | null): {
   root: Variants;
   item: Variants;
-  /** Slide-in row that also staggers its direct children (e.g. album cards). */
+  /** Row that also staggers its direct children (e.g. album cards). */
   gridSection: Variants;
   /**
    * Third slot in `root` stagger: instant handoff so album rows can use `ScrollReveal` timing
@@ -20,10 +20,11 @@ export function photosEntranceVariants(reduceMotion: boolean | null): {
 } {
   if (reduceMotion) {
     const instant: Variants = {
-      hidden: { opacity: 1, x: 0 },
+      hidden: { opacity: 1, scale: 1, filter: "none" },
       show: {
         opacity: 1,
-        x: 0,
+        scale: 1,
+        filter: "none",
         transition: { duration: 0 },
       },
     };
@@ -35,7 +36,7 @@ export function photosEntranceVariants(reduceMotion: boolean | null): {
         },
       },
       item: instant,
-      // Must animate x back to 0 too: the server can't know the preference and renders the offset `hidden` style,
+      // Must animate back to the end state too: the server can't know the preference and renders the blurred `hidden` style,
       // which stays on the hydrated node unless something moves it.
       gridSection: instant,
       albumGridSlot: {
@@ -48,10 +49,12 @@ export function photosEntranceVariants(reduceMotion: boolean | null): {
   }
 
   const item: Variants = {
-    hidden: { opacity: 0, x: -40 },
+    hidden: { opacity: 0, scale: 0.98, filter: "blur(8px)" },
     show: {
       opacity: 1,
-      x: 0,
+      scale: 1,
+      filter: "blur(0px)",
+      transitionEnd: { filter: "none" }, // `blur(0px)` would still be a stacking context
       transition: {
         duration: PHOTOS_ITEM_DURATION_S,
         ease: photosSlideEase,
@@ -71,17 +74,14 @@ export function photosEntranceVariants(reduceMotion: boolean | null): {
     },
     item,
     /**
-     * Slide only (keep opacity 1): wrapping `opacity: 0` hid lazy `next/image` descendants until
-     * Framer finished, so Safari/Chrome often never decoded them — blank album grids.
+     * Only staggers its children (keep opacity 1, no filter): wrapping `opacity: 0` hid lazy `next/image`
+     * descendants until Framer finished, so Safari/Chrome often never decoded them — blank album grids.
      */
     gridSection: {
-      hidden: { opacity: 1, x: -40 },
+      hidden: { opacity: 1 },
       show: {
         opacity: 1,
-        x: 0,
         transition: {
-          duration: PHOTOS_ITEM_DURATION_S,
-          ease: photosSlideEase,
           staggerChildren: PHOTOS_ENTRANCE_STAGGER_S,
           delayChildren: 0,
         },

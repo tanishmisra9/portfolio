@@ -67,7 +67,6 @@ export function PhotoAlbumMotion({ title, slug, description, photos }: Props) {
           photo.duetWith ? (
             <ScrollReveal
               key={`${photo.src}-${index}`}
-              variant="slide"
               photoAlbumStaggerIndex={index}
               photoAlbumIntroComplete={headingsComplete}
               reducedMotion={!!reduceMotion}
@@ -98,7 +97,6 @@ export function PhotoAlbumMotion({ title, slug, description, photos }: Props) {
           ) : (
             <ScrollReveal
               key={`${photo.src}-${index}`}
-              variant="slide"
               photoAlbumStaggerIndex={index}
               photoAlbumIntroComplete={headingsComplete}
               reducedMotion={!!reduceMotion}
