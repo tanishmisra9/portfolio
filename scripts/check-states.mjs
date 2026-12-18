@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { move, ANIM_PHASE, HERO_PHASE, NYC_PHASE, UPLOAD_STATUS, AI_STATUS, SAVE_STATUS, HALF_PRESS, TITLE_PHASE } from "../lib/state-machines.ts";
+import { move, ANIM_PHASE, HERO_PHASE, NYC_PHASE, UPLOAD_STATUS, AI_STATUS, SAVE_STATUS, HALF_PRESS, TITLE_PHASE, BUILD_PHASE, BUILD_GROUP } from "../lib/state-machines.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFileSync(join(ROOT, path), "utf8");
@@ -32,6 +32,8 @@ const MACHINES = {
   SAVE_STATUS: { edges: SAVE_STATUS, allowed: ["idle>saving", "saving>saved", "saving>error", "saved>idle", "saved>saving", "error>idle", "error>saving"], terminal: [] },
   AI_STATUS: { edges: AI_STATUS, allowed: ["generating>ready", "generating>failed"], terminal: ["ready", "failed"] },
   TITLE_PHASE: { edges: TITLE_PHASE, allowed: ["waiting>cycling", "waiting>still", "cycling>paused", "paused>cycling"], terminal: ["still"] },
+  BUILD_PHASE: { edges: BUILD_PHASE, allowed: ["waiting>opening", "waiting>following", "waiting>quiet", "opening>following", "opening>quiet", "following>done", "following>quiet", "done>opening"], terminal: ["quiet"] },
+  BUILD_GROUP: { edges: BUILD_GROUP, allowed: ["hidden>building", "hidden>built", "building>built", "built>hidden"], terminal: [] },
   HALF_PRESS: { edges: HALF_PRESS, allowed: ["off>focusing", "focusing>locked", "focusing>off", "locked>off"], terminal: [] },
 };
 
@@ -59,6 +61,7 @@ noRaw("app/admin/(protected)/photos/photo-uploader.tsx", /aiStatus: "(ready|fail
 noRaw("app/admin/(protected)/photos/photo-uploader.tsx", /setPending\([^)]*status:/, "no raw status write via setPending");
 noRaw("components/quotes/quote-subtitle.tsx", /setPhase\(\s*"/, 'no raw setPhase("...")');
 noRaw("components/photos/photos-header.tsx", /setHalf\(\s*"/, 'no raw setHalf("...")');
+noRaw("components/home/build-engine.ts", /\.(phase|state)\s*=(?!=)(?!\s*move\()/, "phase and group state only written via move()");
 noRaw("components/admin/ui/use-save-status.ts", /statusRef\.current\s*=(?!=)(?!\s*move\()/, "status only written via move()");
 
 if (failures) {

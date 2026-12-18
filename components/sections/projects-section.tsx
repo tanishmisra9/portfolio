@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { AnimatePresence, m as motion, useReducedMotion } from 'framer-motion';
-import { ScrollReveal } from '@/components/scroll-reveal';
 import {
   GLASS_BUTTON_CLASSES,
   GLASS_BUTTON_SHEEN_BACKGROUND,
@@ -82,19 +81,19 @@ export function ProjectsSection({ projects }: Props) {
   return (
     <section id="projects" className="scroll-mt-20 px-6 pb-8 pt-6 md:pb-16 md:pt-11">
       <div className="mx-auto max-w-6xl">
-        <ScrollReveal variant="fade">
+        <div data-build="">
           <h2 className={SECTION_HEADING_CLASSES}>
             Projects
           </h2>
-        </ScrollReveal>
+        </div>
 
         <div className="mt-10 grid gap-5 sm:grid-cols-2">
           {visibleProjects.map((project, index) => {
             const isLastOdd = index === visibleProjects.length - 1 && visibleProjects.length % 2 === 1;
             return (
-              <ScrollReveal key={project.id} className={isLastOdd ? "h-full sm:col-span-2 sm:w-1/2 sm:mx-auto" : "h-full"}>
+              <div data-build="card" key={project.id} className={isLastOdd ? "h-full sm:col-span-2 sm:w-1/2 sm:mx-auto" : "h-full"}>
                 <ProjectCard project={project} />
-              </ScrollReveal>
+              </div>
             );
           })}
         </div>
@@ -133,7 +132,7 @@ export function ProjectsSection({ projects }: Props) {
 
         {/* Show more / Show less button */}
         {hasMore && (
-          <div className="mt-10 flex justify-center">
+          <div data-build="" className="mt-10 flex justify-center">
             <button
               onClick={() => setExpanded((v) => !v)}
               aria-expanded={expanded}

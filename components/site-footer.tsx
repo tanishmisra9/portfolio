@@ -97,7 +97,7 @@ export function SiteFooter({ social, version }: { social: SocialLink[]; version:
   const links = social.some((l) => l.label === "Instagram") ? social : [...social, INSTAGRAM];
 
   return (
-    <footer className="px-6 pb-10 pt-20 md:pt-28">
+    <footer data-site-footer className="px-6 pb-10 pt-20 md:pt-28">
       <div className="mx-auto max-w-6xl">
       <div className="grid gap-y-10 md:grid-cols-[1fr_auto_1fr] md:items-start md:gap-x-8">
         {/* First in the markup, so on stacked phones it's centred above the footer and Tab / VoiceOver reach it in the

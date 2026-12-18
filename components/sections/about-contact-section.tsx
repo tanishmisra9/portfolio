@@ -1,5 +1,4 @@
 import Markdown from 'react-markdown';
-import { ScrollReveal } from '@/components/scroll-reveal';
 import { SECTION_HEADING_BASE } from '@/components/ui/class-constants';
 import { bioMarkdownComponents, bioMarkdownAllowedElements } from '@/components/bio-markdown';
 
@@ -17,14 +16,14 @@ export function AboutContactSection({ bio }: Props) {
   return (
     <section id="about" className="scroll-mt-20 px-6 pb-12 pt-6 md:pb-[5.52rem] md:pt-11">
       <div className="mx-auto max-w-6xl">
-        <ScrollReveal variant="fade">
+        <div data-build="">
           <h2
             className={`${SECTION_HEADING_BASE} mb-3 text-center md:mb-5`}
           >
             About
           </h2>
-        </ScrollReveal>
-        <ScrollReveal>
+        </div>
+        <div data-build="">
           <div className="mx-auto max-w-[min(44.16rem,calc(100vw-3rem))] px-6 text-center">
             <p className={`${bioBodyClass} text-fg`}>
               <Markdown components={bioMarkdownComponents} allowedElements={bioMarkdownAllowedElements} unwrapDisallowed>{paragraphOne}</Markdown>
@@ -35,7 +34,7 @@ export function AboutContactSection({ bio }: Props) {
               </p>
             ))}
           </div>
-        </ScrollReveal>
+        </div>
       </div>
     </section>
   );

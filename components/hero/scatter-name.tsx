@@ -23,12 +23,6 @@ const magnetSpringConfig = {
   mass: 0.8,
 };
 
-/** Per-token stagger for the initial letter fade-in (ms). */
-export const SCATTER_NAME_ENTRANCE_STAGGER_MS = 27;
-
-/** Base delay (ms) before the first line’s first token fades in. */
-export const SCATTER_NAME_ENTRANCE_BASE_MS = 39;
-
 type LineId = "tanish" | "misra";
 
 type ScatterLetterProps = {
@@ -37,10 +31,6 @@ type ScatterLetterProps = {
   ty: MotionValue<number>;
   lineId: LineId;
   className?: string;
-  /** 0-based index in the line’s token list (chars + spaces) for entrance stagger */
-  entranceIndex: number;
-  /** ms before this line’s first token starts fading in */
-  entranceBaseDelay: number;
 };
 
 const ScatterLetter = forwardRef<HTMLSpanElement, ScatterLetterProps>(
@@ -51,8 +41,6 @@ const ScatterLetter = forwardRef<HTMLSpanElement, ScatterLetterProps>(
       ty,
       lineId,
       className,
-      entranceIndex,
-      entranceBaseDelay,
     },
     ref,
   ) {
@@ -77,53 +65,12 @@ const ScatterLetter = forwardRef<HTMLSpanElement, ScatterLetterProps>(
           aria-hidden
           className={`inline-block select-none ${lineColorClass}`}
         >
-          <motion.span
-            className="inline-block"
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{
-              delay:
-                (entranceBaseDelay +
-                  entranceIndex * SCATTER_NAME_ENTRANCE_STAGGER_MS) /
-                1000,
-              duration: 0.11,
-              ease: "easeOut",
-            }}
-          >
-            {char}
-          </motion.span>
+          {char}
         </motion.span>
       </motion.span>
     );
   },
 );
-
-function ScatterEntranceSpace({
-  sequenceIndex,
-  entranceBaseDelay,
-  className,
-}: {
-  sequenceIndex: number;
-  entranceBaseDelay: number;
-  className?: string;
-}) {
-  return (
-    <motion.span
-      aria-hidden
-      className={className}
-      initial={{ opacity: 0, x: -20 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{
-        delay:
-          (entranceBaseDelay +
-            sequenceIndex * SCATTER_NAME_ENTRANCE_STAGGER_MS) /
-          1000,
-        duration: 0.11,
-        ease: "easeOut",
-      }}
-    />
-  );
-}
 
 /* 250 (was 350) so the cursor can rest beside/below the left-aligned hero name without moving it. */
 const MAGNET_RADIUS = 250;
@@ -165,8 +112,6 @@ type ScatterNameProps = {
   >;
   magnetResetRef?: MutableRefObject<(() => void) | null>;
   className?: string;
-  /** ms before first letter (or space) on this line starts fading in */
-  entranceDelay?: number;
 };
 
 export function ScatterName({
@@ -178,10 +123,8 @@ export function ScatterName({
   magnetPullRef,
   magnetResetRef,
   className,
-  entranceDelay = SCATTER_NAME_ENTRANCE_BASE_MS,
 }: ScatterNameProps) {
   const tokens = useMemo(() => buildTokens(text), [text]);
-  const entranceBaseDelay = entranceDelay;
   const letterCount = tokens.filter((t) => t.kind === "char").length;
 
   const txs = useMemo(
@@ -241,13 +184,12 @@ export function ScatterName({
     };
   }, [applyMagnetPull, magnetPullRef, magnetResetRef, resetOffsets]);
 
-  const rendered = tokens.map((t, sequenceIndex) => {
+  const rendered = tokens.map((t) => {
     if (t.kind === "space") {
       return (
-        <ScatterEntranceSpace
+        <span
+          aria-hidden
           key={t.key}
-          sequenceIndex={sequenceIndex}
-          entranceBaseDelay={entranceBaseDelay}
           className="inline-block w-[0.28em] sm:w-[0.32em]"
         />
       );
@@ -264,18 +206,16 @@ export function ScatterName({
         ty={tys[li]}
         lineId={lineId}
         className="font-display"
-        entranceIndex={sequenceIndex}
-        entranceBaseDelay={entranceBaseDelay}
       />
     );
   });
 
   return (
     <div role="presentation" className={className}>
-      <motion.span className="inline-block" style={{ x: left.x, y: left.y }}>
+      <motion.span data-build="hero" className="inline-block" style={{ x: left.x, y: left.y }}>
         {rendered.slice(0, splitAt)}
       </motion.span>
-      <motion.span className="inline-block" style={{ x: right.x, y: right.y }}>
+      <motion.span data-build="hero" className="inline-block" style={{ x: right.x, y: right.y }}>
         {rendered.slice(splitAt)}
       </motion.span>
       <span className="sr-only">{text}</span>

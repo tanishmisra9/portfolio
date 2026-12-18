@@ -75,6 +75,28 @@ export const TITLE_PHASE = {
 } as const satisfies Edges<string>;
 export type TitlePhase = keyof typeof TITLE_PHASE;
 
+/**
+ * The home page build (components/home/build-engine.ts). `waiting` is the server's markup. `opening` is the first screen;
+ * `following` builds sections as they're reached; `done` = everything built, Replay goes back to opening. `quiet`
+ * (closed, or not the first visit) is terminal: pieces just fade in.
+ */
+export const BUILD_PHASE = {
+  waiting: ["opening", "following", "quiet"],
+  opening: ["following", "quiet"],
+  following: ["done", "quiet"],
+  done: ["opening"],
+  quiet: [],
+} as const satisfies Edges<string>;
+export type BuildPhase = keyof typeof BUILD_PHASE;
+
+/** One piece of that page. hidden -> built is a skip; only Replay hides a built one again. */
+export const BUILD_GROUP = {
+  hidden: ["building", "built"],
+  building: ["built"],
+  built: ["hidden"],
+} as const satisfies Edges<string>;
+export type BuildGroupState = keyof typeof BUILD_GROUP;
+
 /** Half-pressed shutter on the /photos title (components/photos/photos-header.tsx; CSS keys off data-half). Releasing at any point goes back to off (the click then takes the shot); a lock only comes after focusing. */
 export const HALF_PRESS = {
   off: ["focusing"],

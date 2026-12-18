@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { HomeIntroGateProvider } from "@/components/home-intro-gate";
+import { BuildLayer } from "@/components/home/build-layer";
 import { Hero } from "@/components/hero/hero";
 import { AboutContactSection } from "@/components/sections/about-contact-section";
 import { EducationSection } from "@/components/sections/education-section";
@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HomePage() {
   const { portfolio } = await getPublishedData();
   return (
-    <HomeIntroGateProvider>
+    <>
       <main id="main-content" tabIndex={-1} className="relative z-0 isolate">
         <Hero subtitle={portfolio.heroSubtitle} />
         <ExperienceSection entries={portfolio.experience} />
@@ -38,6 +38,7 @@ export default async function HomePage() {
         <ProjectsSection projects={portfolio.projects} />
         <AboutContactSection bio={portfolio.aboutBio} />
       </main>
-    </HomeIntroGateProvider>
+      <BuildLayer />
+    </>
   );
 }

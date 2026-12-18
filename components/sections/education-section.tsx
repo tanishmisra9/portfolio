@@ -1,4 +1,3 @@
-import { ScrollReveal } from '@/components/scroll-reveal';
 import { ENTRY_ITEM, ENTRY_MUTED } from '@/components/sections/entry-style';
 import { SoftFill } from '@/components/ui/soft-fill';
 import { SECTION_HEADING_CLASSES } from '@/components/ui/class-constants';
@@ -15,7 +14,7 @@ export function EducationSection({ entries }: Props) {
   return (
     <section id="education" aria-labelledby="education-heading" className="scroll-mt-20 px-6 pb-8 pt-6 md:py-16">
       <div className="mx-auto max-w-6xl">
-        <ScrollReveal variant="fade">
+        <div data-build="">
           <h2
             id="education-heading"
             tabIndex={0}
@@ -23,12 +22,12 @@ export function EducationSection({ entries }: Props) {
           >
             Education
           </h2>
-        </ScrollReveal>
+        </div>
         <ol className="mt-2 flex flex-col">
           {entries.map((edu) => (
             <li key={edu.id} className={ENTRY_ITEM}>
               <SoftFill />
-              <ScrollReveal>
+              <div data-build="">
                 <div className="grid gap-4 md:grid-cols-[25%_1fr] md:gap-8">
                   <span className={`font-sans text-sm md:pt-1 ${ENTRY_MUTED}`}>
                     {formatDateRange(edu)}
@@ -60,7 +59,7 @@ export function EducationSection({ entries }: Props) {
                     ) : null}
                   </div>
                 </div>
-              </ScrollReveal>
+              </div>
             </li>
           ))}
         </ol>

@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { AnimatePresence, m as motion, useReducedMotion } from 'framer-motion';
-import { ScrollReveal } from '@/components/scroll-reveal';
 import {
   GLASS_BUTTON_CLASSES,
   GLASS_BUTTON_SHEEN_BACKGROUND,
@@ -187,7 +186,7 @@ export function SkillsSection({ skills, certifications }: Props) {
       className="scroll-mt-20 px-6 pb-8 pt-6 md:pb-16 md:pt-16"
     >
       <div className="mx-auto max-w-6xl">
-        <ScrollReveal variant="fade">
+        <div data-build="">
           <h2
             id="skills-heading"
             tabIndex={0}
@@ -195,12 +194,12 @@ export function SkillsSection({ skills, certifications }: Props) {
           >
             Skills
           </h2>
-        </ScrollReveal>
+        </div>
         <div className="mt-8 grid gap-8 md:grid-cols-2">
           {skills.map((group, index) => {
             const isLastOdd = index === skills.length - 1 && skills.length % 2 === 1;
             return (
-            <ScrollReveal key={group.id} className={isLastOdd ? "md:col-span-2 md:w-1/2 md:mx-auto" : undefined}>
+            <div data-build="card" key={group.id} className={isLastOdd ? "md:col-span-2 md:w-1/2 md:mx-auto" : undefined}>
               <section className={`${SOFT_FILL_GROUP} rounded-md border border-[var(--border)] p-6 md:p-7`}>
                 <SoftFill />
                 <h3 className="select-none font-display text-xl font-semibold text-fg">
@@ -217,13 +216,13 @@ export function SkillsSection({ skills, certifications }: Props) {
                   ))}
                 </ul>
               </section>
-            </ScrollReveal>
+            </div>
             );
           })}
         </div>
 
         <section id="certifications" aria-labelledby="certifications-heading" className="mt-10 scroll-mt-20 md:mt-24">
-            <ScrollReveal variant="fade">
+            <div data-build="">
               <h3
                 id="certifications-heading"
                 tabIndex={0}
@@ -231,16 +230,16 @@ export function SkillsSection({ skills, certifications }: Props) {
               >
                 Certifications
               </h3>
-            </ScrollReveal>
+            </div>
 
             {/* First 4 certs */}
             <div className="mt-10 grid items-start gap-5 sm:grid-cols-2 md:mt-12">
               {visibleCerts.map((cert, index) => {
                 const isLastOdd = index === visibleCerts.length - 1 && visibleCerts.length % 2 === 1;
                 return (
-                  <ScrollReveal key={cert.id} className={isLastOdd ? "sm:col-span-2 sm:w-1/2 sm:mx-auto" : undefined}>
+                  <div data-build="card" key={cert.id} className={isLastOdd ? "sm:col-span-2 sm:w-1/2 sm:mx-auto" : undefined}>
                     <CertCard cert={cert} />
-                  </ScrollReveal>
+                  </div>
                 );
               })}
             </div>
@@ -279,7 +278,7 @@ export function SkillsSection({ skills, certifications }: Props) {
 
             {/* Show more / Show less button */}
             {hasMoreCerts && (
-              <div className="mt-10 flex justify-center md:mt-12">
+              <div data-build="" className="mt-10 flex justify-center md:mt-12">
                 <button
                   onClick={() => setCertExpanded((v) => !v)}
                   aria-expanded={certExpanded}
