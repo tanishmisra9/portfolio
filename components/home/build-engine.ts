@@ -24,9 +24,9 @@ type Agent = {
 };
 /**
  * text: typed (headings, tagline). soft: an outline, then the text blurs in. box: a solid block, then the piece blurs in.
- * wipe: a solid block, uncovered top to bottom (the name).
+ * name: a solid block that clears left to right while the letters slide in, one after another.
  */
-type Kind = "text" | "soft" | "box" | "wipe";
+type Kind = "text" | "soft" | "box" | "name";
 type Leaf = {
   el: HTMLElement;
   kind: Kind;
@@ -60,11 +60,15 @@ const PIECE_LIMIT = 3000;
 const OPENING_LIMIT = 6000;
 /** How fast the whole show plays. Every duration in this file is written at 1x. */
 const SPEED = 2;
-/** The opening: the red guide slides in, then the name is drawn against it. */
+/** The opening, in main's order: empty page, header (its own CSS fade), the guide, the name part by part, the tagline. */
+const GUIDE_FROM = 240;
 const GUIDE_MS = 300;
-const DRAW_FROM = 160;
-/** The name is faintly there from the first paint, so the page is never blank. Matches globals.css. */
-const HERO_FROM = "0.15";
+const DRAW_FROM = 400;
+const PART_GAP = 170;
+const TAGLINE_WAIT = 420;
+/** One letter sliding in, in real ms. */
+const LETTER_MS = 220;
+const LETTER_GAP = 45;
 const FOOTER = "[data-site-footer]";
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -94,6 +98,17 @@ function comeIn(el: HTMLElement) {
       { opacity: 1, filter: "blur(0px)", scale: 1 },
     ],
     { duration: 600, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+  );
+}
+
+/** The name's letters, one after another, from the left. */
+function lettersIn(el: HTMLElement) {
+  el.style.removeProperty("opacity");
+  const letters = [...el.querySelectorAll<HTMLElement>("span")].filter((x) => !x.children.length && x.textContent?.trim());
+  letters.forEach((x, i) =>
+    x.animate([{ opacity: 0, translate: "-20px 0" }, { opacity: 1, translate: "0 0" }], {
+      duration: LETTER_MS, delay: i * LETTER_GAP, easing: "ease-out", fill: "backwards",
+    }),
   );
 }
 
@@ -236,7 +251,7 @@ export class BuildEngine {
       leaves.push(leaf);
       return leaf;
     };
-    if (g.el.dataset.build === "hero") return add(g.el, "wipe"), leaves;
+    if (g.el.dataset.build === "hero") return add(g.el, "name"), leaves;
     if (g.el.dataset.build === "hero-text") return add(g.el, "text"), leaves;
 
     const walk = (el: HTMLElement, after?: Leaf) => {
@@ -298,8 +313,8 @@ export class BuildEngine {
     const gap = g.opening ? 0 : Math.min(55, 520 / Math.max(1, g.leaves.length));
     const order = g.opening ? this.groups.filter((x) => x.opening).indexOf(g) : 0;
     g.leaves.forEach((l, i) => {
-      l.readyAt = at + (g.opening ? order * 85 : i * gap);
-      l.el.style.opacity = g.el.dataset.build === "hero" ? HERO_FROM : "0";
+      l.readyAt = at + (g.opening ? order * PART_GAP + (l.kind === "text" ? TAGLINE_WAIT : 0) : i * gap);
+      l.el.style.opacity = "0";
       this.pending.push(l);
     });
     g.el.setAttribute("data-built", "");
@@ -371,7 +386,7 @@ export class BuildEngine {
     const ghost = src.el.firstElementChild!.cloneNode(true) as HTMLElement;
     ghost.setAttribute("aria-hidden", "true");
     ghost.setAttribute("inert", "");
-    g.leaves = [{ el: card, kind: "wipe", group: g, readyAt: 0, started: true, done: false }];
+    g.leaves = [{ el: card, kind: "name", group: g, readyAt: 0, started: true, done: false }];
     card.style.opacity = "0";
     g.el.style.position = "relative"; // before offsetLeft, which is measured from the nearest positioned ancestor
     // Sized to the target, so it lands exactly on it. Fixed-size and out of flow: nothing on the page moves.
@@ -480,7 +495,7 @@ export class BuildEngine {
         leaf: l, agent: a, x0: a.x, y0: a.y, bend: (Math.random() - 0.5) * 0.3, t0: this.t,
         travel: clamp(90 + dist * 0.28, 110, 440),
         draw: l.kind === "text" ? 110 : clamp(110 + big * 0.55, 140, 360),
-        reveal: l.kind === "text" ? clamp(chars * 7, 160, 560) : l.kind === "wipe" ? 260 : 240,
+        reveal: l.kind === "text" ? clamp(chars * 7, 160, 560) : l.kind === "name" ? 260 : 240,
       });
       l.started = true;
     }
@@ -533,11 +548,9 @@ export class BuildEngine {
         : { x: r.x, y: r.y, w: r.w * draw, h: r.h * draw };
       a.tool = src || draw >= 1 ? "arrow" : "cross";
       [a.x, a.y] = [b.x + b.w, b.y + b.h];
-      if (l.kind === "wipe") {
-        if (rev > 0) l.el.style.opacity = "1";
-        l.el.style.clipPath = `inset(-12% -4% ${(1 - out(rev)) * 112 - 12}% -4%)`;
-        const y = b.y + b.h * out(rev);
-        if (rev < 1) this.fill({ x: b.x, y, w: b.w, h: b.y + b.h - y });
+      if (l.kind === "name") {
+        if (rev > 0 && l.el.style.opacity) lettersIn(l.el);
+        if (rev < 1) this.fill({ x: b.x + b.w * rev, y: b.y, w: b.w * (1 - rev), h: b.h });
       } else {
         if (rev > 0 && l.el.style.opacity) comeIn(l.el);
         if (l.kind === "box") this.fill(b, 1 - rev);
@@ -634,7 +647,7 @@ export class BuildEngine {
 
     const active = this.jobs.length || this.pending.length || this.copies.length || this.queue.length;
     if (this.phase === "opening") {
-      if (this.t > GUIDE_MS) this.sendHome();
+      if (this.t > DRAW_FROM) this.sendHome();
     } else if (this.sendHome() && !active) this.sleep();
   };
 
@@ -642,8 +655,8 @@ export class BuildEngine {
   private stepOpening() {
     const { t, vw, vh } = this;
     const hero = this.groups.find((g) => g.el.dataset.build === "hero");
-    if (hero && vw >= 768) {
-      const p = out(prog(t, 0, GUIDE_MS));
+    if (hero && vw >= 768 && t > GUIDE_FROM) {
+      const p = out(prog(t, GUIDE_FROM, GUIDE_MS));
       const x = Math.round(hero.el.getBoundingClientRect().left * p) + 0.5;
       this.line(x, 0, x, vh, RED, 0.6);
       const b = this.agents[0];

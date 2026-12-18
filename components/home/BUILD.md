@@ -13,7 +13,7 @@ This is the middle of three versions. The owner found the first (blank screen, s
 
 ## What must stay true
 
-- **The page is never blank.** The header is always there and the name is at 15% from the first paint (`HERO_FROM`, same number in the CSS).
+- **The load-in keeps main's order** (owner's request): empty page, the header's own fade, the name part by part with letters sliding in from the left, then the tagline. A version with the name faintly there from the first paint loaded faster on paper but "looks odd", because nothing arrived. Don't bring it back.
 - **Nothing may stay hidden.** Every way out goes through `finishGroup()`: interruption, scrolling past, keyboard focus, unmount, and the real-time limits (`PIECE_LIMIT` 3s, `OPENING_LIMIT` 6s). If the script never starts, `build-failsafe` in the CSS shows everything after 6s.
 - **The limits use real time, the show uses its own clock.** That clock adds at most 50ms a frame, so a slow device slows the show down; without the limits it also kept the content hidden.
 - **Opening pieces aren't observed.** `start(false)` (coming back to the page) has to reveal them itself. Missing that left the name invisible after Back.
