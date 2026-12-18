@@ -158,6 +158,7 @@ export class BuildEngine {
     this.t = 0;
     this.openedAt = 0;
     this.began = performance.now();
+    this.font = getComputedStyle(document.body).fontFamily;
     this.agents.forEach((a, i) => {
       const left = i % 2 === 0;
       a.busy = false;
@@ -176,6 +177,7 @@ export class BuildEngine {
     this.wake();
   }
   private began = 0;
+  private font = "sans-serif";
   private swarm: { x: number; y: number }[] = [];
 
   /** Finish the opening now; sections further down still build as they're reached. */
@@ -640,11 +642,12 @@ export class BuildEngine {
     const cx = vw / 2;
     const cy = vh * 0.46;
     if (t < BURST) {
+      const mark = vw < 768 ? 84 : 112;
       const gather = inOut(prog(t, 0, SWARM_IN));
       this.agents.forEach((a, i) => {
         const s = this.swarm[i];
         const ang = (i / this.agents.length) * Math.PI * 2 + t * 0.0042;
-        const rad = 62 + (i % 4) * 17;
+        const rad = mark * 1.02 + (i % 4) * 18; // clear of the mark's corners
         const x = lerp(s.x, cx + Math.cos(ang) * rad, gather);
         const y = lerp(s.y, cy + Math.sin(ang) * rad * 0.8, gather);
         if (Math.hypot(x - a.x, y - a.y) > 0.5) a.angle = Math.atan2(y - a.y, x - a.x) + Math.PI * 0.75;
@@ -654,14 +657,16 @@ export class BuildEngine {
       });
       const alpha = 1 - prog(t, BURST - 120, 120);
       const c = this.ctx;
-      c.globalAlpha = alpha * 0.7;
-      c.strokeStyle = c.fillStyle = this.dark ? "#8a8a8a" : "#777";
-      c.lineWidth = 2;
-      c.strokeRect(cx - 19, cy - 19, 38, 38);
-      c.font = "700 15px system-ui, sans-serif";
+      // The header logo's look: page font, heavy, in the text colour.
+      c.globalAlpha = alpha;
+      c.strokeStyle = c.fillStyle = this.dark ? "#e5e5e5" : "#1c1c1a";
+      c.lineWidth = 3;
+      c.strokeRect(cx - mark / 2, cy - mark / 2, mark, mark);
+      c.font = `800 ${mark * 0.43}px ${this.font}`;
       c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.fillText("TM", cx, cy + 1);
+      c.textBaseline = "alphabetic";
+      const ink = c.measureText("TM");
+      c.fillText("TM", cx, cy + (ink.actualBoundingBoxAscent - ink.actualBoundingBoxDescent) / 2);
       c.globalAlpha = 1;
       return;
     }
