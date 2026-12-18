@@ -23,7 +23,7 @@ This is the middle of three versions. The owner found the first (blank screen, s
 
 ## Cost and checks
 
-- Measured on production builds, median of 3: largest paint 0.04s on desktop (2.1.2: 0.38s) and 1.3s on a phone profile with 4× CPU (2.1.2: 1.05s). The desktop number counts the faint name, which takes longer to be fully drawn. Layout shift 0, longest task unchanged, 60fps.
+- Measured on production builds, median of 3, against 2.1.2: largest paint 0.38s → 0.93s on desktop and 1.05s → 1.56s on a phone profile (4× CPU), because the name is drawn rather than just faded in. Layout shift 0, longest task unchanged, 60fps.
 - To check a change, use a production build in Playwright, Chromium and WebKit, muted. Interrupt at random moments, jump to the footer mid-opening, go to another page and come back, load `/#projects`, turn on reduced motion, turn off JavaScript (wait 7s). Each time, no on-screen text may have a combined ancestor opacity under 0.9 or a leftover `clip-path`.
 - Knobs: the constants at the top of `build-engine.ts` (opening beats, `HOLD`, `COPY_MS`, cursor colours), `SPEED` (2: every duration is written at 1x), and the cursor count in `start()` (6, or 4 under 768px).
 - **Cursors must look busy.** The owner disliked 15 cursors drifting about. Each piece goes to a nearby cursor that has done the least (`freeAgent`), and one with nothing to do leaves at once (`sendHome`). Don't re-add idle wandering.
