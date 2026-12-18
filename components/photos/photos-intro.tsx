@@ -42,8 +42,10 @@ const PARAGRAPH: Seg[] = [
 // ── Timeline (fractions of the section's scroll distance) ──
 type R = readonly [number, number];
 const T = {
-  l0: [0, 0.03] as R, // light mode: the page dims to pre-dawn only after the stage pins (no dark slab scrolling in)
-  type: [0.03, 0.095] as R, // typing starts once it is dark enough to read white text
+  // Light mode: the page dims to pre-dawn only after the stage pins (no dark slab scrolling in). A flick can cross this
+  // whole range in one frame, so the whole stage's opacity follows it no faster than VEIL_MS (useSlowRise).
+  l0: [0, 0.07] as R,
+  type: [0.05, 0.1] as R, // typing starts once it is dark enough to read white text
   l1: [0.12, 0.2] as R, // the light horizon: layer 1 rises up the stage and carries beat 1 out, beat 2 in
   // The sun and the horizon it crosses (see SunAndHorizon). The horizon appears once the light horizon has passed.
   // Dark mode: the sun sinks from high in golden hour to fully below the horizon by 0.40, just as the second phrase's
@@ -608,6 +610,47 @@ function useCoastingProgress(src: MotionValue<number>) {
   return out;
 }
 
+/** The least time the stage takes to go from the bare page to fully there, however fast the scroll. */
+const VEIL_MS = 400;
+
+/**
+ * Follows `src` (0–1), but rises no faster than 0 → 1 in VEIL_MS; falls are immediate (lingering navy would slide down
+ * the page as a block). A scroll slower than that is untouched. It has to limit every rise, not fade in once when the
+ * stage pins: after a pause just past the pin a one-off fade was used up, and the next flick went to navy in one frame.
+ * The rAF loop runs only while it's catching up.
+ */
+function useSlowRise(src: MotionValue<number>) {
+  const out = useMotionValue(0);
+  useEffect(() => {
+    let raf = 0, last = 0;
+    const step = (now: number) => {
+      // Capped, so the frame after a stall can't swallow the whole rise.
+      const rise = Math.min(34, Math.max(0, now - last)) / VEIL_MS;
+      last = now;
+      const next = Math.min(src.get(), out.get() + rise);
+      out.set(next);
+      raf = next < src.get() ? requestAnimationFrame(step) : 0;
+    };
+    const follow = () => {
+      if (src.get() <= out.get()) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        out.set(src.get());
+      } else if (!raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(step);
+      }
+    };
+    follow(); // a reload partway down
+    const off = src.on("change", follow);
+    return () => {
+      off();
+      cancelAnimationFrame(raf);
+    };
+  }, [src, out]);
+  return out;
+}
+
 /** Below this the stroke counts as scrolled all the way back to its start (fully faded). */
 const INK_GONE = 0.001;
 
@@ -718,7 +761,7 @@ function ScrollIntro({ sound }: { sound: SoundRef }) {
   // hands opacity to a native ScrollTimeline and multi-stop keyframes came out wrong (a beat at 0.25 opacity at 90%).
   const p = useCoastingProgress(scrollYProgress);
 
-  const l0 = useTransform(p, [...T.l0], [0, 1]);
+  const veil = useSlowRise(useTransform(p, [...T.l0], [0, 1]));
   const stageRef = useRef<HTMLDivElement>(null);
   const b1Ref = useRef<HTMLHeadingElement>(null);
   const l1 = useTransform(p, (x): number => (x < T.l1[0] ? 0 : 1));
@@ -818,50 +861,53 @@ function ScrollIntro({ sound }: { sound: SoundRef }) {
       {/* Pinned at the very top so the sky runs behind the glass nav. The nav reads on it
           because it switches ink per sky (html[data-pd-sky], see skyBehindNav). */}
       <div ref={stageRef} className="pointer-events-none sticky top-0 h-[100svh] overflow-hidden">
-        {/* Light layers: their opacity animates; layer 1 also rises in behind a mask (the light horizon). */}
-        <motion.div aria-hidden className="pointer-events-none absolute inset-0 [will-change:opacity]" style={{ opacity: l0, background: v("l0") }} />
-        <motion.div aria-hidden className="pointer-events-none absolute inset-0 [will-change:opacity]" style={{ opacity: l1, background: v("l1"), maskImage: l1Mask, WebkitMaskImage: l1Mask }} />
-        <motion.div aria-hidden className="pointer-events-none absolute inset-0 [will-change:opacity]" style={{ opacity: l2, background: v("l2") }} />
-        <motion.div aria-hidden className="pointer-events-none absolute inset-0 [will-change:opacity]" style={{ opacity: l3, background: v("l3") }} />
-        <SunAndHorizon p={p} />
+        {/* Everything on the stage: the pre-dawn dim is this wrapper's opacity (see useSlowRise). */}
+        <motion.div style={{ opacity: veil }} className="absolute inset-0 [will-change:opacity]">
+          {/* Light layers: their opacity animates; layer 1 also rises in behind a mask (the light horizon). */}
+          <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: v("l0") }} />
+          <motion.div aria-hidden className="pointer-events-none absolute inset-0 [will-change:opacity]" style={{ opacity: l1, background: v("l1"), maskImage: l1Mask, WebkitMaskImage: l1Mask }} />
+          <motion.div aria-hidden className="pointer-events-none absolute inset-0 [will-change:opacity]" style={{ opacity: l2, background: v("l2") }} />
+          <motion.div aria-hidden className="pointer-events-none absolute inset-0 [will-change:opacity]" style={{ opacity: l3, background: v("l3") }} />
+          <SunAndHorizon p={p} />
 
-        {/* Pass-through: the stage overlaps the bottom of the first screen (marginTop -40svh) and would swallow taps on the
-            "Skip to the photos" button there. The words that take the pointer set pointerEvents themselves. */}
-        <div className="pointer-events-none absolute inset-x-6 bottom-8 top-24 grid grid-cols-[minmax(0,1fr)] items-center md:inset-x-16">
-          <div className="relative mx-auto grid h-full w-full max-w-6xl grid-cols-[minmax(0,1fr)] items-center">
-            <motion.h2 ref={b1Ref} aria-label={TYPED} style={{ opacity: b1, pointerEvents: h1, color: v("t1"), maskImage: b1Mask, WebkitMaskImage: b1Mask }} className={`${DISPLAY} col-start-1 row-start-1 [will-change:opacity]`}>
-              <Typed p={p} />
-            </motion.h2>
+          {/* Pass-through: the stage overlaps the bottom of the first screen (marginTop -40svh) and would swallow taps on the
+              "Skip to the photos" button there. The words that take the pointer set pointerEvents themselves. */}
+          <div className="pointer-events-none absolute inset-x-6 bottom-8 top-24 grid grid-cols-[minmax(0,1fr)] items-center md:inset-x-16">
+            <div className="relative mx-auto grid h-full w-full max-w-6xl grid-cols-[minmax(0,1fr)] items-center">
+              <motion.h2 ref={b1Ref} aria-label={TYPED} style={{ opacity: b1, pointerEvents: h1, color: v("t1"), maskImage: b1Mask, WebkitMaskImage: b1Mask }} className={`${DISPLAY} col-start-1 row-start-1 [will-change:opacity]`}>
+                <Typed p={p} />
+              </motion.h2>
 
-            {/* One heading, two screens: the phrases sit a screen apart on a track, and the
-                camera (the track's y) follows the arrow from the first to the second. */}
-            <motion.h2
-              ref={pairRef}
-              style={{ y: trackY, opacity: pair, pointerEvents: h2, maskImage: pairMask, WebkitMaskImage: pairMask }}
-              className={`${SIZE} absolute inset-x-0 top-1/2 flex flex-col gap-[120svh] [will-change:transform,opacity]`}
-            >
-              <span data-half className={`${DISPLAY} pd-b2 block`}>
-                <LitWords p={p} segs={ANYONE} range={T.anyone.words} circle={T.anyone.select} sound={sound} anchor="last" />
-              </span>
-              {/* indented so the arrow can come in from the left and point at "since" */}
-              <span data-half className={`${DISPLAY} pd-b3 block pl-[0.9em]`}>
-                <LitWords p={p} segs={POCKET} range={T.pocket.words} circle={T.pocket.select} sound={sound} anchor="first" />
-              </span>
-              <ArrowSvg path={arrow} draw={draw} fade={arrowFade} sound={sound} />
-            </motion.h2>
+              {/* One heading, two screens: the phrases sit a screen apart on a track, and the
+                  camera (the track's y) follows the arrow from the first to the second. */}
+              <motion.h2
+                ref={pairRef}
+                style={{ y: trackY, opacity: pair, pointerEvents: h2, maskImage: pairMask, WebkitMaskImage: pairMask }}
+                className={`${SIZE} absolute inset-x-0 top-1/2 flex flex-col gap-[120svh] [will-change:transform,opacity]`}
+              >
+                <span data-half className={`${DISPLAY} pd-b2 block`}>
+                  <LitWords p={p} segs={ANYONE} range={T.anyone.words} circle={T.anyone.select} sound={sound} anchor="last" />
+                </span>
+                {/* indented so the arrow can come in from the left and point at "since" */}
+                <span data-half className={`${DISPLAY} pd-b3 block pl-[0.9em]`}>
+                  <LitWords p={p} segs={POCKET} range={T.pocket.words} circle={T.pocket.select} sound={sound} anchor="first" />
+                </span>
+                <ArrowSvg path={arrow} draw={draw} fade={arrowFade} sound={sound} />
+              </motion.h2>
 
-            <motion.div style={{ opacity: b4, pointerEvents: h4, color: v("t4") }} className="col-start-1 row-start-1 flex flex-col gap-8 md:gap-10 [will-change:opacity]">
-              <NeonSign signRef={signRef}>
-                {letters.map((c, i) => (
-                  <NeonLetter key={i} p={p} t={T.neon.letters[0] + i * lStep}>{c}</NeonLetter>
-                ))}
-              </NeonSign>
-              <motion.p style={{ opacity: para }} className={`${BODY} [will-change:opacity]`}>
-                <LitWords p={p} segs={PARAGRAPH} range={T.para.words} />
-              </motion.p>
-            </motion.div>
+              <motion.div style={{ opacity: b4, pointerEvents: h4, color: v("t4") }} className="col-start-1 row-start-1 flex flex-col gap-8 md:gap-10 [will-change:opacity]">
+                <NeonSign signRef={signRef}>
+                  {letters.map((c, i) => (
+                    <NeonLetter key={i} p={p} t={T.neon.letters[0] + i * lStep}>{c}</NeonLetter>
+                  ))}
+                </NeonSign>
+                <motion.p style={{ opacity: para }} className={`${BODY} [will-change:opacity]`}>
+                  <LitWords p={p} segs={PARAGRAPH} range={T.para.words} />
+                </motion.p>
+              </motion.div>
+            </div>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   );
