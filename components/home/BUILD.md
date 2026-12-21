@@ -14,11 +14,11 @@ This is the middle of three versions. The owner found the first (blank screen, s
 ## What must stay true
 
 - **The load-in keeps main's order** (owner's request): empty page, the header's own fade, the name part by part with letters sliding in from the left, then the tagline. A version with the name faintly there from the first paint loaded faster on paper but "looks odd", because nothing arrived. Don't bring it back.
-- **Nothing may stay hidden.** Every way out goes through `finishGroup()`: interruption, scrolling past, keyboard focus, unmount, and the real-time limits (`PIECE_LIMIT` 3s, `OPENING_LIMIT` 6s). If the script never starts, `build-failsafe` in the CSS shows everything after 6s.
+- **Nothing may stay hidden.** Every way out goes through `finishGroup()`: scrolling past, keyboard focus, unmount, and the real-time limits (`PIECE_LIMIT` 3s, `OPENING_LIMIT` 6s). If the script never starts, `build-failsafe` in the CSS shows everything after 6s.
 - **The limits use real time, the show uses its own clock.** That clock adds at most 50ms a frame, so a slow device slows the show down; without the limits it also kept the content hidden.
 - **Opening pieces aren't observed.** `start(false)` (coming back to the page) has to reveal them itself. Missing that left the name invisible after Back.
 - **Plays once per page load** (`played`, a module variable). Nothing is stored, so `/privacy` needs no mention.
-- **No status bar.** An agent count, speed, skip and replay bar was built and removed at the owner's request (2026-12-18); don't re-add it. Scroll, click or any key skips the opening.
+- **No status bar.** An agent count, speed, skip and replay bar was built and removed at the owner's request (2026-12-18); don't re-add it. Scroll, click or any key fast-forwards the opening.
 - Reduced motion: the CSS never hides anything and the engine never starts (phase stays `waiting`).
 
 - **A cursor that's busy without a job** (the one sliding the guide) must be let go in `endOpening()`. Missing that left it on screen, with the loop running, for the whole visit.
@@ -32,7 +32,7 @@ This is the middle of three versions. The owner found the first (blank screen, s
 
 ## Cost and checks
 
-- `npm run check:build` covers those four in a real browser, against a running site (`BASE`, `ENGINE=webkit`; Playwright as in `scripts/perf/README.md`, or point `PLAYWRIGHT_FROM` at a `package.json` that has it). Each was seen to fail on the code before its fix.
+- `npm run check:build` covers most of those, and scrolling at speed, in a real browser, against a running site (`BASE`, `ENGINE=webkit`; Playwright as in `scripts/perf/README.md`, or point `PLAYWRIGHT_FROM` at a `package.json` that has it). Each was seen to fail on the code before its fix.
 
 - Measured on production builds, median of 3, against 2.1.2: largest paint 0.38s → 0.93s on desktop and 1.05s → 1.56s on a phone profile (4× CPU), because the name is drawn rather than just faded in. Layout shift 0, longest task unchanged, 60fps.
 - To check a change, use a production build in Playwright, Chromium and WebKit, muted. Interrupt at random moments, jump to the footer mid-opening, go to another page and come back, load `/#projects`, turn on reduced motion, turn off JavaScript (wait 7s). Each time, no on-screen text may have a combined ancestor opacity under 0.9 or a leftover `clip-path`.
