@@ -26,9 +26,11 @@ This is the middle of three versions. The owner found the first (blank screen, s
 - **The first play starts a frame after mount.** Next resets the scroll after child layout effects, so starting at once read the previous page's offset and skipped the opening.
 - **Past its limit, a half-built piece only fades in what's missing** (`fadeIn`). Fading the whole piece blinked text that was being read.
 
-- **The clock's speed varies** (`setPace`): `SPEED` when nothing is pressing, up to `MAX_PACE` so that each piece is done by the time it's `LINE` of the screen in (from the top going down, the bottom going up). The page's own blur and letter animations follow via `playbackRate`. Above `RUSH`, a section is one block with one cursor, cards aren't duplicated and nothing queues for a cursor. Anything unbuilt past the line rushes everything, on purpose.
-- **Speed comes from scroll events, not the frame loop**, which is asleep between sections: reading it there missed the start of every flick.
+- **The clock barely changes speed** (`SPEED`, plus at most `BOOST` while scrolling, eased over `EASE`). Keeping up comes from the fade line instead: whatever is unfinished within `LINE` of the top (the bottom, going up) just fades in. Tried and removed (2.2.1): a per-piece deadline that drove the clock to 7-14x and drew whole sections as one block. It passed a "nothing is late" test and looked glitchy at ordinary scrolling. Don't chase lateness with speed.
+- **Direction needs `TURN` px the other way.** A trackpad swipe ends in a few px of rebound; read as "going up", it moves the fade line to the bottom and fades whatever just appeared. Most pieces faded instead of being built until this was guarded (`check:build`, the rebound case).
+- **Measure the speed per frame, not when something starts.** Sampling `playbackRate` at animation start reported 1.2x while the clock was spiking to 14x.
 - **Interrupting the opening fast-forwards it** (`hurry`); it no longer snaps the name in.
+- **Known limit:** in a sustained fast scroll (about 2000 px/s) much of the screen is still unbuilt until you slow down.
 
 ## Cost and checks
 

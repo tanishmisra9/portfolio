@@ -116,8 +116,8 @@ async function pastLimit() {
 }
 
 /**
- * Scroll at any speed and nothing is still unfinished once it's a quarter of the way down the screen (from the top
- * going down, from the bottom going up), nothing is given up on, and a jump is built at once.
+ * Scroll at any speed: nothing is still hidden or half drawn near the top (the bottom, going up), a section is never
+ * one big box, and it goes back to sleep. A jump is finished shortly after.
  */
 async function keepsUp() {
   const bad = [];
@@ -125,36 +125,53 @@ async function keepsUp() {
   for (const [size, viewport] of Object.entries(sizes)) {
     await Promise.all([600, 1600, 4000, -1600, 0].map(async (speed) => {
       const page = await open(viewport);
+      // Every cursor box labels its size: one the size of a whole entry (not a card, which has a real frame) means its
+      // parts were drawn as one block.
+      await page.addInitScript(() => {
+        window.blocks = 0;
+        const fillText = CanvasRenderingContext2D.prototype.fillText;
+        CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+          const m = /^(\d+) × (\d+)$/.exec(text);
+          if (m && +m[2] > 60) {
+            for (const e of document.querySelectorAll('main [data-build=""]')) {
+              if (!e.querySelector("li")) continue;
+              const r = e.getBoundingClientRect();
+              if (Math.abs(r.width - +m[1]) < 2 && Math.abs(r.height - +m[2]) < 2) window.blocks++;
+            }
+          }
+          return fillText.call(this, text, ...rest);
+        };
+      });
       await page.goto(BASE);
       await page.waitForFunction(() => window.phase() === "following", null, { timeout: 20000 });
       const r = await page.evaluate(async (speed) => {
         const els = [...document.querySelectorAll("main [data-build] :is(h1,h2,h3,h4,p,li,a,button), main [data-build]:is(h2,p)")];
-        const ready = (el) => {
-          let o = 1;
+        // Built, or on its way in as a soft fade.
+        const there = (el) => {
           for (let x = el; x && x !== document.body; x = x.parentElement) {
-            if (x.style.clipPath) return false;
-            o *= +getComputedStyle(x).opacity;
+            if (x.style.clipPath || x.style.opacity === "0") return false;
+            if (getComputedStyle(x).opacity === "0" && !x.getAnimations().length) return false;
           }
-          return o > 0.9;
+          return true;
         };
         const late = new Set();
+        const note = (el) => late.add(el.textContent.trim().slice(0, 24));
         const look = (up) => {
           for (const el of els) {
             const b = el.getBoundingClientRect();
-            const past = up ? b.bottom > innerHeight * 0.75 && b.top < innerHeight - 20 : b.top < innerHeight * 0.25 && b.bottom > 90;
-            if (b.width && past && !ready(el)) late.add(el.textContent.trim().slice(0, 24));
+            const past = up ? b.bottom > innerHeight * 0.95 && b.top < innerHeight - 20 : b.top < 80 && b.bottom > 90;
+            if (b.width && past && !there(el)) note(el);
           }
         };
         const frame = () => new Promise(window.raf);
         const max = () => document.documentElement.scrollHeight - innerHeight;
         if (speed === 0) {
-          // Jumps: given 0.45s, everything on screen is there.
           for (const y of [max() * 0.4, max(), max() * 0.7]) {
             scrollTo({ top: y, behavior: "instant" });
-            await new Promise((r) => setTimeout(r, 450));
+            await new Promise((r) => setTimeout(r, 3500));
             for (const el of els) {
               const b = el.getBoundingClientRect();
-              if (b.width && b.top < innerHeight - 70 && b.bottom > 90 && !ready(el)) late.add(el.textContent.trim().slice(0, 24));
+              if (b.width && b.top < innerHeight - 70 && b.bottom > 90 && !there(el)) note(el);
             }
           }
         } else {
@@ -167,11 +184,11 @@ async function keepsUp() {
           let y = scrollY;
           while (up ? y > 0 : y < max()) {
             const now = await frame();
+            await new Promise((r) => setTimeout(r)); // the engine has now had a frame at the last position
+            look(up);
             y += (speed * Math.min(now - last, 50)) / 1000;
             last = now;
             scrollTo({ top: y, behavior: "instant" });
-            await new Promise((r) => setTimeout(r)); // after the engine's frame
-            look(up);
           }
         }
         // Left alone, it finishes what's there and goes back to sleep.
@@ -181,14 +198,36 @@ async function keepsUp() {
         const c = document.querySelector(".build-layer canvas");
         const awake = window.frames - before;
         const painted = c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some(Boolean);
-        return { late: [...late], popped: +(c.dataset.popped ?? 0), awake, painted };
+        return { late: [...late], blocks: window.blocks, awake, painted };
       }, speed);
-      if (r.late.length || r.popped || r.awake || r.painted)
-        bad.push({ size, speed, late: r.late.length, first: r.late.slice(0, 4), popped: r.popped, awake: r.awake, painted: r.painted });
+      if (r.late.length || r.blocks || r.awake || r.painted)
+        bad.push({ size, speed, ...r, late: r.late.length, first: r.late.slice(0, 4) });
       await page.context().close();
     }));
   }
   check("keeps up with any scroll speed", !bad.length, bad);
+}
+
+/** The little rebound that ends a trackpad swipe isn't a change of direction: what just appeared still gets built. */
+async function rebound() {
+  const page = await open();
+  await page.goto(BASE);
+  await page.waitForFunction(() => window.phase() === "following", null, { timeout: 20000 });
+  const r = await page.evaluate(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const li = [...document.querySelectorAll('main [data-build=""]')].filter((e) => e.querySelector("li"))[2];
+    const at = (f) => scrollTo({ top: li.getBoundingClientRect().top + scrollY - innerHeight * f, behavior: "instant" });
+    at(1.3);
+    await sleep(2000);
+    at(0.85); // just inside the bottom of the screen
+    await sleep(120);
+    scrollBy({ top: -3, behavior: "instant" });
+    await sleep(100);
+    const parts = [...li.querySelectorAll("h3, p, li")];
+    return { parts: parts.length, stillBuilding: parts.filter((e) => e.style.opacity === "0" || e.style.clipPath).length };
+  });
+  check("a swipe's rebound doesn't skip the build", r.stillBuilding > 0, r);
+  await page.context().close();
 }
 
 /** Reached by a link from a page that was scrolled down, the opening still plays. */
@@ -225,6 +264,7 @@ const run = (...fs) => Promise.all(fs.filter((f) => !only || f.name === only).ma
 await run(interrupted, lateScript);
 await run(pastLimit, fromScrolledPage);
 await run(keepsUp);
+await run(rebound);
 await browser.close();
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
