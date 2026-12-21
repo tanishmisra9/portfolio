@@ -26,6 +26,10 @@ This is the middle of three versions. The owner found the first (blank screen, s
 - **The first play starts a frame after mount.** Next resets the scroll after child layout effects, so starting at once read the previous page's offset and skipped the opening.
 - **Past its limit, a half-built piece only fades in what's missing** (`fadeIn`). Fading the whole piece blinked text that was being read.
 
+- **The clock's speed varies** (`setPace`): `SPEED` when nothing is pressing, up to `MAX_PACE` so that each piece is done by the time it's `LINE` of the screen in (from the top going down, the bottom going up). The page's own blur and letter animations follow via `playbackRate`. Above `RUSH`, a section is one block with one cursor, cards aren't duplicated and nothing queues for a cursor. Anything unbuilt past the line rushes everything, on purpose.
+- **Speed comes from scroll events, not the frame loop**, which is asleep between sections: reading it there missed the start of every flick.
+- **Interrupting the opening fast-forwards it** (`hurry`); it no longer snaps the name in.
+
 ## Cost and checks
 
 - `npm run check:build` covers those four in a real browser, against a running site (`BASE`, `ENGINE=webkit`; Playwright as in `scripts/perf/README.md`, or point `PLAYWRIGHT_FROM` at a `package.json` that has it). Each was seen to fail on the code before its fix.

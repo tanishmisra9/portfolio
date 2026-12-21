@@ -41,7 +41,7 @@ type Leaf = {
 };
 type Job = { leaf: Leaf; agent: Agent; x0: number; y0: number; bend: number; t0: number; travel: number; draw: number; reveal: number };
 type Copy = { group: Group; ghost: HTMLElement; agent: Agent; dx: number; dy: number; t0: number };
-type Group = { el: HTMLElement; state: BuildGroupState; opening: boolean; leaves: Leaf[]; /** Real time it came on screen. */ since: number };
+type Group = { el: HTMLElement; state: BuildGroupState; opening: boolean; leaves: Leaf[]; /** Real time it came on screen. */ since: number; /** Show time it started building. */ begun: number };
 
 const COLORS = ["#ff7a8a", "#45d6a4", "#ffc24d", "#b18cff", "#58c4f6", "#ff9f5a", "#f58be0", "#5fe0d0"];
 /** The same hues, deep enough for thin lines and white label text on the light page. */
@@ -60,6 +60,18 @@ const PIECE_LIMIT = 3000;
 const OPENING_LIMIT = 6000;
 /** How fast the whole show plays. Every duration in this file is written at 1x. */
 const SPEED = 2;
+/**
+ * The clock only runs faster than SPEED when something would otherwise still be unfinished at the reading line: LINE of
+ * the screen from the top going down, the same from the bottom going up.
+ */
+const MAX_PACE = 14;
+const LINE = 0.4;
+/** Show time a piece needs from starting to done, roughly. */
+const WORK = 1400;
+/** Real ms for whatever is already past the line (a jump, a #link). */
+const SNAP = 200;
+/** Above this pace there's no room for detail: each piece is one block, with one cursor. */
+const RUSH = SPEED * 2;
 /** The opening, in main's order: empty page, header (its own CSS fade), the guide, the name part by part, the tagline. */
 const GUIDE_FROM = 240;
 const GUIDE_MS = 300;
@@ -92,7 +104,7 @@ function rectOf(el: HTMLElement, kind: Kind): Rect {
 /** The site's load-in (ScrollReveal): blur, slight zoom, fade. Takes over from whatever was hiding the element. */
 function comeIn(el: HTMLElement) {
   el.style.removeProperty("opacity");
-  el.animate(
+  return el.animate(
     [
       { opacity: 0, filter: "blur(8px)", scale: 0.98 },
       { opacity: 1, filter: "blur(0px)", scale: 1 },
@@ -105,7 +117,7 @@ function comeIn(el: HTMLElement) {
 function lettersIn(el: HTMLElement) {
   el.style.removeProperty("opacity");
   const letters = [...el.querySelectorAll<HTMLElement>("span")].filter((x) => !x.children.length && x.textContent?.trim());
-  letters.forEach((x, i) =>
+  return letters.map((x, i) =>
     x.animate([{ opacity: 0, translate: "-20px 0" }, { opacity: 1, translate: "0 0" }], {
       duration: LETTER_MS, delay: i * LETTER_GAP, easing: "ease-out", fill: "backwards",
     }),
@@ -133,6 +145,15 @@ export class BuildEngine {
   private t = 0;
   private startY = 0;
   private dark = true;
+  private pace = SPEED;
+  /** An interruption during the opening: run it out at full pace. */
+  private hurry = false;
+  private lastY = 0;
+  private lastScroll = 0;
+  /** Scroll speed, px per real second; negative going up. */
+  private velocity = 0;
+  private up = false;
+  private anims: Animation[] = [];
   private vw = 0;
   private vh = 0;
 
@@ -155,9 +176,11 @@ export class BuildEngine {
   start(play: boolean) {
     this.resize();
     this.collect();
+    this.lastY = window.scrollY;
     window.addEventListener("resize", this.resize);
+    window.addEventListener("scroll", this.track, { passive: true });
     document.addEventListener("focusin", this.onFocus);
-    this.io = new IntersectionObserver(this.onSeen, { rootMargin: "-60px 0px" });
+    this.io = new IntersectionObserver(this.onSeen);
     if (!play) {
       this.setPhase("quiet");
       // The first screen isn't observed (the opening normally reveals it), so it's shown here.
@@ -200,13 +223,26 @@ export class BuildEngine {
     });
     for (const g of this.groups) if (g.opening) this.beginGroup(g, DRAW_FROM);
     this.observe();
-    // Any sign of wanting the page ends the opening at once.
+    // Any sign of wanting the page fast-forwards the opening.
     window.addEventListener("scroll", this.onScroll, { passive: true });
-    for (const e of INTERRUPTS) window.addEventListener(e, this.skipOpening, { passive: true, capture: true });
+    for (const e of INTERRUPTS) window.addEventListener(e, this.hurryOpening, { passive: true, capture: true });
     this.wake();
   }
   private began = 0;
 
+  private track = () => {
+    const now = performance.now();
+    const y = window.scrollY;
+    const dt = now - this.lastScroll;
+    // After a pause the first event has no speed to report; the next one does.
+    this.velocity = dt > 0 && dt < 100 ? ((y - this.lastY) / dt) * 1000 : 0;
+    if (y !== this.lastY) this.up = y < this.lastY;
+    this.lastY = y;
+    this.lastScroll = now;
+  };
+  private hurryOpening = () => {
+    this.hurry = true;
+  };
   /** Finish the opening now; sections further down still build as they're reached. */
   private skipOpening = () => {
     if (this.phase !== "opening") return;
@@ -214,7 +250,7 @@ export class BuildEngine {
     this.endOpening();
   };
   private onScroll = () => {
-    if (Math.abs(window.scrollY - this.startY) > 4) this.skipOpening();
+    if (Math.abs(window.scrollY - this.startY) > 4) this.hurryOpening();
   };
 
   private endOpening() {
@@ -227,7 +263,7 @@ export class BuildEngine {
   }
   private unbindSkip() {
     window.removeEventListener("scroll", this.onScroll);
-    for (const e of INTERRUPTS) window.removeEventListener(e, this.skipOpening, { capture: true });
+    for (const e of INTERRUPTS) window.removeEventListener(e, this.hurryOpening, { capture: true });
   }
 
   destroy() {
@@ -235,6 +271,7 @@ export class BuildEngine {
     cancelAnimationFrame(this.raf);
     this.io?.disconnect();
     window.removeEventListener("resize", this.resize);
+    window.removeEventListener("scroll", this.track);
     document.removeEventListener("focusin", this.onFocus);
     for (const g of this.groups) this.finishGroup(g);
   }
@@ -248,7 +285,7 @@ export class BuildEngine {
     ].filter(shown);
     this.groups = els.map((el) => {
       const opening = el.dataset.build === "hero" || el.dataset.build === "hero-text";
-      return { el, state: "hidden", opening, leaves: [], since: 0 };
+      return { el, state: "hidden", opening, leaves: [], since: 0, begun: 0 };
     });
   }
 
@@ -314,12 +351,28 @@ export class BuildEngine {
   private fadeIn(g: Group) {
     const rest = g.state === "building" ? g.leaves.filter((l) => !l.done && l.el.style.opacity === "0").map((l) => l.el) : [g.el];
     this.finishGroup(g);
-    rest.forEach(comeIn);
+    rest.forEach((el) => this.animate(comeIn(el)));
+  }
+
+  /** The page's own animations run on real time, so their speed follows the clock's. */
+  private animate(...anims: Animation[]) {
+    for (const a of anims) a.playbackRate = this.pace / SPEED;
+    this.anims.push(...anims);
+  }
+
+  /** Counts the times something was given up on, for `npm run check:build`. */
+  private popped() {
+    this.canvas.dataset.popped = String(+(this.canvas.dataset.popped ?? 0) + 1);
   }
 
   private beginGroup(g: Group, at: number) {
     this.setGroup(g, "building");
-    g.leaves = this.leavesOf(g);
+    g.begun = this.t;
+    // Rushed: one block for the whole piece (the card itself, not its grid cell).
+    const whole = g.el.dataset.build === "card" ? (g.el.firstElementChild as HTMLElement) : g.el;
+    g.leaves = this.pace > RUSH && !g.opening
+      ? [{ el: whole, kind: "box", group: g, readyAt: 0, started: false, done: false }]
+      : this.leavesOf(g);
     const gap = g.opening ? 0 : Math.min(55, 520 / Math.max(1, g.leaves.length));
     const order = g.opening ? this.groups.filter((x) => x.opening).indexOf(g) : 0;
     g.leaves.forEach((l, i) => {
@@ -373,7 +426,7 @@ export class BuildEngine {
 
   /** The finished card this one can be dragged out of: beside it, else above it. `wait` while that card is still going. */
   private copySource(g: Group): Group | "wait" | null {
-    if (g.el.dataset.build !== "card") return null;
+    if (g.el.dataset.build !== "card" || this.pace > RUSH) return null;
     const r = g.el.getBoundingClientRect();
     const sibs = this.groups.filter((x) => x !== g && x.el.dataset.build === "card" && x.el.parentElement === g.el.parentElement);
     const before = sibs.filter((x) => this.groups.indexOf(x) < this.groups.indexOf(g));
@@ -391,6 +444,7 @@ export class BuildEngine {
     const a = this.freeAgent(card.getBoundingClientRect());
     if (!a) return this.beginGroup(g, this.t);
     this.setGroup(g, "building");
+    g.begun = this.t;
     const from = (src.el.firstElementChild as HTMLElement).getBoundingClientRect();
     const to = card.getBoundingClientRect();
     const ghost = src.el.firstElementChild!.cloneNode(true) as HTMLElement;
@@ -483,16 +537,23 @@ export class BuildEngine {
   private dispatch() {
     const held: Leaf[] = [];
     for (const l of this.pending) {
-      if (this.t < l.readyAt || (l.after && !l.after.done)) {
+      // A card's contents wait for the card, unless there's no time for that.
+      const rushed = this.pace > RUSH && !l.group.opening;
+      const waiting = !!l.after && !l.after.done && !rushed;
+      if ((this.t < l.readyAt && !rushed) || waiting) {
         // Its wait starts when its card is ready, not before.
-        if (l.after && !l.after.done) l.readyAt = Math.max(l.readyAt, this.t + 1);
+        if (waiting) l.readyAt = Math.max(l.readyAt, this.t + 1);
         held.push(l);
         continue;
       }
       const r = rectOf(l.el, l.kind);
       const a = this.freeAgent(r);
       if (!a) {
-        if (this.t - l.readyAt > MAX_WAIT) this.finishLeaf(l);
+        if (rushed || this.t - l.readyAt > MAX_WAIT) {
+          // No cursor free: it still comes in softly, never just appears.
+          this.animate(comeIn(l.el));
+          this.finishLeaf(l);
+        }
         else held.push(l);
         continue;
       }
@@ -559,10 +620,10 @@ export class BuildEngine {
       a.tool = src || draw >= 1 ? "arrow" : "cross";
       [a.x, a.y] = [b.x + b.w, b.y + b.h];
       if (l.kind === "name") {
-        if (rev > 0 && l.el.style.opacity) lettersIn(l.el);
+        if (rev > 0 && l.el.style.opacity) this.animate(...lettersIn(l.el));
         if (rev < 1) this.fill({ x: b.x + b.w * rev, y: b.y, w: b.w * (1 - rev), h: b.h });
       } else {
-        if (rev > 0 && l.el.style.opacity) comeIn(l.el);
+        if (rev > 0 && l.el.style.opacity) this.animate(comeIn(l.el));
         if (l.kind === "box") this.fill(b, 1 - rev);
       }
       this.selection(b, 1 - fade, true);
@@ -596,6 +657,7 @@ export class BuildEngine {
   private wake() {
     if (this.raf) return;
     this.last = 0;
+    this.pace = SPEED;
     this.raf = requestAnimationFrame(this.frame);
   }
   private sleep() {
@@ -612,11 +674,36 @@ export class BuildEngine {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
 
+  /** As fast as the most pressing piece needs to be done by the reading line: up at once, back down gently. */
+  private setPace(dt: number) {
+    if (performance.now() - this.lastScroll > 100) this.velocity = 0;
+
+    let need = this.hurry && this.phase === "opening" ? MAX_PACE : SPEED;
+    // Sections aren't built during the opening, so they can't hurry it.
+    for (const g of this.phase === "opening" ? [] : this.groups) {
+      if (g.opening || (g.state !== "building" && !this.queue.includes(g))) continue;
+      const r = g.el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > this.vh) continue;
+      const room = this.up ? this.vh * (1 - LINE) - r.bottom : r.top - this.vh * LINE;
+      const speed = Math.abs(this.velocity);
+      // Standing still below the line there's all the time in the world.
+      const left = room <= 0 ? SNAP : speed < 50 ? Infinity : Math.max(SNAP / 2, (room / speed) * 1000);
+      const work = g.state === "building" ? Math.max(WORK / 4, WORK - (this.t - g.begun)) : WORK;
+      need = Math.max(need, work / left);
+    }
+    need = Math.min(MAX_PACE, need);
+    this.pace = need >= this.pace ? need : this.pace + (need - this.pace) * Math.min(1, dt / 250);
+    this.anims = this.anims.filter((a) => a.playState !== "finished");
+    for (const a of this.anims) a.playbackRate = this.pace / SPEED;
+  }
+
   private frame = (now: number) => {
+    const real = this.last ? now - this.last : 0;
+    this.setPace(real);
     // A long frame (or a hidden tab) pauses the show instead of skipping through it.
-    const dt = this.last ? Math.min(now - this.last, 50) : 0;
+    const dt = Math.min(real, 50);
     this.last = now;
-    this.t += dt * SPEED;
+    this.t += dt * this.pace;
     this.raf = requestAnimationFrame(this.frame);
     this.dark = document.documentElement.classList.contains("dark");
     this.ctx.clearRect(0, 0, this.vw, this.vh);
@@ -624,6 +711,8 @@ export class BuildEngine {
     if (this.phase === "opening" && now - this.began > OPENING_LIMIT) this.skipOpening();
     if (this.phase === "opening") this.stepOpening();
     else {
+      // The way you're heading decides what's nearest the line, so what gets built first.
+      this.queue.sort((a, b) => (this.groups.indexOf(a) - this.groups.indexOf(b)) * (this.up ? -1 : 1));
       for (const g of [...this.queue]) {
         const src = this.copySource(g);
         if (src === "wait") continue;
@@ -635,6 +724,7 @@ export class BuildEngine {
       for (const g of this.groups) {
         if (g.state !== "building" && !this.queue.includes(g)) continue;
         if (now - g.since > PIECE_LIMIT) {
+          this.popped();
           this.fadeIn(g);
           continue;
         }

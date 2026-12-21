@@ -1,4 +1,4 @@
-// Browser check for the home page build (components/home/BUILD.md): four bugs that only show in a real page.
+// Browser check for the home page build (components/home/BUILD.md): the bugs that only show in a real page.
 // Needs a running site and Playwright (not a dependency, see scripts/perf/README.md). BASE, ENGINE=webkit optional.
 import { createRequire } from "node:module";
 const require = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url);
@@ -11,8 +11,8 @@ const check = (name, ok, detail) => {
   if (!ok) failures++;
   console.log(`${ok ? "ok  " : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail)}`}`);
 };
-const open = async () => {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const open = async (viewport = { width: 1440, height: 900 }) => {
+  const context = await browser.newContext({ viewport });
   // Muted: headless WebKit plays the site's sounds on the real speakers.
   await context.route(/\.(mp3|wav|m4a)(\?|$)/, (r) => r.abort());
   await context.addInitScript(() => {
@@ -93,7 +93,11 @@ async function pastLimit() {
       for (let x = el; x; x = x.parentElement) o *= +getComputedStyle(x).opacity;
       return o;
     };
-    document.getElementById("projects").scrollIntoView({ behavior: "instant" });
+    // Below the reading line, so it builds at the normal pace, piece by piece.
+    const at = (f) => scrollTo({ top: card.getBoundingClientRect().top + scrollY - innerHeight * f, behavior: "instant" });
+    at(1.1); // first let what's above the card finish: unfinished pieces up there would rush everything
+    await new Promise((r) => setTimeout(r, 1500));
+    at(0.75);
     const start = performance.now();
     let halfBuilt = false;
     let lowest = 1;
@@ -109,6 +113,82 @@ async function pastLimit() {
     return { halfBuilt, lowest, unfinished: [...card.querySelectorAll("*")].filter((e) => seen(e) < 0.2 && e.textContent.trim()).length };
   });
   check("a card past its limit doesn't blink", r.halfBuilt && r.lowest > 0.99 && !r.unfinished, r);
+}
+
+/**
+ * Scroll at any speed and nothing is still unfinished once it's a quarter of the way down the screen (from the top
+ * going down, from the bottom going up), nothing is given up on, and a jump is built at once.
+ */
+async function keepsUp() {
+  const bad = [];
+  const sizes = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
+  for (const [size, viewport] of Object.entries(sizes)) {
+    await Promise.all([600, 1600, 4000, -1600, 0].map(async (speed) => {
+      const page = await open(viewport);
+      await page.goto(BASE);
+      await page.waitForFunction(() => window.phase() === "following", null, { timeout: 20000 });
+      const r = await page.evaluate(async (speed) => {
+        const els = [...document.querySelectorAll("main [data-build] :is(h1,h2,h3,h4,p,li,a,button), main [data-build]:is(h2,p)")];
+        const ready = (el) => {
+          let o = 1;
+          for (let x = el; x && x !== document.body; x = x.parentElement) {
+            if (x.style.clipPath) return false;
+            o *= +getComputedStyle(x).opacity;
+          }
+          return o > 0.9;
+        };
+        const late = new Set();
+        const look = (up) => {
+          for (const el of els) {
+            const b = el.getBoundingClientRect();
+            const past = up ? b.bottom > innerHeight * 0.75 && b.top < innerHeight - 20 : b.top < innerHeight * 0.25 && b.bottom > 90;
+            if (b.width && past && !ready(el)) late.add(el.textContent.trim().slice(0, 24));
+          }
+        };
+        const frame = () => new Promise(window.raf);
+        const max = () => document.documentElement.scrollHeight - innerHeight;
+        if (speed === 0) {
+          // Jumps: given 0.45s, everything on screen is there.
+          for (const y of [max() * 0.4, max(), max() * 0.7]) {
+            scrollTo({ top: y, behavior: "instant" });
+            await new Promise((r) => setTimeout(r, 450));
+            for (const el of els) {
+              const b = el.getBoundingClientRect();
+              if (b.width && b.top < innerHeight - 70 && b.bottom > 90 && !ready(el)) late.add(el.textContent.trim().slice(0, 24));
+            }
+          }
+        } else {
+          const up = speed < 0;
+          if (up) {
+            scrollTo({ top: max(), behavior: "instant" });
+            await new Promise((r) => setTimeout(r, 1500));
+          }
+          let last = await frame();
+          let y = scrollY;
+          while (up ? y > 0 : y < max()) {
+            const now = await frame();
+            y += (speed * Math.min(now - last, 50)) / 1000;
+            last = now;
+            scrollTo({ top: y, behavior: "instant" });
+            await new Promise((r) => setTimeout(r)); // after the engine's frame
+            look(up);
+          }
+        }
+        // Left alone, it finishes what's there and goes back to sleep.
+        await new Promise((r) => setTimeout(r, 4000));
+        const before = window.frames;
+        await new Promise((r) => setTimeout(r, 500));
+        const c = document.querySelector(".build-layer canvas");
+        const awake = window.frames - before;
+        const painted = c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some(Boolean);
+        return { late: [...late], popped: +(c.dataset.popped ?? 0), awake, painted };
+      }, speed);
+      if (r.late.length || r.popped || r.awake || r.painted)
+        bad.push({ size, speed, late: r.late.length, first: r.late.slice(0, 4), popped: r.popped, awake: r.awake, painted: r.painted });
+      await page.context().close();
+    }));
+  }
+  check("keeps up with any scroll speed", !bad.length, bad);
 }
 
 /** Reached by a link from a page that was scrolled down, the opening still plays. */
@@ -144,6 +224,7 @@ const only = process.argv[2]; // e.g. `npm run check:build fromScrolledPage`
 const run = (...fs) => Promise.all(fs.filter((f) => !only || f.name === only).map((f) => f()));
 await run(interrupted, lateScript);
 await run(pastLimit, fromScrolledPage);
+await run(keepsUp);
 await browser.close();
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
