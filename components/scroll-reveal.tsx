@@ -22,6 +22,11 @@ type Props = {
    * gallery never runs ahead of those headings.
    */
   photoAlbumIntroComplete?: boolean;
+  /**
+   * `false` until the home hero tagline finishes; then `true` so sections below (e.g. experience)
+   * do not `whileInView` in ahead of the hero on short viewports.
+   */
+  homeIntroComplete?: boolean;
 };
 
 /** First rows only: small stagger when several share one in-view tick; deeper rows use 0. */
@@ -34,6 +39,7 @@ export function ScrollReveal({
   reducedMotion: reducedMotionProp = false,
   photoAlbumStaggerIndex,
   photoAlbumIntroComplete,
+  homeIntroComplete,
 }: Props) {
   // The OS preference applies everywhere; the prop stays for callers that force it on.
   const osReduced = useReducedMotion();
@@ -45,6 +51,7 @@ export function ScrollReveal({
   const isAlbumRow = photoAlbumStaggerIndex !== undefined;
   const albumFrozen = isAlbumRow && photoAlbumIntroComplete === false;
   const albumAfterIntro = isAlbumRow && photoAlbumIntroComplete === true;
+  const homeFrozen = homeIntroComplete === false;
 
   /**
    * Album: tighter viewport than before so rows below the fold wait for scroll; still px/% only
@@ -73,7 +80,7 @@ export function ScrollReveal({
   // it renders `initial` (hidden, offset). Returning a plain div here left that style on the hydrated node for good
   // (React doesn't patch a mismatched style), and the content stayed invisible. `initial` must not depend on it either.
   if (reducedMotion) {
-    const frozen = albumFrozen;
+    const frozen = albumFrozen || homeFrozen;
     return (
       <motion.div
         className={className}
@@ -111,6 +118,19 @@ export function ScrollReveal({
       : 0;
 
   if (albumFrozen) {
+    return (
+      <motion.div
+        className={className}
+        initial={slideInitial}
+        animate={slideInitial}
+        transition={{ duration: 0 }}
+      >
+        {children}
+      </motion.div>
+    );
+  }
+
+  if (homeFrozen) {
     return (
       <motion.div
         className={className}

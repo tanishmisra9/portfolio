@@ -1,6 +1,6 @@
 {
   "name": "portfolio",
-  "version": "2.2.2",
+  "version": "2.2.3",
   "private": true,
   "engines": {
     "node": ">=22.18"
@@ -14,7 +14,6 @@
     "lint": "next lint",
     "check:colors": "node scripts/check-colors.mjs",
     "check:states": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-states.mjs",
-    "check:build": "node scripts/check-build.mjs",
     "check:botch": "node scripts/check-botch.mjs",
     "check:version": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-version.mjs",
     "check:admin": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-admin.mjs",

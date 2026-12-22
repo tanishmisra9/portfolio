@@ -401,25 +401,6 @@ html.dark[data-pd-sky="2"] { --nav-tint: rgb(36 54 110 / 1); }        /* blue ho
   }
 }
 
-/* Home page build (components/home/build-engine.ts): pieces wait hidden and get `data-built` as the cursors make them.
-   Keyed on .build-layer, which only the home page
-   renders, so the footer is untouched elsewhere. If the script never starts (data-phase stays "waiting"), everything
-   shows itself after 6s. */
-@media (prefers-reduced-motion: no-preference) {
-  [data-build]:not([data-built]),
-  body:has(.build-layer) [data-site-footer]:not([data-built]) {
-    opacity: 0;
-  }
-  body:has(.build-layer[data-phase="waiting"]) :is([data-build], [data-site-footer]) {
-    animation: build-failsafe 0.3s 6s forwards;
-  }
-}
-@keyframes build-failsafe {
-  to {
-    opacity: 1;
-  }
-}
-
 /* Thought post image preview (components/blog/post-image.tsx): the page behind a modal <dialog> doesn't scroll. */
 html:has(dialog.post-image-dialog[open]) {
   overflow: hidden;

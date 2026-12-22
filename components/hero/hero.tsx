@@ -2,7 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { m as motion, useReducedMotion } from "framer-motion";
-import { ScatterName } from "./scatter-name";
+import { useHomeIntroMarkDone } from "@/components/home-intro-gate";
+import {
+  HERO_TAGLINE_ENTER_DELAY_S,
+  HERO_TAGLINE_ENTER_DURATION_S,
+} from "@/lib/site-motion";
+import {
+  ScatterName,
+  SCATTER_NAME_ENTRANCE_BASE_MS,
+  SCATTER_NAME_ENTRANCE_STAGGER_MS,
+} from "./scatter-name";
 import { HeroNameMotion } from "./hero-name-motion";
 import { usePitstop } from "./use-pitstop";
 
@@ -11,6 +20,7 @@ type HeroProps = {
 };
 
 export function Hero({ subtitle }: HeroProps) {
+  const markHomeIntroDone = useHomeIntroMarkDone();
   const reduceHeroMotion = useReducedMotion();
   const [topLine = "", bottomLine = ""] = subtitle.split("\n");
   /** The pit stop (4 tires, one sound, drive off). Its effect has stable deps: a re-run mid-stop would strand the phase. */
@@ -32,7 +42,10 @@ export function Hero({ subtitle }: HeroProps) {
   const [plainName, setPlainName] = useState(false);
   useEffect(() => {
     setPlainName(!!reduceHeroMotion);
-  }, [reduceHeroMotion]);
+    if (reduceHeroMotion) {
+      markHomeIntroDone();
+    }
+  }, [reduceHeroMotion, markHomeIntroDone]);
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 768px)");
@@ -132,6 +145,7 @@ export function Hero({ subtitle }: HeroProps) {
                   <ScatterName
                     text="TANISH"
                     lineId="tanish"
+                    entranceDelay={SCATTER_NAME_ENTRANCE_BASE_MS}
                     splitAt={3}
                     left={mv.tires.tl}
                     right={mv.tires.tr}
@@ -143,6 +157,10 @@ export function Hero({ subtitle }: HeroProps) {
                   <ScatterName
                     text="MISRA"
                     lineId="misra"
+                    entranceDelay={
+                      SCATTER_NAME_ENTRANCE_BASE_MS +
+                      6 * SCATTER_NAME_ENTRANCE_STAGGER_MS
+                    }
                     splitAt={3}
                     left={mv.tires.bl}
                     right={mv.tires.br}
@@ -154,13 +172,20 @@ export function Hero({ subtitle }: HeroProps) {
               </motion.div>
             </>
           </HeroNameMotion>
-          {/* data-build: pieces the opening uncovers (components/home/build-engine.ts). */}
-          <div
+          <motion.div
             className="mt-7 flex max-w-4xl flex-col items-start gap-3 text-left font-sans text-xl leading-relaxed md:mt-16 md:gap-2 md:text-2xl"
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              delay: HERO_TAGLINE_ENTER_DELAY_S,
+              duration: HERO_TAGLINE_ENTER_DURATION_S,
+              ease: [0.16, 1, 0.3, 1],
+            }}
+            onAnimationComplete={markHomeIntroDone}
           >
-            <span data-build="hero-text" className="block text-fg">{topLine}</span>
-            <span data-build="hero-text" className="block text-muted">{bottomLine}</span>
-          </div>
+            <span className="block text-fg">{topLine}</span>
+            <span className="block text-muted">{bottomLine}</span>
+          </motion.div>
         </div>
       </div>
     </section>

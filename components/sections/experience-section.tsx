@@ -1,3 +1,7 @@
+"use client";
+
+import { useHomeIntroDone } from "@/components/home-intro-gate";
+import { ScrollReveal } from "@/components/scroll-reveal";
 import { ENTRY_ITEM, ENTRY_MUTED } from "@/components/sections/entry-style";
 import { SoftFill } from "@/components/ui/soft-fill";
 import {
@@ -10,6 +14,8 @@ import type { ExperienceEntry } from "@/types/content";
 type Props = { entries: ExperienceEntry[] };
 
 export function ExperienceSection({ entries }: Props) {
+  const homeIntroDone = useHomeIntroDone();
+
   return (
     <section
       id="experience"
@@ -17,7 +23,7 @@ export function ExperienceSection({ entries }: Props) {
       className="scroll-mt-20 px-6 pb-8 pt-5 md:pb-16 md:pt-20"
     >
       <div className="mx-auto max-w-6xl">
-        <div data-build="">
+        <ScrollReveal variant="fade" homeIntroComplete={homeIntroDone}>
           <h2
             id="experience-heading"
             tabIndex={0}
@@ -25,12 +31,12 @@ export function ExperienceSection({ entries }: Props) {
           >
             Experience
           </h2>
-        </div>
+        </ScrollReveal>
         <ol className="mt-2 flex flex-col">
           {entries.map((entry) => (
             <li key={entry.id} className={ENTRY_ITEM}>
               <SoftFill />
-              <div data-build="">
+              <ScrollReveal homeIntroComplete={homeIntroDone}>
                 <div className="grid gap-4 md:grid-cols-[25%_1fr] md:gap-8">
                   <div className={`font-sans text-sm md:pt-1 ${ENTRY_MUTED}`}>
                     {formatDateRange(entry)}
@@ -53,7 +59,7 @@ export function ExperienceSection({ entries }: Props) {
                     </ul>
                   </div>
                 </div>
-              </div>
+              </ScrollReveal>
             </li>
           ))}
         </ol>
