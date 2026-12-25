@@ -20,7 +20,8 @@ export function SiteChrome({
   return (
     <>
       <RadioKeystrokeListener samples={radioSamples} gains={radioGains} triggers={radioTriggers} />
-      <SiteHeader />
+      {/* The home page draws its own header, colored by the scene behind it. */}
+      {pathname !== "/next" && <SiteHeader />}
     </>
   );
 }

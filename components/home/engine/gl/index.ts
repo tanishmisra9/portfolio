@@ -1,0 +1,131 @@
+import * as THREE from "three";
+import type { Drive } from "../drive";
+import type { Letter } from "../scenes/name";
+import type { LiquidLook } from "../scenes/liquid";
+import type { SkillGroup } from "../../content";
+import type { Stage } from "../stage";
+import { buildBrew } from "./brew";
+import { buildCar } from "./car";
+import { buildKeys } from "./keys";
+import { buildMelt } from "./melt";
+
+/** Lets the page breathe between two pieces of work. Rejects once the work is no longer wanted. */
+export type Pause = () => Promise<void>;
+
+/** A soft studio: big lights the car's paint and the keys reflect. */
+function studio(renderer: THREE.WebGLRenderer) {
+  const room = new THREE.Scene();
+  room.background = new THREE.Color(0.5, 0.5, 0.51);
+  const light = (x: number, y: number, z: number, w: number, h: number, i: number) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(i, i, i), side: THREE.DoubleSide }));
+    m.position.set(x, y, z);
+    m.lookAt(0, 0, 0);
+    room.add(m);
+  };
+  light(-6, 3, 4, 3, 9, 3.4);
+  light(6, 5, 2, 2, 8, 2.4);
+  light(0, 9, 0, 9, 6, 2.6);
+  light(0, -7, 0, 12, 12, 0.1);
+  light(3, 1, -8, 6, 3, 1.2);
+  const maker = new THREE.PMREMGenerator(renderer), target = maker.fromScene(room, 0.03);
+  maker.dispose();
+  disposeScene(room);
+  return target;
+}
+
+export function disposeScene(root: THREE.Object3D) {
+  root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    o.geometry.dispose();
+    for (const m of [o.material].flat() as THREE.Material[]) {
+      for (const v of Object.values(m)) if (v instanceof THREE.Texture) v.dispose();
+      if (m instanceof THREE.ShaderMaterial) for (const u of Object.values(m.uniforms)) if (u.value instanceof THREE.Texture) u.value.dispose();
+      m.dispose();
+    }
+  });
+}
+
+interface Parts {
+  melt?: Awaited<ReturnType<typeof buildMelt>>;
+  car?: Awaited<ReturnType<typeof buildCar>>;
+  brew?: Awaited<ReturnType<typeof buildBrew>>;
+  keys?: Awaited<ReturnType<typeof buildKeys>>;
+}
+
+/**
+ * The four 3D scenes: the melting name, the car, the coffee, the keyboard. No two are ever on screen together, so they take
+ * turns in one canvas and one WebGL context. Loaded after the first view; until a part is ready the page draws without it.
+ */
+export async function createDeep(s: Stage, context: WebGL2RenderingContext, letters: Letter[], drive: Drive, skills: SkillGroup[]) {
+  const renderer = new THREE.WebGLRenderer({ canvas: context.canvas, context });
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.autoClear = false;
+  const parts: Parts = {};
+  let env: THREE.WebGLRenderTarget | null = null, ratio = 0, w = 0, h = 0;
+
+  /** Sizes the drawing buffer for the scene whose turn it is. */
+  const take = (r: number) => {
+    if (r !== ratio || w !== s.W || h !== s.V) {
+      ratio = r;
+      w = s.W;
+      h = s.V;
+      renderer.setPixelRatio(r);
+      renderer.setSize(w, h, false);
+    }
+    renderer.clear();
+  };
+
+  return {
+    parts,
+    async build(pause: Pause) {
+      take(s.dpr);
+      parts.melt = await buildMelt(s, renderer, letters, pause);
+      s.kick();
+      await pause();
+      env = studio(renderer);
+      await pause();
+      parts.car = await buildCar(s, renderer, env.texture, drive, pause);
+      await pause();
+      parts.brew = await buildBrew(s, renderer);
+      await pause();
+      parts.keys = await buildKeys(s, renderer, env.texture, skills, pause);
+      s.kick();
+    },
+    /** Everything that depends on the size of the window and is slow to make. */
+    async resize(pause: Pause) {
+      await parts.car?.resize(pause);
+      await pause();
+      await parts.keys?.resize(pause);
+    },
+    draw: {
+      melt(m: Parameters<NonNullable<Parts["melt"]>["draw"]>[0]) {
+        take(s.dpr);
+        parts.melt?.draw(m);
+      },
+      car() {
+        take(s.dpr);
+        parts.car?.draw();
+      },
+      // Only the surface has a sharp edge. Once it has left the top, soft swirls need far fewer pixels.
+      brew(l: LiquidLook) {
+        take(l.top < -0.42 ? Math.min(s.dpr, 0.6) : Math.min(s.dpr, s.wide ? 1.25 : 1.5));
+        parts.brew?.draw(l);
+      },
+      keys() {
+        take(s.dpr);
+        parts.keys?.draw();
+      },
+    },
+    dispose(lost = false) {
+      parts.car?.dispose();
+      parts.keys?.dispose();
+      if (parts.melt) disposeScene(parts.melt.scene);
+      if (parts.brew) disposeScene(parts.brew.scene);
+      env?.dispose();
+      renderer.dispose();
+      // Browsers allow only a few contexts at a time. Hand this one back now, not whenever it is collected.
+      if (!lost) renderer.forceContextLoss();
+    },
+  };
+}
+export type Deep = Awaited<ReturnType<typeof createDeep>>;

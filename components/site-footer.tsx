@@ -7,9 +7,9 @@ import { ChevronUp } from "lucide-react";
 import { HOVER_FILL_LINK, HoverFill } from "@/components/ui/hover-fill";
 import { Tooltip } from "@/components/ui/tooltip";
 import { copyText } from "@/lib/copy-text";
+import { emailOf, footerLinks } from "@/lib/social-links";
 import type { SocialLink } from "@/types/content";
 
-const SOCIAL_ORDER = ["LinkedIn", "GitHub", "Instagram", "Resume", "Email"];
 const SOCIAL_TIPS: Record<string, string> = {
   LinkedIn: "Connect on LinkedIn",
   GitHub: "My projects on GitHub",
@@ -25,14 +25,6 @@ const noMouseFocus = { onMouseDown: (e: React.MouseEvent) => e.preventDefault() 
 function backToTop() {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
-}
-
-function safeDecode(s: string) {
-  try {
-    return decodeURIComponent(s);
-  } catch {
-    return s;
-  }
 }
 
 function CopyEmail({ email, label, href }: { email: string; label: string; href: string }) {
@@ -60,9 +52,9 @@ function CopyEmail({ email, label, href }: { email: string; label: string; href:
 }
 
 function SocialItem({ link }: { link: SocialLink }) {
-  if (/^mailto:/i.test(link.href)) {
+  const email = emailOf(link);
+  if (email) {
     // Always copy the real address from the mailto: href; `display` is free text (e.g. "Email me") and only the label.
-    const email = safeDecode(link.href.slice("mailto:".length).split("?")[0]);
     return <CopyEmail email={email} label={link.display || email} href={link.href} />;
   }
   const resumeFilename =
@@ -82,19 +74,11 @@ function SocialItem({ link }: { link: SocialLink }) {
   return tip ? <Tooltip label={tip}>{anchor}</Tooltip> : anchor;
 }
 
-/** Always in the footer, so it needs no admin entry; a link labelled "Instagram" added in /admin/portfolio/social replaces it. */
-const INSTAGRAM: SocialLink = { id: "social-instagram", label: "Instagram", href: "https://www.instagram.com/tanishtakespics/", display: "Instagram" };
-
-const rank = (l: SocialLink) => {
-  const i = SOCIAL_ORDER.indexOf(l.label);
-  return i === -1 ? SOCIAL_ORDER.length : i;
-};
-
-/** Public footer on every page except /admin (own chrome) and /f1 (full-screen intro). */
+/** Public footer on every page except /admin (own chrome), /f1 (full-screen intro) and the home page (its footer is its last scene). */
 export function SiteFooter({ social, version }: { social: SocialLink[]; version: string }) {
   const pathname = usePathname();
-  if (pathname?.startsWith("/admin") || pathname === "/f1") return null;
-  const links = social.some((l) => l.label === "Instagram") ? social : [...social, INSTAGRAM];
+  if (pathname?.startsWith("/admin") || pathname === "/f1" || pathname === "/next") return null;
+  const links = footerLinks(social);
 
   return (
     <footer className="px-6 pb-10 pt-20 md:pt-28">
@@ -124,7 +108,7 @@ export function SiteFooter({ social, version }: { social: SocialLink[]; version:
             <>
           <p className="font-display text-3xl font-extrabold tracking-tight text-fg md:text-4xl">Stay in touch</p>
           <ul className="-mx-3 mt-3 flex flex-wrap gap-x-1 gap-y-1 text-base text-muted md:text-lg xl:w-max xl:flex-nowrap">
-            {[...links].sort((a, b) => rank(a) - rank(b)).map((link) => (
+            {links.map((link) => (
               <li key={link.id}>
                 <SocialItem link={link} />
               </li>

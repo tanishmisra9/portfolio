@@ -82,3 +82,12 @@ export const HALF_PRESS = {
   locked: ["off"],
 } as const satisfies Edges<string>;
 export type HalfPress = keyof typeof HALF_PRESS;
+
+/** One ice cube on the home page (components/home/engine/scenes/pile.ts). `in` covers falling and lying still. Lifting: back out through the top. Draining: out through the bottom with the coffee. Nothing but a fresh drop leaves `away`. */
+export const ICE_PHASE = {
+  away: ["in"],
+  in: ["lifting", "draining", "away"],
+  lifting: ["in", "draining", "away"],
+  draining: ["in", "away"],
+} as const satisfies Edges<string>;
+export type IcePhase = keyof typeof ICE_PHASE;

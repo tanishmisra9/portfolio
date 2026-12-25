@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { move, ANIM_PHASE, HERO_PHASE, NYC_PHASE, UPLOAD_STATUS, AI_STATUS, SAVE_STATUS, HALF_PRESS, TITLE_PHASE } from "../lib/state-machines.ts";
+import { move, ANIM_PHASE, HERO_PHASE, NYC_PHASE, UPLOAD_STATUS, AI_STATUS, SAVE_STATUS, HALF_PRESS, TITLE_PHASE, ICE_PHASE } from "../lib/state-machines.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFileSync(join(ROOT, path), "utf8");
@@ -33,6 +33,7 @@ const MACHINES = {
   AI_STATUS: { edges: AI_STATUS, allowed: ["generating>ready", "generating>failed"], terminal: ["ready", "failed"] },
   TITLE_PHASE: { edges: TITLE_PHASE, allowed: ["waiting>cycling", "waiting>still", "cycling>paused", "paused>cycling"], terminal: ["still"] },
   HALF_PRESS: { edges: HALF_PRESS, allowed: ["off>focusing", "focusing>locked", "focusing>off", "locked>off"], terminal: [] },
+  ICE_PHASE: { edges: ICE_PHASE, allowed: ["away>in", "in>lifting", "in>draining", "in>away", "lifting>in", "lifting>draining", "lifting>away", "draining>in", "draining>away"], terminal: [] },
 };
 
 for (const [name, { edges, allowed, terminal }] of Object.entries(MACHINES)) {
@@ -60,6 +61,7 @@ noRaw("app/admin/(protected)/photos/photo-uploader.tsx", /setPending\([^)]*statu
 noRaw("components/quotes/quote-subtitle.tsx", /setPhase\(\s*"/, 'no raw setPhase("...")');
 noRaw("components/photos/photos-header.tsx", /setHalf\(\s*"/, 'no raw setHalf("...")');
 noRaw("components/admin/ui/use-save-status.ts", /statusRef\.current\s*=(?!=)(?!\s*move\()/, "status only written via move()");
+noRaw("components/home/engine/scenes/pile.ts", /phase\s*=(?!=)(?!\s*move\()/, "phase only written via move()");
 
 if (failures) {
   console.error(`\n${failures} check(s) failed`);

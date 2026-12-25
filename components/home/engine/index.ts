@@ -1,0 +1,498 @@
+import type { SkillGroup } from "../content";
+import { dip } from "../../../lib/dip";
+import { createBar } from "./bar";
+import { createDrive } from "./drive";
+import type { Deep, Pause } from "./gl";
+import { createGuide } from "./guide";
+import { createHearing } from "./hear";
+import { clamp, follow, hex, mix, mixRgb, part, smooth, type RGB } from "./math";
+import { DAY, NIGHT } from "./palette";
+import { createCandle } from "./scenes/candle";
+import { createCoffee } from "./scenes/coffee";
+import { createFooter } from "./scenes/footer";
+import { createLiquid } from "./scenes/liquid";
+import { createName } from "./scenes/name";
+import { createPhotos } from "./scenes/photos";
+import { createPile } from "./scenes/pile";
+import { createSheets } from "./scenes/sheets";
+import { createSkills } from "./scenes/skills";
+import { createTelogify } from "./scenes/telogify";
+import { createToyota } from "./scenes/toyota";
+import { createWall } from "./scenes/wall";
+import { show, wipe, type Stage } from "./stage";
+import { buildTimeline, F, HEAD, samePlace, toF, Z, type StopId } from "./timeline";
+
+export interface EngineOptions {
+  skills: SkillGroup[];
+  /** What a person writes on the car screen. */
+  steps: readonly string[];
+  still: boolean;
+  /** The bar may offer the section above: its name, or null. */
+  offer(label: string | null): void;
+}
+
+/**
+ * Runs the page: measures it, listens, and draws one frame at a time for as long as something moves. Everything it starts
+ * is tied to one AbortController and ends with `destroy()`.
+ */
+export function createEngine(root: HTMLElement, { skills: groups, steps, still, offer }: EngineOptions) {
+  const life = new AbortController(), { signal } = life;
+  const el = (name: string) => {
+    const e = root.querySelector<HTMLElement>(`[data-el="${name}"]`);
+    if (!e) throw new Error(`home: no [data-el=${name}]`);
+    return e;
+  };
+  const paper = (name: string) => {
+    const c = (el(name) as HTMLCanvasElement).getContext("2d");
+    if (!c) throw new Error("home: no 2D canvas");
+    return c;
+  };
+  const track = el("track"), stage = el("stage"), slot = el("deep"), land = paper("land");
+  const night = () => document.documentElement.classList.contains("dark");
+  const s: Stage = {
+    root, el, W: 0, H: 0, V: 0, dpr: 1, wide: false, nav: 80, unit: 1, edge: 24, look: night() ? NIGHT : DAY, still, time: 0, r: 0, u: 0, f: 0, dr: 0,
+    tl: buildTimeline({ season: 1.36, index: 4, sheets: { projects: 0, experience: 1, education: 2, certifications: 3 }, photos: 1.4, kinds: groups.length }),
+    pointer: null, sans: getComputedStyle(root).fontFamily, back: paper("back"), mid: paper("mid"), front: paper("front"), deep: false, kick,
+  };
+
+  /* The color under everything. Outside the F1 part it changes only where a scene covers it. */
+  const grounds = () => ([[0, "paper"], [3.6, "paper"], [3.61, "red"], [7, "red"], [7.01, "room"], [10.2, "room"], [10.6, "road"], [12.4, "road"], [12.8, "skills"], [30, "skills"]] as const).map(([u, k]) => [u, hex(s.look[k])] as [number, RGB]);
+  let table = grounds();
+  const ground = (u: number) => {
+    let i = 0;
+    while (i < table.length - 2 && table[i + 1][0] < u) i++;
+    return mixRgb(table[i][1], table[i + 1][1], part(u, table[i][0], table[i + 1][0]));
+  };
+
+  const drive = createDrive(s), name = createName(s), wall = createWall(s), liquid = createLiquid(s), pile = createPile(s, liquid);
+  const telogify = createTelogify(s, drive, liquid), coffee = createCoffee(s, liquid, pile), candle = createCandle(s, ground), toyota = createToyota(s, ground, steps);
+  const skills = createSkills(s, groups), sheets = createSheets(s), photos = createPhotos(s), footer = createFooter(s, land);
+  const bar = createBar(s, el("bar"), wall, liquid, pile, sheets), figures = [...telogify.figures, ...coffee.figures];
+  const hearing = createHearing(s, { drive, name, liquid, pile, figures, skills, sheets, photosTitle: photos.title, footerText: footer.text });
+  const top = () => root.getBoundingClientRect().top + scrollY;
+  const guide = createGuide(s, { signal, top, has: (id) => !["projects", "experience", "education", "certifications", "photos", "skills"].includes(id) || !!root.querySelector(`[id="${id}"]`), offer });
+
+  let deep: Deep | null = null, frame = 0, last = 0, turned = 0, jumping = false, background = "", closed = false, laid = false;
+
+  function kick() {
+    if (!frame && laid && !closed) frame = requestAnimationFrame(tick);
+  }
+
+  /** Where the reader is, in screens. With reduced motion, the nearest place worth resting at. */
+  const wanted = () => {
+    const { tl } = s, w = clamp(-track.getBoundingClientRect().top / s.H, 0, tl.length);
+    if (!still) return w;
+    if (w > tl.index.from && w < tl.index.full - 0.03) return groups.length ? tl.kindAt(groups.length - 0.5) : tl.stop.toyota;
+    if (w >= tl.index.full - 0.03 && w <= tl.index.end + 0.02) return w;
+    if (w > tl.index.end + 0.02 && w < tl.index.end + 1.1) return tl.index.end + 1;
+    return tl.rests.reduce((a, b) => (Math.abs(b - w) < Math.abs(a - w) ? b : a));
+  };
+
+  /**
+   * Once the coffee has come, the way back is simpler than the way in: it drains off the page in step with the scroll, and
+   * any ice still there drops out through the bottom.
+   */
+  const drain = () => {
+    const { u, r, dr, tl } = s;
+    turned = dr < 0 ? Math.min(0, turned) + dr : dr > 0 ? Math.max(0, turned) + dr : turned;
+    if (u >= Z.coffee[1] || (u <= Z.lean[0] && !pile.any())) {
+      liquid.homeward = false;
+      return;
+    }
+    if (!liquid.homeward && (turned < -0.03 || u <= Z.lean[0]) && r < tl.coffeeLine + 0.05 && liquid.amount >= 0.6) {
+      liquid.homeward = true;
+      liquid.cap = liquid.amount;
+      pile.drain();
+    } else if (liquid.homeward && u > Z.lean[0] && turned > 0.03 && (liquid.cap < 0.6 || liquid.drained() < 0.1 || liquid.drained() > 0.97)) {
+      const back = liquid.drained() > 0.97 && liquid.cap >= 0.6;
+      liquid.homeward = false;
+      if (back) pile.settle();
+    }
+  };
+
+  const seat = (r: number) => {
+    const { tl } = s;
+    s.dr = r - s.r;
+    s.r = r;
+    s.u = tl.toU(r);
+    s.f = toF(r);
+  };
+
+  function tick(now: number) {
+    frame = 0;
+    const dt = clamp((now - last) / 1000 || 0.016, 0.001, 0.05);
+    last = now;
+    if (!still) s.time += dt;
+    let busy = guide.step(now, dt);
+    const goal = wanted(), before = s.r, was = s.u;
+    let r = Math.abs(goal - before) > 2 || still ? goal : before + (goal - before) * follow(dt, goal > 3.1 && goal < 5.3 ? 9 : 16);
+    if (Math.abs(goal - r) < 0.0006) r = goal;
+    seat(r);
+    if (r !== goal) busy = true;
+
+    if (skills.step(dt, deep)) busy = true;
+    for (const o of figures) if (o.step(dt)) busy = true;
+    if (r < HEAD + 0.07) name.step(dt);
+    drive.step(dt);
+    if (s.u > 0.5 && s.u < 5) deep?.parts.car?.step(dt);
+    else deep?.parts.car?.smoke.clear();
+    drain();
+    coffee.step(dt);
+    if (s.u > 3.5 && s.u < Z.coffee[1]) {
+      if (still || (was < 3.5 && s.u > 4.4) || was > Z.coffee[1]) {
+        liquid.homeward = false;
+        pile.settle();
+      } else if (pile.step(dt, s.dr)) busy = true;
+    } else pile.clear();
+
+    if (draw()) busy = true;
+    // Drawing is what tells a figure to start.
+    if (figures.some((o) => o.k < o.to)) busy = true;
+    hearing.step(dt, jumping || guide.riding, deep);
+    if (hearing.busy) busy = true;
+    if (busy && !still) kick();
+    else hearing.hush();
+  }
+
+  /** Draws the page as it is now. Returns whether something on it moves by itself. */
+  function draw(): boolean {
+    const { r, u, f, tl, still: rest } = s, go = part(f, ...F.go);
+    let moves = false;
+    const color = u >= 15.2 ? (r > tl.index.full - 0.02 ? s.look.paper : s.look.skills) : r < HEAD || f <= F.zoom[1] ? s.look.paper : u < 7 ? s.look.red : ground(u);
+    if (color !== background) stage.style.background = background = color;
+
+    // The name, "really really like f1", the candle and the car screen share the canvas at the back.
+    const parts = deep?.parts, inWall = r >= HEAD && f < F.zoom[1], inCandle = u > 7.85 && u < Z.stream[1], inToyota = u >= Z.dash[0] && u < Z.fall[1];
+    if (show(s.back.canvas, (r < HEAD && !parts?.melt) || inWall || inCandle || inToyota)) wipe(s, s.back);
+    const melt = name.draw(!!parts?.melt);
+    if (r < HEAD) moves = true;
+    if (inWall && wall.draw()) moves = true;
+    if (inCandle && candle.draw()) moves = true;
+    if (inToyota && toyota.draw()) moves = true;
+    root.toggleAttribute("data-front", f < F.zoom[1]);
+
+    // One 3D scene at a time.
+    const inCar = f > F.zoom[0] + 0.2 && go < 1 && u < Z.lean[1], inKeys = groups.length > 0 && u > Z.keyIn[0] && u < Z.drop[1];
+    const inLiquid = (u > Z.coffee[0] || (liquid.homeward && liquid.cap > 0.05 && u > Z.lean[0]) || (liquid.amount > 0.05 && u > 3.5)) && u < Z.coffee[1];
+    // Past that the floor is one plain color, so the car is not drawn, but what it wiped off stays off.
+    if (go >= 1) drive.wake = 1.05 + 0.75 * smooth(part(f, mix(...F.go, 0.55), F.up[0]));
+    if (show(slot, !!melt || (!!parts && ((inCar && !!parts.car) || (inLiquid && !!parts.brew) || (inKeys && !!parts.keys)))) && deep) {
+      if (melt) deep.draw.melt(melt);
+      else if (inCar) deep.draw.car();
+      else if (inLiquid) deep.draw.brew(coffee.look());
+      else deep.draw.keys();
+    }
+    if (inCar && s.deep) moves = true;
+
+    if (show(el("f1"), f > 2.95 && f < F.go[0] + 0.12)) el("f1").style.opacity = String(part(f, 2.95, 3.15) * (1 - part(f, F.go[0] - 0.12, F.go[0] + 0.1)));
+    telogify.draw(s.dr < 0);
+
+    const icy = pile.any(), pouring = u > 3 && (u > Z.lean[0] || icy) && (u < Z.coffee[0] || (liquid.homeward && u < 7));
+    root.toggleAttribute("data-pour", pouring);
+    if (show(s.mid.canvas, u > 3 && (u > Z.lean[0] || icy) && u < Z.coffee[1])) {
+      wipe(s, s.mid);
+      // Ice that is still leaving never hangs over the figures above.
+      const from = tl.toR(Z.lean[0]);
+      s.mid.canvas.style.opacity = part(r, from - 0.8, from - 0.25).toFixed(2);
+      if (inLiquid) {
+        coffee.draw();
+        moves = true;
+      } else {
+        show(s.front.canvas, false);
+        pile.draw(s.mid);
+      }
+    } else show(s.front.canvas, false);
+    coffee.drawLine(inLiquid);
+    coffee.drawFacts(s.dr < 0);
+    candle.drawText();
+    toyota.drawText();
+    skills.draw();
+    stage.toggleAttribute("data-taps", skills.on());
+    sheets.draw();
+    photos.draw();
+    footer.draw();
+    bar.draw();
+    return moves && !rest;
+  }
+
+  /* ---------- size ---------- */
+  /** Work that takes a while is done in slices, and dropped when the window changes again. */
+  let work = 0, workTimer = 0;
+  const slices = (id: number | null): Pause => () =>
+    new Promise((go, stop) => {
+      setTimeout(() => (closed || (id !== null && id !== work) ? stop(new DOMException("no longer wanted", "AbortError")) : go()));
+    });
+  const dropped = (e: unknown) => {
+    if (!(e instanceof DOMException && e.name === "AbortError")) throw e;
+  };
+  const rebuild = () => {
+    const id = ++work, pause = slices(id);
+    clearTimeout(workTimer);
+    workTimer = window.setTimeout(async () => {
+      try {
+        wall.build();
+        await pause();
+        await pile.build(pause);
+        s.kick();
+        await deep?.resize(pause);
+        s.kick();
+      } catch (e) {
+        dropped(e);
+      }
+    }, laid ? 180 : 0);
+  };
+
+  /** Measures and places everything. Cheap enough to run while the window is being dragged. */
+  function layout() {
+    const old = s.tl.marks, at = laid ? clamp((scrollY - top()) / s.H, 0, s.tl.length) : null;
+    s.W = root.clientWidth;
+    s.H = el("small").offsetHeight;
+    s.V = el("large").offsetHeight;
+    // The same test as in home.css.
+    s.wide = matchMedia("(min-aspect-ratio: 105/100)").matches;
+    s.dpr = Math.min(2, devicePixelRatio || 1);
+    s.unit = Math.min(s.W, s.H * 0.6);
+    s.nav = el("bar").offsetHeight;
+    s.edge = s.wide ? s.W * 0.05 : 24;
+    for (const c of [s.back, s.mid, s.front]) {
+      c.canvas.width = s.W * s.dpr;
+      c.canvas.height = s.V * s.dpr;
+    }
+    const season = telogify.layout(), index = sheets.layout(), height = photos.layout();
+    s.tl = buildTimeline({ season, index: index.length, sheets: index.at, photos: height, kinds: groups.length });
+    const { tl, H } = s;
+    track.style.height = `${tl.length * H + s.V}px`;
+    sheets.place(tl.index.full * H);
+    for (const a of track.querySelectorAll<HTMLElement>("[data-stop]")) a.style.top = `${tl.stop[a.dataset.stop as StopId] * H}px`;
+    name.layout();
+    wall.layout();
+    coffee.layout();
+    candle.layout();
+    toyota.layout();
+    skills.layout();
+    pile.layout();
+    footer.layout();
+    bar.layout();
+    // The reader stays with what they were reading.
+    if (at !== null && at > 0) {
+      const r = samePlace(at, old, tl.marks);
+      if (Math.abs(r * H + top() - scrollY) > 1) scrollTo({ top: r * H + top(), behavior: "instant" });
+    }
+    seat(wanted());
+    s.dr = 0;
+    if (s.u > 3.6 && s.u < Z.coffee[1]) pile.settle();
+    rebuild();
+    laid = true;
+  }
+
+  const resized = () => {
+    if (root.clientWidth === s.W && el("small").offsetHeight === s.H && el("large").offsetHeight === s.V) return;
+    layout();
+    draw();
+    s.kick();
+  };
+
+  /* ---------- 3D ---------- */
+  /** Loads after the first view. Without WebGL, or once the browser takes it away, the page goes on without. */
+  async function goDeep() {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "low-power" });
+    if (!context) return;
+    let made: Deep | null = null;
+    canvas.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      if (!made || deep !== made || closed) return;
+      deep = null;
+      s.deep = false;
+      made.dispose(true);
+      canvas.remove();
+      root.toggleAttribute("data-flat", true);
+      s.kick();
+    }, { signal });
+    canvas.addEventListener("webglcontextrestored", () => void goDeep(), { signal });
+    try {
+      const { createDeep } = await import("./gl");
+      if (closed) return;
+      made = await createDeep(s, context, name.letters, drive, groups);
+      slot.append(canvas);
+      deep = made;
+      const size = [s.W, s.H, s.V, s.dpr].join();
+      await made.build(slices(null));
+      if (deep !== made) return;
+      if (size !== [s.W, s.H, s.V, s.dpr].join()) await made.resize(slices(null));
+      s.deep = true;
+      root.toggleAttribute("data-flat", false);
+      s.kick();
+    } catch (e) {
+      if (closed || deep !== made) return;
+      deep?.dispose();
+      deep = null;
+      canvas.remove();
+      s.kick();
+      console.warn("home: running without 3D", e);
+    }
+  }
+
+  /* ---------- hands ---------- */
+  let press: { x: number; moved: number } | null = null;
+  const local = (e: { clientX: number; clientY: number }) => {
+    const b = stage.getBoundingClientRect();
+    return [e.clientX - b.left, e.clientY - b.top] as const;
+  };
+  const onControl = (e: Event) => !!(e.target as Element).closest("a,button");
+  /** A finger moves what it can see, and what the name reaches for. */
+  const seek = (x: number, y: number) => {
+    if (s.r < HEAD) s.pointer = { x, y };
+    name.dent(x, y);
+    s.kick();
+  };
+  const release = () => {
+    s.pointer = null;
+    skills.letGo();
+    s.kick();
+  };
+  let releaseTimer = 0;
+  const listen = <K extends keyof HTMLElementEventMap>(names: K[], f: (e: HTMLElementEventMap[K]) => void) => {
+    for (const n of names) stage.addEventListener(n, f as EventListener, { signal, passive: true });
+  };
+  listen(["pointerdown"], (e) => {
+    const [x, y] = local(e);
+    press = { x: e.clientX, moved: 0 };
+    if (!onControl(e)) seek(x, y);
+    coffee.poke(x, y);
+  });
+  listen(["pointermove"], (e) => {
+    const [x, y] = local(e);
+    if (press) {
+      const dx = e.clientX - press.x;
+      press.x = e.clientX;
+      press.moved += Math.abs(dx);
+      if (s.f > 3.1 && s.f < F.go[0]) drive.turnTo += dx * 0.011;
+      if (press.moved > 6 && e.pointerType !== "mouse") seek(x, y);
+    }
+    if (e.pointerType === "mouse") {
+      seek(x, y);
+      skills.feel(deep, x, y);
+    }
+    coffee.poke(x, y);
+  });
+  listen(["pointerleave"], (e) => {
+    if (e.pointerType === "mouse") release();
+  });
+  // Touch events keep coming while the page scrolls, so a scrolling thumb still plays the keys.
+  listen(["touchstart", "touchmove"], (e) => {
+    clearTimeout(releaseTimer);
+    const [x, y] = local(e.touches[0]);
+    skills.feel(deep, x, y);
+    if (!onControl(e)) seek(x, y);
+  });
+  listen(["touchend", "touchcancel"], () => {
+    clearTimeout(releaseTimer);
+    releaseTimer = window.setTimeout(release, 90);
+  });
+  for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => {
+    if (!press) return;
+    press = null;
+    drive.turnTo = Math.round(drive.turnTo / (Math.PI * 2)) * Math.PI * 2;
+    s.kick();
+  }, { signal });
+
+  /* ---------- keyboard ---------- */
+  /** Tab reaches links that are not on the screen yet. The page goes to where they are. */
+  const stopOf = (e: Element): number | null => {
+    const { tl } = s, home = e.closest<HTMLElement>("[data-el]")?.dataset.el;
+    if (home === "f1") return tl.stop.f1;
+    if (home === "season-page" || home === "season") return tl.toR(Z.lean[0]) - 0.02;
+    if (home === "candle") return tl.hold.candle[0] + 1.65;
+    if (home === "photos-all") return tl.index.end + 1 + tl.photos;
+    if (home === "wall") return photos.stopAt(e);
+    if (e.closest('[data-el="contact"]')) return tl.stop.contact;
+    return null;
+  };
+  root.addEventListener("focusin", (e) => {
+    const target = e.target as Element, r = stopOf(target);
+    if (r === null || !target.matches(":focus-visible") || Math.abs(r - s.r) < 0.01) return;
+    guide.letGo();
+    const go = () => scrollTo({ top: r * s.H + top(), behavior: "instant" });
+    go();
+    // The browser may scroll by itself after this event.
+    requestAnimationFrame(go);
+  }, { signal });
+
+  /** The color on the screen now, for the cover of a jump. */
+  const color = () => (s.r > s.tl.index.from + 0.3 && s.r < s.tl.index.end + 0.7 ? sheets.behindBar(s.r) : background);
+  const goTo = (id: StopId) => {
+    scrollTo({ top: s.tl.stop[id] * s.H + top(), behavior: "instant" });
+    seat(wanted());
+    draw();
+    s.kick();
+  };
+
+  return {
+    /** Call once fonts are ready. Places the reader, draws, then loads the rest. */
+    start() {
+      const hash = decodeURIComponent(location.hash.slice(1)) as StopId, anchor = hash ? document.getElementById(hash) : null;
+      const sent = anchor && hash in s.tl.stop && (scrollY === 0 || Math.abs(anchor.getBoundingClientRect().top) < 8);
+      layout();
+      name.start();
+      if (sent) goTo(hash);
+      else draw();
+      last = performance.now();
+      s.kick();
+      addEventListener("scroll", s.kick, { passive: true, signal });
+      document.addEventListener("visibilitychange", () => {
+        hearing.sleep(document.hidden);
+        s.kick();
+      }, { signal });
+      const size = new ResizeObserver(resized);
+      size.observe(root.querySelector('[data-el="small"]')!);
+      size.observe(root.querySelector('[data-el="large"]')!);
+      const theme = new MutationObserver(() => {
+        const look = night() ? NIGHT : DAY;
+        if (look === s.look) return;
+        s.look = look;
+        table = grounds();
+        background = "";
+        bar.forget();
+        // In sight, the ice is redrawn at once, under the cover of the switch. Elsewhere it can wait its turn.
+        const near = s.u > 3.4 && s.u < Z.coffee[1];
+        void pile.build(near ? async () => {} : slices(work)).then(() => s.kick()).catch(dropped);
+        draw();
+        s.kick();
+      });
+      theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+      signal.addEventListener("abort", () => {
+        size.disconnect();
+        theme.disconnect();
+      });
+      void goDeep();
+    },
+    color,
+    up: guide.up,
+    /** Jumps to a section under a cover. */
+    jump(id: StopId) {
+      if (jumping) return;
+      guide.letGo();
+      jumping = true;
+      dip(color(), () => goTo(id), () => (jumping = false));
+    },
+    sound: hearing.set,
+    refreshBar: () => {
+      bar.layout();
+      bar.draw();
+    },
+    destroy() {
+      if (closed) return;
+      closed = true;
+      work++;
+      cancelAnimationFrame(frame);
+      clearTimeout(workTimer);
+      clearTimeout(releaseTimer);
+      life.abort();
+      hearing.close();
+      deep?.dispose();
+      deep = null;
+    },
+  };
+}
+export type Engine = ReturnType<typeof createEngine>;
