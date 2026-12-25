@@ -5,6 +5,8 @@ import { sheet, type Ctx, type Stage } from "../stage";
 
 /** The headline's own red, before the scene behind it shows through. */
 const HEADLINE = hex("#e10600");
+/** Room between the f and the 1, in ems. In Poppins they would touch. */
+const APART = 0.05;
 
 interface Word {
   first: boolean;
@@ -27,16 +29,6 @@ interface Last {
   red: boolean;
   chars: { c: string; x: number; order: number }[];
 }
-/** Where the zoom is, so the menu bar can tell which of its words are on red. */
-export interface Zoom {
-  cx: number;
-  cy: number;
-  scale: number;
-  fx: number;
-  fy: number;
-  dy: number;
-}
-
 /** Speed ramps up over the first 40%, holds, and eases off over the last 25%. */
 const softZoom = (() => {
   const n = 200, sum = [0];
@@ -59,12 +51,10 @@ export function createWall(s: Stage) {
   let last: Last[] = [], words: Word[] = [], size = 1, square = 1, y0 = 0, end = 1;
   /** Where the upright of the "1" is, and how wide, in ems: the zoom goes through it whatever the typeface. */
   let stem = [0.2, 0.17];
-  let red: { w: number; h: number; alpha: Uint8Array } | null = null;
-  let zoom: Zoom | null = null;
 
   const setFont = (f: number, on: Ctx = c) => {
-    on.font = `600 ${f}px ${s.sans}`;
-    on.letterSpacing = `${-0.035 * f}px`;
+    on.font = `800 ${f}px ${s.sans}`;
+    on.letterSpacing = `${-0.025 * f}px`;
   };
   const measure = (t: string, f: number) => {
     setFont(f);
@@ -76,7 +66,7 @@ export function createWall(s: Stage) {
       const { W, H, wide, edge, nav } = s, room = W - 2 * edge;
       const fit = (t: string) => {
         const m = measure(t, 100);
-        return (room / (m.actualBoundingBoxRight + m.actualBoundingBoxLeft)) * 100;
+        return (room / (m.actualBoundingBoxRight + m.actualBoundingBoxLeft + APART * 100)) * 100;
       };
       // What the wall lands on, on one line.
       const big = Math.min(fit("like f1"), H * 0.5), cap = 0.7, baseline = (H + nav) / 2 + (big * cap) / 2;
@@ -84,7 +74,7 @@ export function createWall(s: Stage) {
       last = ["like", "f", "1"].map((text, i) => {
         const chars = [...text].map((ch, j) => ({ c: ch, x: measure(text.slice(0, j + 1), big).width - measure(ch, big).width, order: 0 }));
         const o: Last = { text, x, y: baseline, size: big, red: i > 0, chars };
-        x += measure(i ? text : `${text} `, big).width;
+        x += measure(i ? text : `${text} `, big).width + (i ? APART * big : 0);
         return o;
       });
       const all = last.flatMap((o) => o.chars);
@@ -108,31 +98,14 @@ export function createWall(s: Stage) {
     },
     /** Reads pixels back, so it is not part of the cheap layout. */
     build() {
-      const { W, H } = s;
       sheet(300, 300, (x) => {
-        x.font = `600 300px ${s.sans}`;
+        x.font = `800 300px ${s.sans}`;
         x.fillText("1", 30, 280);
         const d = x.getImageData(0, 184, 300, 1).data;
         let a = -1, b = 0;
         for (let i = 0; i < 300; i++) if (d[i * 4 + 3] > 200) { if (a < 0) a = i; b = i + 1; }
         if (a >= 0) stem = [((a + b) / 2 - 30) / 300, ((b - a) / 300) * 0.94];
       }, { willReadFrequently: true });
-      // A quarter of the size is plenty to tell which word of the menu bar is on red.
-      sheet(W / 4, H / 4, (x) => {
-        x.scale(0.25, 0.25);
-        for (const o of last) if (o.red) {
-          setFont(o.size, x);
-          x.fillText(o.text, o.x, o.y);
-        }
-        const w = x.canvas.width, h = x.canvas.height, d = x.getImageData(0, 0, w, h).data, alpha = new Uint8Array(w * h);
-        for (let i = 0; i < alpha.length; i++) alpha[i] = d[i * 4 + 3];
-        red = { w, h, alpha };
-      }, { willReadFrequently: true });
-    },
-    onRed(X: number, Y: number) {
-      if (!zoom || !red) return false;
-      const x = Math.round(((X - zoom.cx) / zoom.scale + zoom.fx) / 4), y = Math.round(((Y - zoom.cy) / zoom.scale + zoom.fy - zoom.dy) / 4);
-      return x >= 0 && y >= 0 && x < red.w && y < red.h && red.alpha[y * red.w + x] > 127;
     },
     /** Returns whether something flickers by itself. */
     draw(): boolean {
@@ -146,7 +119,6 @@ export function createWall(s: Stage) {
       const full = Math.max(W / (stem[1] * one.size), V / (0.72 * one.size)) * 1.35, e = softZoom(part(f, ...F.zoom)), scale = full ** e, m = part(e, 0, 0.6);
       const pan = m * m * m * (m * (6 * m - 15) + 10), cx = mix(fx, W / 2, pan), cy = mix(fy, H / 2, pan), open = s.deep ? smooth(part(e, 0.12, 0.5)) : 0;
       const q = part(raw, 0.7, 3.1), off = ((q < 0.12 ? (q * q) / 0.24 : q > 0.88 ? 0.88 - (1 - q) ** 2 / 0.24 : q - 0.06) / 0.88) * end, dy = end - off;
-      zoom = { cx, cy, scale, fx, fy, dy };
       // Only the few coming on flicker, each out of step and at most three times a second, so the screen never flashes.
       const tube = (on: number, seed: number) => {
         if (on >= 1 || still) return 1;

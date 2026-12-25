@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { check, finish, open, sleep, URL_ } from "./open.mjs";
 
+const LOGO = '[data-site-header] a[href$="#top"]';
 const wide = { width: 1440, height: 860 };
 const ready = async (page) => { await page.waitForSelector(".home[data-live]"); await sleep(2500); };
 const y = (page) => page.evaluate(() => Math.round(scrollY));
@@ -10,21 +11,12 @@ const to = async (page, id, more = 0) => {
   await sleep(1200);
 };
 const topOf = (page, id) => page.evaluate((id) => Math.round(document.getElementById(id).getBoundingClientRect().top), id);
-const pick = async (page, name) => {
-  await page.locator('[aria-label="Open menu"]').focus();
-  await page.keyboard.press("Enter");
-  await sleep(300);
-  await page.locator("#home-menu a", { hasText: name }).first().focus();
-  await page.keyboard.press("Enter");
-  await sleep(1300);
-};
-
 const cases = {
   async "photos that are gone take no clicks"() {
     const { browser, page } = await open(wide);
     await ready(page);
     await to(page, "photos", 0.6);
-    await page.locator("[data-bar-logo]").click();
+    await page.locator(LOGO).click();
     await sleep(1500);
     const hits = await page.evaluate(() => {
       let n = 0;
@@ -34,50 +26,64 @@ const cases = {
     await browser.close();
     return [hits === 0, `${hits} points covered`];
   },
-  async "Tab goes on from the section picked in the menu"() {
-    const { browser, page, engine } = await open(wide);
-    await ready(page);
+  async "Tab goes on from the section a link leads to"() {
     const off = [];
-    for (const [name, id] of [["Projects", "projects"], ["Candle", "candle"], ["Contact", "contact"], ["Certifications", "certifications"]]) {
-      await pick(page, name);
+    for (const id of ["projects", "candle", "contact", "certifications"]) {
+      const { browser, page, engine } = await open({ ...wide, url: `${URL_}#${id}` });
+      await ready(page);
       const landed = await topOf(page, id);
       await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
       await sleep(700);
       const inside = await page.evaluate((id) => !!document.activeElement.closest(`[data-sheet="${id}"], [data-el="${id}"]`), id);
-      if (!inside || (id !== "contact" && Math.abs(landed) > 4)) off.push(`${name} (landed ${landed}, focus on "${await page.evaluate(() => document.activeElement.textContent.trim().slice(0, 25))}")`);
+      if (!inside || (id !== "contact" && Math.abs(landed) > 4)) off.push(`${id} (landed ${landed}, focus on "${await page.evaluate(() => document.activeElement.textContent.trim().slice(0, 25))}")`);
+      await browser.close();
     }
-    await browser.close();
     return [!off.length, off.join(", ")];
   },
   async "the page stays put behind the menu"() {
-    const { browser, page } = await open(wide);
+    const { browser, page } = await open();
     await ready(page);
     await to(page, "candle");
     await page.locator('[aria-label="Open menu"]').click();
     await sleep(300);
     const before = await y(page);
-    await page.mouse.move(700, 500);
+    await page.mouse.move(200, 500);
     for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, -200); await sleep(60); }
     await sleep(500);
     const after = await y(page);
     await browser.close();
     return [before === after, `${before} -> ${after}`];
   },
-  async "the logo wins over a glide back up"() {
+  async "the header is the same one as on the other pages"() {
+    const off = [];
+    for (const size of [wide, { width: 1000, height: 700 }, { width: 390, height: 664 }]) for (const theme of ["dark", "light"]) {
+      const { browser, page } = await open({ ...size, init: `localStorage.theme = "${theme}"` });
+      // Legal is in no menu, so nothing in the header is marked as the current page there either.
+      const look = async () => JSON.stringify(await page.evaluate(() => {
+        const css = (e) => { const c = getComputedStyle(e), b = e.getBoundingClientRect(); return [e.tagName, b.x, b.y, b.width, b.height, c.fontFamily, c.fontSize, c.fontWeight, c.color, c.backgroundColor].join(); };
+        return [getComputedStyle(document.body).fontFamily, getComputedStyle(document.body).backgroundColor, ...[...document.querySelectorAll("[data-site-header], [data-site-header] *")].map(css)];
+      }));
+      await ready(page);
+      const home = await look();
+      await page.goto(`${URL_}legal`);
+      await sleep(1500);
+      if (home !== (await look())) off.push(`${size.width} ${theme}`);
+      await browser.close();
+    }
+    return [!off.length, off.join(", ")];
+  },
+  async "the logo goes back to the top, every time"() {
     const { browser, page } = await open(wide);
     await ready(page);
-    await to(page, "experience");
-    await page.mouse.move(700, 500);
-    for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, -120); await sleep(60); }
-    await page.waitForSelector("[data-bar-up][data-on]", { state: "attached" });
-    await page.evaluate(() => {
-      document.querySelector("[data-back-up]").click();
-      setTimeout(() => document.querySelector("[data-bar-logo]").click(), 60);
-    });
-    await sleep(2500);
-    const end = await y(page);
+    const ends = [];
+    for (const id of ["experience", "candle"]) {
+      await to(page, id);
+      await page.locator(LOGO).click();
+      await sleep(1500);
+      ends.push(await y(page));
+    }
     await browser.close();
-    return [end === 0, `ended at ${end}`];
+    return [ends.every((v) => v === 0), ends.join()];
   },
   async "a broken hash still opens the page"() {
     const { browser, page, errors } = await open({ url: `${URL_}#50%` });

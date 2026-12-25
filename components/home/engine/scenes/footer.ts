@@ -5,11 +5,11 @@ import { Z } from "../timeline";
 
 /**
  * A sun, or a moon, and three plain hills. They come up from below, the far one first, and cover the last photos as they
- * scroll away. The page's own color is the top of the sky, so nothing flips. The links sit on the nearest hill.
+ * scroll away. The page's own color is the top of the sky, so nothing flips. The site's footer sits on the nearest hill.
  */
 export function createFooter(s: Stage, c: Ctx) {
   const section = s.el("contact"), body = section.firstElementChild as HTMLElement;
-  const text = createArrival(s, [s.el("contact-heading")], [...section.querySelectorAll<HTMLElement>("[data-late]")]);
+  const text = createArrival(s, [], [...body.children] as HTMLElement[]);
   let tall = 230, sized = false;
   const ridge = (l: number, x: number) => Math.sin((x / Math.max(s.W, s.H * 0.7)) * 4.4 + [0.4, 3.1, 5.4][l]) * s.H * [0.04, 0.034, 0.012][l];
 

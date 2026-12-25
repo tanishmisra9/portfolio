@@ -10,5 +10,5 @@ What `npm run check:home` cannot see. Not run in CI.
 |---|---|
 | `keyboard.mjs` | A Tab stop that is off the screen, covered, see-through or has no focus ring, at three sizes. |
 | `fallbacks.mjs` | No JavaScript, no WebGL, reduced motion: missing text, frames drawn at rest, console errors, sideways scroll. |
-| `jumps.mjs` | Focus after a menu jump, invisible photos taking clicks, scrolling behind the menu, a glide that undoes a jump, broken hashes, old browsers, an engine that arrives late, leaks. A word after the name runs only the matching cases. Run it from the repo root. |
+| `jumps.mjs` | A header that differs from the other pages, focus after arriving at a section, invisible photos taking clicks, scrolling behind the menu, broken hashes, old browsers, an engine that arrives late, leaks. A word after the name runs only the matching cases. Run it from the repo root. |
 | `leave.mjs` | Anything still alive after leaving and returning ten times: listeners, frames, timers, observers, WebGL contexts, audio. |

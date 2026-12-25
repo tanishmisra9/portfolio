@@ -187,7 +187,7 @@ export function createToyota(s: Stage, ground: (u: number) => string, steps: rea
       first.layout();
       second.layout();
       const text = s.el("retry").firstElementChild as HTMLElement;
-      shade = Math.max(0.42, (text.offsetTop + text.offsetHeight) / s.H + 0.03);
+      shade = Math.min(1, Math.max(0.42, (text.offsetTop + text.offsetHeight) / s.H + 0.03));
     },
     drawText() {
       const { toyota, grid } = s.tl.hold;
@@ -206,7 +206,8 @@ export function createToyota(s: Stage, ground: (u: number) => string, steps: rea
       // One step at a time: the sentence a person wrote, then the button presses itself.
       const now = loop(s), at = now % 1, step = Math.floor(now) + 1, press = at > 0.36 ? (step - 1 + (at - 0.36) * 1.5) / 3 : null;
       const columns = wide ? 3 : 2, w = width(), h = height(), size = mix(1, W / (wide ? 5.2 : 2.7) / (w + 26), wall), dx = (w + 26) * size, dy = (h + 26) * size;
-      const x0 = mix(centerX(), W / 2, wall), y0 = mix(centerY(), H * 0.55, wall);
+      // On a phone the test that fails is in the first row below the words.
+      const x0 = mix(centerX(), W / 2, wall), y0 = mix(centerY(), wide ? H * 0.55 : Math.max(H * 0.55, H * (shade + 0.13) - dy), wall);
       if (wide && shown > 0 && !fall) {
         const g = c.createLinearGradient(0, 0, W * 0.62, 0), k = 1 - part(wall, 0, 0.6);
         g.addColorStop(0, rgba(look.road, 0.94 * k));
@@ -257,16 +258,9 @@ export function createToyota(s: Stage, ground: (u: number) => string, steps: rea
         const g = wide ? c.createLinearGradient(0, 0, W * 0.8, 0) : c.createLinearGradient(0, 0, 0, H);
         g.addColorStop(0, rgba(look.road, k));
         g.addColorStop(wide ? 0.6 : shade, rgba(look.road, k));
-        g.addColorStop(wide ? 1 : Math.min(1, shade + 0.18), rgba(look.road, 0));
+        g.addColorStop(wide ? 1 : Math.min(1, shade + 0.1), rgba(look.road, 0));
         c.fillStyle = g;
         c.fillRect(0, 0, W, V);
-        if (!wide) {
-          const b = c.createLinearGradient(0, H * 0.66, 0, H);
-          b.addColorStop(0, rgba(look.road, 0));
-          b.addColorStop(0.35, rgba(look.road, 0.93 * k));
-          c.fillStyle = b;
-          c.fillRect(0, H * 0.66, W, V - H * 0.66);
-        }
       }
       // Once every test has its tick, nothing on the wall moves any more.
       return !still && (wall < 1 || tests < again.passes + 0.05);

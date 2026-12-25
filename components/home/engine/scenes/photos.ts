@@ -116,7 +116,16 @@ export function createPhotos(s: Stage) {
       if (loading) return;
       loading = true;
       wall.hidden = false;
-      for (const p of photos) if (p.row >= 0) p.link.querySelector("img")?.setAttribute("loading", "eager");
+      for (const p of photos) {
+        const img = p.link.querySelector("img");
+        if (p.row < 0 || !img) continue;
+        // The first visitor after a deploy waits for the resizing, and that can time out. A photo that failed is asked for again.
+        let tries = 0;
+        img.addEventListener("error", () => {
+          if (++tries <= 3) setTimeout(() => img.isConnected && (img.srcset = img.srcset), tries * 2500);
+        });
+        img.setAttribute("loading", "eager");
+      }
     },
     /** Tab stops once per album, at the photo that can be seen best: some slide away before their row is up. */
     tabStops() {

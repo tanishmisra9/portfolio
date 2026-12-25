@@ -163,7 +163,7 @@ export async function buildCar(s: Stage, renderer: THREE.WebGLRenderer, env: THR
     const t = new THREE.CanvasTexture(sheet(w, h, (c) => {
       const row = ((0.965 - y0) * h) / rows.length;
       c.fillStyle = "#fff";
-      c.font = `600 200px ${s.sans}`;
+      c.font = `800 200px ${s.sans}`;
       rows.forEach((text, i) => {
         const m = c.measureText(text), l = m.actualBoundingBoxLeft;
         c.save();

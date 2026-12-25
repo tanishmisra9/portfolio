@@ -17,8 +17,6 @@ export interface Palette {
   tray: string;
   cap: string;
   label: string;
-  /** Text in the menu bar over plain color. */
-  nav: string;
   ice: string[];
   iceRear: string[];
   iceWet: string[];
@@ -41,16 +39,15 @@ export interface Palette {
 
 export const DAY: Palette = {
   day: true,
-  paper: "#f1efe9",
-  ink: "#000000",
+  paper: "#fafaf9",
+  ink: "#1c1c1a",
   red: "#d9120e",
   floor: [[0.8, 0.065, 0.05], [0.44, 0.02, 0.03], [0.24, 0.012, 0.018]],
   glow: "#cc110d",
-  skills: "#c5d4bd",
+  skills: "#fafaf9",
   tray: "#c9c6bd",
   cap: "#ffffff",
   label: "#16161a",
-  nav: "#16161a",
   ice: ["#e9f0f2", "#c9d6db", "#a5b7bf"],
   iceRear: ["#c3d1d7", "#a9bac2", "#8ea2ab"],
   iceWet: ["#e9c897", "#d2a368", "#b98548"],
@@ -67,22 +64,21 @@ export const DAY: Palette = {
   lane: "92,112,130",
   headlights: false,
   screen: { bg: "#f6f8fa", edge: "#8d9aa8", text: "#16202c", button: "#dbe3ea", icon: "#4b5c6c", on: "#16202c", onIcon: "#ffffff", tick: "#6d8092" },
-  sheets: { projects: "#f2c3ae", experience: "#a8c5dc", education: "#e3c583", certifications: "#cfc0e4" },
+  sheets: { projects: "#f1f1ef", experience: "#e8e8e5", education: "#f1f1ef", certifications: "#e8e8e5" },
   land: { sky: "243,205,160", sun: "#fff8e6", hills: ["#dcae8a", "#94756f", "#1d2c29"] },
 };
 
 export const NIGHT: Palette = {
   day: false,
-  paper: "#0d0d0f",
-  ink: "#efece4",
-  red: "#260607",
+  paper: "#000000",
+  ink: "#e5e5e5",
+  red: "#860c0b",
   floor: [[0.42, 0.032, 0.032], [0.1, 0.008, 0.012], [0.74, 0.06, 0.045]],
   glow: "#6b0808",
-  skills: "#12211a",
+  skills: "#000000",
   tray: "#17171a",
   cap: "#2f2f35",
   label: "#f4f1ea",
-  nav: "#efece4",
   ice: ["#7f929c", "#5c6e78", "#42525b"],
   iceRear: ["#53646d", "#3f4f58", "#303d45"],
   iceWet: ["#7a4c2a", "#5d371c", "#432512"],
@@ -99,6 +95,6 @@ export const NIGHT: Palette = {
   lane: "255,236,206",
   headlights: true,
   screen: { bg: "#141b33", edge: "#39415c", text: "#ffffff", button: "#2a3454", icon: "#9fb0d4", on: "#ffffff", onIcon: "#0b1020", tick: "#5b6b92" },
-  sheets: { projects: "#2b1613", experience: "#0f2034", education: "#2e220c", certifications: "#21183a" },
+  sheets: { projects: "#0d0d0d", experience: "#161616", education: "#0d0d0d", certifications: "#161616" },
   land: { sky: "62,84,130", sun: "#f1ecdc", hills: ["#22314f", "#141d34", "#070b15"] },
 };

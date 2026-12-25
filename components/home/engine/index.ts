@@ -1,6 +1,4 @@
 import type { SkillGroup } from "../content";
-import { dip } from "../../../lib/dip";
-import { createBar } from "./bar";
 import { createDrive } from "./drive";
 import type { Deep, Pause } from "./gl";
 import { createGuide } from "./guide";
@@ -26,15 +24,13 @@ export interface EngineOptions {
   /** What a person writes on the car screen. */
   steps: readonly string[];
   still: boolean;
-  /** The bar may offer the section above: its name, or null. */
-  offer(label: string | null): void;
 }
 
 /**
  * Runs the page: measures it, listens, and draws one frame at a time for as long as something moves. Everything it starts
  * is tied to one AbortController and ends with `destroy()`.
  */
-export function createEngine(root: HTMLElement, { skills: groups, steps, still, offer }: EngineOptions) {
+export function createEngine(root: HTMLElement, { skills: groups, steps, still }: EngineOptions) {
   // Without it (Safari before 16) the drawings fail halfway down. The plain page does not need it.
   if (!("roundRect" in CanvasRenderingContext2D.prototype)) throw new Error("home: this browser is too old for the drawings");
   const life = new AbortController(), { signal } = life;
@@ -51,7 +47,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
   const track = el("track"), stage = el("stage"), slot = el("deep"), land = paper("land");
   const night = () => document.documentElement.classList.contains("dark");
   const s: Stage = {
-    root, el, W: 0, H: 0, V: 0, dpr: 1, wide: false, nav: 80, unit: 1, edge: 24, look: night() ? NIGHT : DAY, still, time: 0, r: 0, u: 0, f: 0, dr: 0,
+    root, el, W: 0, H: 0, V: 0, dpr: 1, wide: false, nav: 81, unit: 1, edge: 24, col: 24, look: night() ? NIGHT : DAY, still, time: 0, r: 0, u: 0, f: 0, dr: 0,
     tl: buildTimeline({ season: 1.36, index: 4, sheets: { projects: 0, experience: 1, education: 2, certifications: 3 }, photos: 1.4, kinds: groups.length }),
     pointer: null, sans: getComputedStyle(root).fontFamily, back: paper("back"), mid: paper("mid"), front: paper("front"), deep: false, kick,
   };
@@ -68,11 +64,11 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
   const drive = createDrive(s), name = createName(s), wall = createWall(s), liquid = createLiquid(s), pile = createPile(s, liquid);
   const telogify = createTelogify(s, drive, liquid), coffee = createCoffee(s, liquid, pile), candle = createCandle(s, ground), toyota = createToyota(s, ground, steps);
   const skills = createSkills(s, groups), sheets = createSheets(s), photos = createPhotos(s), footer = createFooter(s, land);
-  const bar = createBar(s, el("bar"), wall, liquid, pile, sheets), figures = [...telogify.figures, ...coffee.figures];
+  const figures = [...telogify.figures, ...coffee.figures];
   const top = () => root.getBoundingClientRect().top + scrollY;
-  const guide = createGuide(s, { signal, top, has: (id) => !["projects", "experience", "education", "certifications", "photos", "skills"].includes(id) || !!root.querySelector(`[id="${id}"]`), offer });
+  const guide = createGuide(s, { signal, top });
 
-  let deep: Deep | null = null, melts = 0, frame = 0, last = 0, turned = 0, jumping = false, background = "", closed = false, laid = false, settled = "";
+  let deep: Deep | null = null, melts = 0, frame = 0, last = 0, turned = 0, background = "", closed = false, laid = false, settled = "";
 
   function kick() {
     if (!frame && laid && !closed) frame = requestAnimationFrame(tick);
@@ -222,7 +218,6 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
     sheets.draw();
     photos.draw();
     footer.draw();
-    bar.draw();
     return moves && !rest;
   }
 
@@ -263,8 +258,9 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
     s.wide = matchMedia("(min-aspect-ratio: 105/100)").matches;
     s.dpr = Math.min(2, devicePixelRatio || 1);
     s.unit = Math.min(s.W, s.H * 0.6);
-    s.nav = el("bar").offsetHeight;
-    s.edge = s.wide ? s.W * 0.05 : 24;
+    s.nav = document.querySelector<HTMLElement>("[data-site-header]")?.offsetHeight ?? 81;
+    s.edge = el("telogify-before").offsetLeft;
+    s.col = el("hero-text").offsetLeft;
     for (const c of [s.back, s.mid, s.front]) {
       c.canvas.width = s.W * s.dpr;
       c.canvas.height = s.V * s.dpr;
@@ -283,7 +279,6 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
     skills.layout();
     pile.layout();
     footer.layout();
-    bar.layout();
     photos.tabStops();
     // The reader stays with what they were reading.
     if (at !== null && at > 0) {
@@ -380,6 +375,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
     const [x, y] = local(e);
     press = { x: e.clientX, moved: 0 };
     if (!onControl(e)) seek(x, y);
+    name.poke(x, y);
     coffee.poke(x, y);
   });
   listen(["pointermove"], (e) => {
@@ -425,6 +421,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
     if (home === "f1") return tl.stop.f1;
     if (home === "season-page" || home === "season") return tl.toR(Z.lean[0]);
     if (home === "candle") return tl.hold.candle[0] + 1.65;
+    if (home === "retry") return tl.hold.grid[0] + 0.9;
     if (home === "photos-all") return tl.index.end + 1 + tl.photos;
     if (home === "wall") return photos.stopAt(e);
     if (e.closest('[data-el="contact"]')) return tl.stop.contact;
@@ -450,14 +447,12 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
     requestAnimationFrame(go);
   }, { signal });
 
-  /** The color on the screen now, for the cover of a jump. */
-  const color = () => (s.r > s.tl.index.from + 0.3 && s.r < s.tl.index.end + 0.7 ? sheets.behindBar(s.r) : background);
   const goTo = (id: StopId) => {
     scrollTo({ top: s.tl.stop[id] * s.H + top(), behavior: "instant" });
     seat(wanted());
     draw();
     s.kick();
-    // Tab and screen readers go on from here. The menu lets go of the page only after the click that chose the section.
+    // Tab and screen readers go on from here.
     const section = root.querySelector<HTMLElement>(`[data-sheet="${id}"]`) ?? el(id === "top" ? "hero" : id === "coffee" ? "coffee-line" : id);
     section.tabIndex = -1;
     setTimeout(() => section.focus({ preventScroll: true }));
@@ -491,7 +486,6 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
         s.look = look;
         table = grounds();
         background = "";
-        bar.forget();
         // In sight, the ice is redrawn at once, under the cover of the switch. Elsewhere it can wait its turn.
         const near = s.u > 3.4 && s.u < Z.coffee[1];
         void pile.build(near ? async () => {} : slices(work)).then(() => s.kick()).catch(dropped);
@@ -504,19 +498,6 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
         theme.disconnect();
       });
       void goDeep();
-    },
-    color,
-    up: guide.up,
-    /** Jumps to a section under a cover. */
-    jump(id: StopId) {
-      if (jumping) return;
-      guide.stop();
-      jumping = true;
-      dip(color(), () => goTo(id), () => (jumping = false));
-    },
-    refreshBar: () => {
-      bar.layout();
-      bar.draw();
     },
     destroy() {
       if (closed) return;

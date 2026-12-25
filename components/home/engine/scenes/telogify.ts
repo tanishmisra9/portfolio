@@ -58,7 +58,8 @@ export function createTelogify(s: Stage, drive: Drive, liquid: Liquid) {
       const { W, H, wide, edge, nav } = s, room = W - 2 * edge;
       name.style.fontSize = "100px";
       name.style.fontSize = `${Math.min((100 * room * (wide ? 0.82 : 0.88)) / name.offsetWidth, H * 0.35)}px`;
-      const gap = Math.max(14, H * 0.024), small = before.offsetHeight * 1.02, y = nav + small + (H - nav - small - name.offsetHeight - gap - line.offsetHeight) * (wide ? 0.46 : 0.24);
+      // The name's g and y hang below its box.
+      const gap = Math.max(14, H * 0.024) + name.offsetHeight * 0.15, small = before.offsetHeight * 1.02, y = nav + small + (H - nav - small - name.offsetHeight - gap - line.offsetHeight) * (wide ? 0.46 : 0.24);
       introTops = [y - small, y, y + name.offsetHeight + gap];
       [before, name, line].forEach((el, i) => (el.style.top = `${introTops[i]}px`));
 

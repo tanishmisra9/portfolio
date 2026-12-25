@@ -26,6 +26,9 @@ const long = "A very long name that somebody typed in without thinking about the
 const many = homeContent({ ...none, experience: Array.from({ length: 40 }, (_, i) => job(i, { org: long })), projects: Array.from({ length: 40 }, (_, i) => project(`p-${i}`)) });
 check("forty jobs and projects all show, in the stored order, names uncut", many.experience.length === 40 && many.experience[0].name === long && many.projects.map((p) => p.id).join() === Array.from({ length: 40 }, (_, i) => `p-${i}`).join());
 check("missing details leave no empty line", homeContent({ ...none, experience: [job(0, { role: "", tags: [] })] }).experience.every((r) => r.line === undefined && r.small === undefined));
+const cert = (over) => homeContent({ ...none, certifications: [{ id: "c", title: "C", issuer: "I", ...over }] }).certifications[0];
+check("projects and certificates say what they took", homeContent({ ...none, projects: [project("x", { techStack: ["Python", "MySQL"] })] }).projects[0].small === "Python, MySQL" && cert({ skills: ["C (Programming Language)", "NLP"] }).small === "C, NLP" && cert({}).small === undefined);
+check("the Google certificate does not pass for finished", /^In progress, 1 course finished$/.test(cert({ id: "cert-google-cyber", courses: [{ id: "a", title: "A" }] }).note));
 check("two degrees from one school with the same dates are one entry", homeContent({ ...none, education: [school(0), school(1)] }).education.length === 1);
 check("the same school at another time is its own entry", homeContent({ ...none, education: [school(0), school(1, { startDate: "2029-01", endDate: null })] }).education.length === 2);
 check("Candle and Telogify are not listed twice", homeContent({ ...none, projects: ["project-candle", "project-telogify", "x"].map((id) => project(id)) }).projects.map((p) => p.id).join() === "x");
@@ -67,6 +70,8 @@ for (const [name, m] of Object.entries({
 console.log("\nColors:");
 const css = read("components/home/home.css");
 const block = (selector) => css.split(/(?<=\})\s*/).filter((b) => b.replace(/\/\*[\s\S]*?\*\//g, "").trim().startsWith(`${selector} {`)).map((b) => b.slice(b.indexOf("{"))).join("\n");
+const globals = read("app/globals.css");
+const site = (dark, name) => globals.match(new RegExp(`${dark ? "\\.dark" : ":root"} \\{[^}]*?${name}: (#\\w+)`))?.[1];
 const value = (selector, name) => block(selector).match(new RegExp(`${name}:\\s*([^;}]+)`))?.[1].trim();
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const light = (c) => c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
@@ -74,18 +79,18 @@ const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => 
 for (const [theme, p, home, dark] of [["light", DAY, ".home", ""], ["dark", NIGHT, ".dark .home", ".dark "]]) {
   const v = (name) => value(home, name) ?? value(".home", name);
   check(`${theme}: --paper is the drawn paper`, v("--paper") === p.paper);
-  check(`${theme}: the bar starts in the opening's colors`, v("--bar") === rgb(p.paper).join(" ") && v("--bar-text") === rgb(p.nav).join(" "));
-  const text = [["ink on paper", v("--ink"), p.paper], ["ink on the skills", v("--ink"), p.skills], ["cream on red", v("--cream"), p.red], ["candle text", v("--lit"), p.room], ["road text", v("--drive"), p.road], ["menu on paper", p.nav, p.paper], ["screen text", p.screen.text, p.screen.bg], ["key labels", p.label, p.cap], ["footer on the front hill", "#f4ead6", p.land.hills[2]]];
+  check(`${theme}: paper and ink are the site's own background and text`, p.paper === site(dark, "--bg") && p.ink === site(dark, "--fg") && v("--ink") === p.ink);
+  const text = [["ink on paper", v("--ink"), p.paper], ["ink on the skills", v("--ink"), p.skills], ["cream on red", v("--cream"), p.red], ["candle text", v("--lit"), p.room], ["road text", v("--drive"), p.road], ["screen text", p.screen.text, p.screen.bg], ["key labels", p.label, p.cap], ["footer on the front hill", "#c2c2c6", p.land.hills[2]]];
   // Behind the coffee facts is a moving picture. The lightest and the darkest of it are the two ends that matter.
   for (const [i, c] of p.brew.entries()) text.push([`coffee text on brew ${i + 1}`, v("--brew"), `#${c.map((x) => Math.round(x * 255).toString(16).padStart(2, "0")).join("")}`]);
   for (const id of ["projects", "experience", "education", "certifications"]) {
     const s = `${dark}.home :is([data-sheet="${id}"], [data-tone="${id}"])`, all = `${dark}.home :is([data-sheet], [data-tone])`;
     check(`${theme}: ${id} is the color the bar takes over it`, value(s, "--sheet") === p.sheets[id]);
-    text.push([`${id}: text`, value(all, "color"), p.sheets[id]], [`${id}: small text`, value(s, "--quiet") ?? value(all, "--quiet"), p.sheets[id]]);
+    text.push([`${id}: text`, site(dark, "--fg"), p.sheets[id]], [`${id}: small text`, value(s, "--quiet") ?? value(all, "--quiet"), p.sheets[id]]);
   }
   // One word of the coffee line has its own color. It is large, so it needs 3:1. The second swirl is the deep one: it comes
   // up after the line has gone (measured in the browser while scrolling, the word never drops below 3.7:1).
-  const large = text.slice(9, 14).map(([name, , bg]) => [name.replace("coffee text", '"coffee."'), v("--word"), bg, 3]).filter((_, i) => i !== 1);
+  const large = text.slice(8, 13).map(([name, , bg]) => [name.replace("coffee text", '"coffee."'), v("--word"), bg, 3]).filter((_, i) => i !== 1);
   for (const [name, fg, bg, least = 4.5] of [...text, ...large]) {
     const c = fg && bg ? contrast(rgb(fg), rgb(bg)) : 0;
     check(`${theme}: ${name} ${c.toFixed(2)}:1`, c >= least);

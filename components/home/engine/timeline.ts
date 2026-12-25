@@ -32,6 +32,9 @@ export const toF = (r: number) => r - clamp(r - 0.55, 0, WALL);
 export const wallAt = (r: number) =>
   r < HEAD ? Math.min(r, 0.55) : r < 0.55 + WALL ? 0.55 + ((r - HEAD) * 2.14) / (WALL + 0.55 - HEAD) : r + 2.14 - WALL;
 
+/** Once the last of Telogify is there, with its link, the page waits this many screens before the ice comes. */
+export const PAUSE = 0.5;
+
 /** The coffee, in screens: the first `FILL` of it brings the surface up the page, after that it is how deep you are. */
 export const DEPTH = 3.85;
 export const FILL = 0.9;
@@ -88,9 +91,9 @@ export function buildTimeline(m: Measured): Timeline {
   // With nothing in it, a part of the page takes no scroll.
   const keys = m.kinds ? 1.75 : 0.02, sheets = Math.max(1.1, m.index);
   const steps: Step[] = [
-    [0.55, 0.55], [0.56, WALL + 0.01, "wall"], [2, 1.44], [2, 3.6], [3.65, 0.35 + m.season], [4.4, 0.68], [6, 0.02], [6.53, 0.52],
+    [0.55, 0.55], [0.56, WALL + 0.01, "wall"], [2, 1.44], [2, 3.6], [3.65, 0.35 + m.season + PAUSE], [4.4, 0.68], [6, 0.02], [6.53, 0.52],
     [6.58, 0.12], [6.66, 0.6], [6.72, 0.12], [8, 2.1], [8.2, 1.95, "candle"], [9.7, 0.2], [10.6, 0.8], [10.8, 0.2],
-    [10.85, 1.15, "toyota"], [11.5, 0.1], [12.2, 0.7], [12.28, 1.25, "grid"], [13.05, 0.8], [13.2, keys, "keys"], [15.3, 0.02],
+    [10.85, 1.15, "toyota"], [11.5, 0.1], [12.2, 0.7], [12.28, 1.6, "grid"], [13.05, 0.8], [13.2, keys, "keys"], [15.3, 0.02],
     [15.8, 0.6], [16, sheets - 0.22, "index"], [17.9, 0.02], [18.3, 0.62], [19.7, m.photos], [Z.end, 0.8],
   ];
   const map: [r: number, u: number][] = [[0, 0]];

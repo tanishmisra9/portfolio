@@ -2,16 +2,36 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { PublishedData } from "@/lib/admin/publish";
-import { emailOf, footerLinks } from "@/lib/social-links";
-import { CopyEmail } from "./copy-email";
+import { FooterContent } from "@/components/site-footer";
+import { SOFT_BRIGHTEN, SOFT_FILL_GROUP, SoftFill } from "@/components/ui/soft-fill";
+import { Tooltip } from "@/components/ui/tooltip";
+import { HOVER_FILL_LINK, HoverFill } from "@/components/ui/hover-fill";
 import { homeContent, STORY, wallPhotos, type Row, type WallPhoto } from "./content";
 import { LETTER_GAP, LETTERS, NAME } from "./engine/letters";
-import { sans, serif } from "./fonts";
 import { HomeClient } from "./home-client";
 import { Digits, Words } from "./text";
 import "./home.css";
 
 const external = { target: "_blank", rel: "noopener noreferrer" };
+
+const goClass = `${HOVER_FILL_LINK} inline-block px-3 py-1.5 font-medium`;
+
+/** A link in a scene: the same as in the menu and the footer, plain until the fill rises under it. */
+function Go({ href, tip, children }: { href: string; tip: string; children: string }) {
+  return (
+    <Tooltip label={tip} className="-ml-3">
+      {href.startsWith("/") ? (
+        <Link className={goClass} href={href}>
+          <HoverFill>{children}</HoverFill>
+        </Link>
+      ) : (
+        <a className={goClass} href={href} {...external}>
+          <HoverFill>{children}</HoverFill>
+        </a>
+      )}
+    </Tooltip>
+  );
+}
 
 /** The opening name before any script runs. The engine takes over from these letters, at the length they have reached. */
 function Name() {
@@ -48,14 +68,15 @@ function Entry({ row, as }: { row: Row; as: "li" | "div" }) {
   const Tag = as;
   const body = (
     <>
+      {row.href && <SoftFill />}
       <div>
         <h3>
           <Words text={row.name} stored />
         </h3>
-        {row.date && <p className="quiet">{row.date}</p>}
+        {row.note && <p className="quiet">{row.note}</p>}
       </div>
       <div>
-        {row.line && <p>{row.line}</p>}
+        {row.line && <p className={SOFT_BRIGHTEN}>{row.line}</p>}
         {row.small && <p className="quiet">{row.small}</p>}
       </div>
     </>
@@ -63,7 +84,7 @@ function Entry({ row, as }: { row: Row; as: "li" | "div" }) {
   return (
     <Tag data-entry>
       {row.href ? (
-        <a className="entry linked" href={row.href} {...external}>
+        <a className={`entry linked ${SOFT_FILL_GROUP}`} href={row.href} {...external}>
           {body}
         </a>
       ) : (
@@ -108,20 +129,16 @@ function Photo({ photo }: { photo: WallPhoto }) {
  * draws behind it. `data-el` names what the engine looks up, `data-off` marks a scene that is not on screen.
  */
 export function HomePage({ data, version }: { data: PublishedData; version: string }) {
-  const { portfolio } = data, home = homeContent(portfolio), photos = wallPhotos(data.collections), social = footerLinks(portfolio.social);
+  const { portfolio } = data, home = homeContent(portfolio), photos = wallPhotos(data.collections);
   const { f1, telogify, coffee, candle, toyota } = STORY;
+  const read = ({ slug, label }: { slug: string; label: string }) => {
+    const post = data.posts.find((p) => p.slug === slug);
+    return post && <Go href={`/thoughts/${slug}`} tip={`My post: ${post.title}`}>{label}</Go>;
+  };
   const sheets = (["projects", "experience", "education", "certifications"] as const).filter((id) => home[id].length > 0);
-  const sections = [
-    { id: "telogify", label: "Telogify" },
-    { id: "candle", label: "Candle" },
-    { id: "toyota", label: "Toyota" },
-    ...(home.skills.length ? [{ id: "skills", label: "Skills" }] : []),
-    ...sheets.map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1) })),
-    { id: "contact", label: "Contact" },
-  ];
 
   return (
-    <HomeClient className={`home ${sans.variable} ${serif.variable}`} sections={sections} resume={social.find((l) => l.label === "Resume")?.href} skills={home.skills} steps={toyota.steps}>
+    <HomeClient className="home" skills={home.skills} steps={toyota.steps}>
       <main id="main-content" tabIndex={-1} data-el="track">
         <i data-el="small" aria-hidden />
         <i data-el="large" aria-hidden />
@@ -144,9 +161,11 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
           <canvas data-el="mid" data-off aria-hidden />
           <section className="scene" data-el="f1" data-off>
             <h2>{f1.title}</h2>
-            <Link className="go" href={f1.link.href}>
-              {f1.link.label}
-            </Link>
+            <div className="go">
+              <Go href={f1.link.href} tip={f1.link.tip}>
+                {f1.link.label}
+              </Go>
+            </div>
           </section>
           <section className="scene" data-el="telogify" data-off>
             <p data-el="telogify-before">{telogify.before}</p>
@@ -168,9 +187,13 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
               ))}
               <div className="source">
                 <p>{telogify.source}</p>
-                <a className="go" href={telogify.link.href} {...external}>
-                  {telogify.link.label}
-                </a>
+                {home.telogify.stack && <p className="stack">{home.telogify.stack}</p>}
+                <div className="links">
+                  <Go href={telogify.link.href} tip={telogify.link.tip}>
+                    {telogify.link.label}
+                  </Go>
+                  {read(telogify.post)}
+                </div>
               </div>
             </div>
           </section>
@@ -216,13 +239,19 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
                     <Words text={candle.adopted} />
                   </p>
                   <div className="links" data-line data-from="1.18">
-                    <a className="go" href={home.candle.press} {...external}>
+                    <Go href={home.candle.press} tip="The foundation’s announcement">
                       Read the press release
-                    </a>
-                    <a className="go" href={home.candle.site} {...external}>
+                    </Go>
+                    <Go href={home.candle.site} tip="Open the site in a new tab">
                       Visit Candle
-                    </a>
+                    </Go>
+                    {read(candle.post)}
                   </div>
+                  {home.candle.stack && (
+                    <p className="stack" data-line data-from="1.18">
+                      {home.candle.stack}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -238,9 +267,14 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
           <section className="scene" data-el="retry" data-off>
             <div className="text">
               <Title before={toyota.retry.before} name={toyota.retry.name} el="retry-name" />
-              <p className="lead" data-line data-words>
-                <Words text={toyota.retry.line} />
-              </p>
+              {toyota.retry.lines.map((line) => (
+                <p key={line} className="lead" data-line data-words>
+                  <Words text={line} />
+                </p>
+              ))}
+              <div className="links" data-line>
+                {read(toyota.post)}
+              </div>
             </div>
           </section>
           <section className="scene" data-el="skills" data-off hidden={home.skills.length === 0}>
@@ -284,41 +318,15 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
                 <Photo key={p.src} photo={p} />
               ))}
             </div>
-            <Link className="go" href="/photos" data-el="photos-all">
-              {STORY.photos.all}
-            </Link>
+            <div data-el="photos-all">
+              <Go href="/photos" tip="Every album">
+                {STORY.photos.all}
+              </Go>
+            </div>
           </section>
           <canvas data-el="land" data-off width={1} height={1} aria-hidden />
           <footer className="scene" data-el="contact" role="contentinfo" data-off>
-            <div>
-              <h2 data-el="contact-heading">
-                <Words text={STORY.contact} />
-              </h2>
-              <ul className="ways">
-                {social.map((l) => {
-                  const email = emailOf(l);
-                  return (
-                    <li key={l.id} data-late>
-                      {email ? (
-                        <CopyEmail email={email} href={l.href} />
-                      ) : (
-                        <a href={l.href} {...external}>
-                          {l.label}
-                        </a>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-              <div className="law" data-late>
-                <p>© {new Date().getFullYear()} Tanish Misra</p>
-                <Link href="/legal">Legal Notice</Link>
-                <Link href="/privacy">Privacy Policy</Link>
-                <Link href="/changelog" aria-label={`Version ${version}, changelog`}>
-                  v{version}
-                </Link>
-              </div>
-            </div>
+            <FooterContent social={portfolio.social} version={version} />
           </footer>
         </div>
       </main>

@@ -73,7 +73,7 @@ export function createCoffee(s: Stage, liquid: Liquid, pile: Pile) {
   const bubbles = Array.from({ length: 12 }, (_, i) => ({ x: seeded(i + 20), y: seeded(i + 80), r: 1.5 + seeded(i + 33) * 4.5, v: 0.05 + seeded(i) * 0.09 }));
 
   /** Left edge of fact `i`: on a desktop they take turns, right then left. */
-  const factLeft = (i: number) => (s.wide ? (i % 2 ? s.W * 0.05 : s.W * 0.95 - sizes[i].w) : s.edge);
+  const factLeft = (i: number) => (s.wide ? (i % 2 ? s.edge : s.W - s.edge - sizes[i].w) : s.edge);
   const gapTo = (i: number, x: number, y: number, deep: number) => {
     const { w, h } = sizes[i], top = (FACTS_AT[i] - deep) * s.H, left = factLeft(i);
     return Math.hypot(Math.max(left - x, x - left - w, 0), Math.max(top - y, y - top - h, 0));

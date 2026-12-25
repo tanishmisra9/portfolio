@@ -19,8 +19,9 @@ export interface Stage {
   nav: number;
   /** The size drawn objects are measured in: the width, unless the window is very low. */
   unit: number;
-  /** Left and right margin. */
+  /** Left and right margin of a scene, and of the column the rest of the site is set in. Both from home.css. */
   edge: number;
+  col: number;
   look: Palette;
   /** Reduced motion: everything is shown at rest, and scrolling steps from one resting place to the next. */
   still: boolean;

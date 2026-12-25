@@ -97,7 +97,7 @@ Portfolio/
 │   ├── photos/             # Album UI, title canvases (snow, fog, fireworks), header flash
 │   ├── quotes/             # quote-cloud.tsx — generative cloud, packing, tooltip
 │   ├── blog/               # Blog index motion
-│   ├── site-header.tsx     # Nav and mobile menu (the home page has its own: home/home-header.tsx)
+│   ├── site-header.tsx     # Nav, scroll spy, mobile menu
 │   └── …                   # Theme toggle, scroll-reveal, tooltip, markdown
 ├── db/                     # Drizzle schema + client
 ├── lib/

@@ -74,14 +74,20 @@ function SocialItem({ link }: { link: SocialLink }) {
   return tip ? <Tooltip label={tip}>{anchor}</Tooltip> : anchor;
 }
 
-/** Public footer on every page except /admin (own chrome), /f1 (full-screen intro) and the home page (its footer is its last scene). */
+/** Public footer on every page except /admin (own chrome) and /f1 (full-screen intro). The home page puts the same one in its last scene. */
 export function SiteFooter({ social, version }: { social: SocialLink[]; version: string }) {
   const pathname = usePathname();
   if (pathname?.startsWith("/admin") || pathname === "/f1" || pathname === "/") return null;
-  const links = footerLinks(social);
-
   return (
     <footer className="px-6 pb-10 pt-20 md:pt-28">
+      <FooterContent social={social} version={version} />
+    </footer>
+  );
+}
+
+export function FooterContent({ social, version }: { social: SocialLink[]; version: string }) {
+  const links = footerLinks(social);
+  return (
       <div className="mx-auto max-w-6xl">
       <div className="grid gap-y-10 md:grid-cols-[1fr_auto_1fr] md:items-start md:gap-x-8">
         {/* First in the markup, so on stacked phones it's centred above the footer and Tab / VoiceOver reach it in the
@@ -148,6 +154,5 @@ export function SiteFooter({ social, version }: { social: SocialLink[]; version:
         </Tooltip>
       </div>
       </div>
-    </footer>
   );
 }

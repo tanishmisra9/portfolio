@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { SkillGroup } from "./content";
 import type { Engine } from "./engine";
-import { HomeHeader, type Section } from "./home-header";
 
 /**
  * Without scripts the page is an ordinary one: `data-plain` (see home.css) lays everything out as text. This runs before
@@ -12,9 +11,8 @@ import { HomeHeader, type Section } from "./home-header";
  */
 const UNPLAIN = `(function(e){e.removeAttribute("data-plain");setTimeout(function(){e.isConnected&&!e.hasAttribute("data-live")&&e.setAttribute("data-plain","late")},8000)})(document.currentScript.parentElement)`;
 
-export function HomeClient({ className, sections, resume, skills, steps, children }: { className: string; sections: Section[]; resume?: string; skills: SkillGroup[]; steps: readonly string[]; children: ReactNode }) {
+export function HomeClient({ className, skills, steps, children }: { className: string; skills: SkillGroup[]; steps: readonly string[]; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null), engine = useRef<Engine | null>(null);
-  const [above, setAbove] = useState<string | null>(null);
 
   // The script above does not run when this page is reached from another one.
   useLayoutEffect(() => {
@@ -36,7 +34,7 @@ export function HomeClient({ className, sections, resume, skills, steps, childre
         // Too late: they are reading the plain page, and the other one has everything somewhere else.
         if (el.dataset.plain === "late" && scrollY > 0) return;
         engine.current?.destroy();
-        engine.current = createEngine(el, { ...given.current, still: calm.matches, offer: setAbove });
+        engine.current = createEngine(el, { ...given.current, still: calm.matches });
         el.setAttribute("data-live", "");
         el.removeAttribute("data-plain");
         // Building it and laying the page out are two jobs. In between the browser can answer a tap.
@@ -65,7 +63,6 @@ export function HomeClient({ className, sections, resume, skills, steps, childre
     <div ref={root} className={className} data-plain="" data-flat="" suppressHydrationWarning>
       {/* As plain text on the client: React warns about scripts it renders there, and this one is only for the first load. */}
       <script type={typeof window === "undefined" ? "text/javascript" : "text/plain"} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: UNPLAIN }} />
-      <HomeHeader sections={sections} resume={resume} above={above} engine={engine} />
       {children}
     </div>
   );
@@ -73,9 +70,10 @@ export function HomeClient({ className, sections, resume, skills, steps, childre
 
 /** What is measured and drawn on canvas needs the real letters. A font that will not load must not hold the page up. */
 async function fontsReady(el: HTMLElement) {
-  const { fontFamily } = getComputedStyle(el), serif = getComputedStyle(el).getPropertyValue("--home-serif");
+  // Only the first family: asking for the whole list also downloads every fallback in it, 989 kB for one of them.
+  const [font] = getComputedStyle(el).fontFamily.split(",");
   await Promise.race([
-    Promise.allSettled([`400 20px ${fontFamily}`, `600 40px ${fontFamily}`, `600 40px ${serif}`].map((f) => document.fonts.load(f))),
+    Promise.allSettled([300, 600, 700, 800].map((weight) => document.fonts.load(`${weight} 40px ${font}`))),
     new Promise((done) => setTimeout(done, 3000)),
   ]);
 }

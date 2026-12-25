@@ -213,11 +213,6 @@ export function createPile(s: Stage, liquid: Liquid) {
     any,
     /** Every cube has come to rest, or has floated out. */
     ready: () => loose.every(landed) && rear.every(landed),
-    /** The ice has reached the menu bar. */
-    full: () => rear.length > 0 && rear.every((o) => o.ty > s.nav + half * 0.5 || (o.phase === "in" && o.touched)),
-    covers(x: number, y: number) {
-      return [...loose, ...rear].some((o) => o.phase !== "away" && Math.hypot(o.x - x, o.y - y) < ((half * o.r) / radius) * 1.05);
-    },
     layout() {
       const { W, V: T, unit, wide } = s, n = wide ? 42 : 34;
       radius = Math.sqrt((1.24 * W * T) / (Math.PI * n));

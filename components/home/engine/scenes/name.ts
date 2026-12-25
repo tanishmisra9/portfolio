@@ -61,16 +61,16 @@ export function createName(s: Stage) {
 
   const reach = (o: Letter) => {
     // One slow swell runs through both rows, so the letters sway together and the gap between them keeps its height.
-    const wave = (s.wide ? 0.25 : 0.3) + (o.row ? -1 : 1) * (0.034 * Math.sin(s.time * 1.25 - (o.x / s.W) * 3.4) + 0.006 * Math.sin(s.time * 2.1 - (o.x / s.W) * 5));
+    const wave = (s.wide ? 0.25 : 0.3) + (o.row ? -1 : 1) * (0.055 * Math.sin(s.time * 1.25 - (o.x / s.W) * 3.4) + 0.006 * Math.sin(s.time * 2.1 - (o.x / s.W) * 5));
     if (!s.pointer) return wave;
     // They follow a finger or mouse on their own half, and stop short of the subtitle.
     const d = (s.pointer.x - o.x - o.w / 2) / s.W, y = (o.row ? s.H - s.pointer.y : s.pointer.y) / s.H;
-    return mix(wave, clamp(y, 0.19, 0.4), Math.exp(-d * d * 20) * (1 - smooth(part(y, 0.48, 0.62))));
+    return mix(wave, clamp(y, 0.13, 0.47), Math.exp(-d * d * 20) * (1 - smooth(part(y, 0.48, 0.62))));
   };
-  const lengthOf = (o: Letter) => o.len * (s.H - s.nav) * 1.03 - (o.row ? 0 : 12);
+  const lengthOf = (o: Letter) => o.len * (s.H - s.nav) * 1.03 - (o.row ? 0 : 22);
   /** They never reach the lines between them: the last stretch gets shorter and shorter. */
   const short = (l: number, row: 0 | 1) => {
-    const room = rooms[row], from = room * 0.8;
+    const room = rooms[row], from = room * 0.88;
     return l < from ? l : room - (room - from) * Math.exp((from - l) / (room - from));
   };
 
@@ -78,11 +78,11 @@ export function createName(s: Stage) {
     letters,
     skin,
     layout() {
-      const { W, H, edge } = s;
+      const { W, H, col } = s;
       for (const row of [0, 1] as const) {
         const line = letters.filter((o) => o.row === row);
-        const k = (W - 2 * edge - LETTER_GAP * (line.length - 1)) / line.reduce((a, o) => a + o.w0, 0);
-        let x = edge;
+        const k = (W - 2 * col - LETTER_GAP * (line.length - 1)) / line.reduce((a, o) => a + o.w0, 0);
+        let x = col;
         for (const o of line) {
           o.kx = k;
           o.w = o.w0 * k;
@@ -90,8 +90,8 @@ export function createName(s: Stage) {
           x += o.w + LETTER_GAP;
         }
       }
-      top = s.nav + 18;
-      const h = text.offsetHeight, gap = Math.max(16, H * 0.028), y = text.offsetTop - h / 2;
+      top = s.nav + 28;
+      const h = text.offsetHeight, gap = Math.max(8, H * 0.012), y = text.offsetTop - h / 2;
       rooms = [y - gap - top, H * 0.975 - (y + h + gap)];
     },
     /** Take over from the letters in the HTML, at the length they have reached. */
@@ -101,7 +101,7 @@ export function createName(s: Stage) {
       const svg = [...drawn.querySelectorAll("svg")];
       letters.forEach((o, i) => {
         const h = svg[i]?.getBoundingClientRect().height || 0;
-        o.len = (h + (o.row ? 0 : 12)) / ((s.H - s.nav) * 1.03);
+        o.len = (h + (o.row ? 0 : 22)) / ((s.H - s.nav) * 1.03);
       });
       show(drawn, false);
     },
@@ -151,6 +151,20 @@ export function createName(s: Stage) {
         if (near > 0.7) skin.v[i] -= k * (near - 0.7) * 3.2;
       }
     },
+    /** A click punches it: a deep dent on that side, and the body jumps away. In the middle it bursts into lobes instead. */
+    poke(x: number, y: number) {
+      if (s.still || s.r < 0.2 || s.r > HEAD) return;
+      const p = melt.pool, dx = (x - p.x) / p.w, dy = (y - p.y) / p.h, far = Math.hypot(dx, dy), g = Math.atan2(dy, dx);
+      const hit = 1 - part(far, 1.1, 1.6), side = smooth(part(far, 0.15, 0.6));
+      for (let i = 0; i < SKIN_POINTS; i++) {
+        const at = (i / SKIN_POINTS) * TAU - g;
+        skin.v[i] += hit * (7 * (1 - side) * Math.cos(3 * at) - 12 * side * Math.max(0, Math.cos(at)) ** 4);
+      }
+      if (far > 0) {
+        skin.vx -= (dx / far) * s.W * 0.34 * hit * side;
+        skin.vy -= (dy / far) * s.H * 0.5 * hit * side;
+      }
+    },
     /** Places the letters. Draws them itself until the 3D is ready; after that the shader does, from the returned state. */
     draw(shader: boolean): Melt | null {
       const { r, W, H, unit, wide, still, time } = s;
@@ -188,7 +202,7 @@ export function createName(s: Stage) {
       const drop = easeInOut(part(r, 0.5, 0.76)), fall = part(r, 0.62, HEAD - 0.01) ** 1.6, size = unit * (wide ? 0.12 : 0.11);
       const loose = smooth(part(r, 0.27, 0.46)), ph = mix(pooled * 1.12, size * (1 + 0.5 * fall), drop);
       const give = still ? 0 : ph * (wide ? 0.34 : 0.3) + melt.grow;
-      const pw = mix(W / 2 - s.edge - give * smooth(part(r, 0.34, 0.5)), size, drop);
+      const pw = mix(W / 2 - s.col - give * smooth(part(r, 0.34, 0.5)), size, drop);
       // It stretches along its own movement, and thins to make up for it.
       const stretch = clamp(skin.vy / (H * 2.2), -0.2, 0.2) * (1 - fall);
       melt.pooled = smooth(part(r, 0.33, 0.52));

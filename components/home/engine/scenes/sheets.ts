@@ -60,12 +60,6 @@ export function createSheets(s: Stage) {
     get lip() {
       return end;
     },
-    /** Which sheet is behind the menu bar. */
-    behindBar(r: number): string {
-      let id = sheets[0]?.id ?? "projects";
-      for (const o of sheets) if ((s.tl.index.full - r) * s.H + o.top < s.nav * 0.6) id = o.id;
-      return s.look.sheets[id];
-    },
     draw() {
       const { r, H, W, still } = s, y0 = (s.tl.index.full - r) * H;
       if (y0 > s.V || r > s.tl.index.end + 1.2) return;
