@@ -31,6 +31,10 @@ check("the same school at another time is its own entry", homeContent({ ...none,
 check("Candle and Telogify are not listed twice", homeContent({ ...none, projects: ["project-candle", "project-telogify", "x"].map((id) => project(id)) }).projects.map((p) => p.id).join() === "x");
 const skill = (items) => homeContent({ ...none, skills: [{ id: "skills-frontend", category: "Frontend", items }] }).skills[0]?.keys.map((k) => k.label).join() ?? "";
 check("a skill added in the admin gets a key, a removed one loses it", skill(["React", "Svelte"]) === "React,Svelte" && skill(["Svelte"]) === "Svelte");
+const groups = (...list) => homeContent({ ...none, skills: list.map(([id, items]) => ({ id, category: id, items })) }).skills.map((g) => g.keys.map((k) => k.label).join()).join(" | ");
+check("a group made again under a new id keeps its skills", groups(["new-id", ["React", "Next.js"]]) === "React,Next.js");
+check("a skill moved to another group shows there, once", groups(["skills-programming", ["Python"]], ["skills-backend-data", ["FastAPI", "SQL"]]) === "Python | FastAPI,SQL");
+check("pgvector, stored with AI, shows with the databases", groups(["skills-ml", ["PyTorch", "pgvector"]], ["skills-backend-data", ["FastAPI"]]) === "PyTorch | FastAPI,pgvector");
 const order = { stored: ["a", "b", "c"], shown: ["c", "a", "b"] }, ids = (s) => [...s].map((id) => ({ id }));
 check("the designed order gives way once the list is reordered", inOrder(ids("abc"), order).map((x) => x.id).join("") === "cab" && inOrder(ids("bac"), order).map((x) => x.id).join("") === "bac");
 check("a new entry keeps its place", inOrder(ids("anbc"), order).map((x) => x.id).join("") === "cnab");

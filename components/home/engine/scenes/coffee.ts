@@ -168,7 +168,7 @@ export function createCoffee(s: Stage, liquid: Liquid, pile: Pile) {
     },
     /** A finger or mouse pushes the ice it touches. */
     poke(x: number, y: number) {
-      if (s.u < Z.coffee[0] || s.u > Z.coffee[1]) return;
+      if (s.still || s.u < Z.coffee[0] || s.u > Z.coffee[1]) return;
       for (const c of cubes) {
         const d = Math.hypot(c.X - x, c.Y - y) || 1, r = c.S * 1.2;
         if (d < r) c.vpush += (1 - d / r) * 0.12;

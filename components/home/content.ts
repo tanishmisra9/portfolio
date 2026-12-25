@@ -174,7 +174,8 @@ const KEYBOARD: Record<string, { keys: readonly (readonly [label: string, stored
   },
   "skills-ml": {
     keys: [["PyTorch", "PyTorch"], ["Transformers", "Hugging Face Transformers"], ["LangGraph", "LangGraph"], ["spaCy", "spaCy"]],
-    off: ["scikit-learn", "sentence-transformers", "LangChain", "OpenAI API", "OpenCV"],
+    // pgvector is stored here and shown with the databases.
+    off: ["scikit-learn", "sentence-transformers", "LangChain", "OpenAI API", "OpenCV", "pgvector"],
   },
   "skills-backend-data": {
     keys: [["PostgreSQL", "PostgreSQL"], ["FastAPI", "FastAPI"], ["pgvector", "pgvector"], ["Pandas", "Pandas"]],
@@ -191,12 +192,17 @@ const KEYBOARD: Record<string, { keys: readonly (readonly [label: string, stored
   },
 };
 function keyboard(groups: PortfolioContent["skills"]): SkillGroup[] {
-  const stored = new Set(groups.flatMap((g) => g.items));
-  const placed = new Set(Object.values(KEYBOARD).flatMap((k) => [...k.off, ...k.keys.flatMap(([label, from]) => [from ?? label])]));
+  const leftOut = new Set(groups.flatMap((g) => KEYBOARD[g.id]?.off.filter((x) => g.items.includes(x)) ?? []));
+  // What a group's own list above already accounts for. A skill that moved to another group is new there.
+  const placed = new Set(groups.flatMap((g) => {
+    const mine = KEYBOARD[g.id];
+    if (!mine) return [];
+    return [...[...mine.off, ...mine.keys.map(([, from]) => from)].filter((x) => x !== null && g.items.includes(x)), ...mine.keys.flatMap(([label, from]) => (from === null ? [label] : []))];
+  }));
   return groups
     .map((g) => {
       const mine = KEYBOARD[g.id];
-      const chosen = (mine?.keys ?? []).filter(([, from]) => from === null || stored.has(from)).map(([label, , icon]) => ({ label, icon }));
+      const chosen = (mine?.keys ?? []).filter(([, from]) => from === null || g.items.includes(from) || leftOut.has(from)).map(([label, , icon]) => ({ label, icon }));
       const added = g.items.filter((s) => !placed.has(s)).map((label) => ({ label }));
       return { name: GROUP_NAME[g.category] ?? g.category, keys: [...chosen, ...added] };
     })

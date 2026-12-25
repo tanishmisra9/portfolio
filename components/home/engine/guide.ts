@@ -45,7 +45,8 @@ export function createGuide(s: Stage, { signal, top, has, offer }: GuideOptions)
     lastInput = performance.now();
     if (ride) endRide();
     const way = Math.sign(e.deltaY);
-    if (!way || e.ctrlKey) return;
+    // Behind the open menu the page is inert, and stays where it is.
+    if (!way || e.ctrlKey || s.el("track").hasAttribute("inert")) return;
     push = null;
     armed = way;
     // Going back up is quicker than coming down: the wheel covers two and a half times the distance.
@@ -65,6 +66,7 @@ export function createGuide(s: Stage, { signal, top, has, offer }: GuideOptions)
   addEventListener("mousedown", letGo, { signal });
   addEventListener("keydown", (e) => {
     lastInput = performance.now();
+    if (ride) endRide();
     if (e.key === "ArrowDown" || e.key === "PageDown" || (e.key === " " && !e.shiftKey)) armed = 1;
     else if (e.key === "ArrowUp" || e.key === "PageUp" || e.key === " ") armed = -1;
     else letGo();
@@ -86,7 +88,11 @@ export function createGuide(s: Stage, { signal, top, has, offer }: GuideOptions)
   signal.addEventListener("abort", endRide);
 
   return {
-    letGo,
+    /** Something else takes the page somewhere: nothing here may still be moving it. */
+    stop() {
+      letGo();
+      endRide();
+    },
     /** Glides to the section the button names. */
     up() {
       if (!offered) return;

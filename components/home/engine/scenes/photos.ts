@@ -158,7 +158,7 @@ export function createPhotos(s: Stage) {
           p.slide = slide;
           const q = easeOut(at);
           p.link.style.opacity = String(smooth(part(at, 0, 0.3)));
-          p.link.style.pointerEvents = at > 0.6 ? "auto" : "none";
+          p.link.style.pointerEvents = at > 0.6 ? "" : "none";
           p.link.style.transform = `translate3d(${(side * (1 - q) * h * 0.45 - slide).toFixed(2)}px,${((1 - q) * h * (0.1 + 0.3 * k)).toFixed(1)}px,0)${at < 1 ? ` scale(${mix(0.42, 1, q).toFixed(4)})` : ""}`;
         }
         if (at && p.zoom !== zoom) {

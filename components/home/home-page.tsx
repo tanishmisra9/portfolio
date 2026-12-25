@@ -50,7 +50,7 @@ function Entry({ row, as }: { row: Row; as: "li" | "div" }) {
     <>
       <div>
         <h3>
-          <Words text={row.name} />
+          <Words text={row.name} stored />
         </h3>
         {row.date && <p className="quiet">{row.date}</p>}
       </div>

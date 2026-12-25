@@ -35,6 +35,8 @@ export interface EngineOptions {
  * is tied to one AbortController and ends with `destroy()`.
  */
 export function createEngine(root: HTMLElement, { skills: groups, steps, still, offer }: EngineOptions) {
+  // Without it (Safari before 16) the drawings fail halfway down. The plain page does not need it.
+  if (!("roundRect" in CanvasRenderingContext2D.prototype)) throw new Error("home: this browser is too old for the drawings");
   const life = new AbortController(), { signal } = life;
   const el = (name: string) => {
     const e = root.querySelector<HTMLElement>(`[data-el="${name}"]`);
@@ -70,7 +72,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
   const top = () => root.getBoundingClientRect().top + scrollY;
   const guide = createGuide(s, { signal, top, has: (id) => !["projects", "experience", "education", "certifications", "photos", "skills"].includes(id) || !!root.querySelector(`[id="${id}"]`), offer });
 
-  let deep: Deep | null = null, melts = 0, frame = 0, last = 0, turned = 0, jumping = false, background = "", closed = false, laid = false;
+  let deep: Deep | null = null, melts = 0, frame = 0, last = 0, turned = 0, jumping = false, background = "", closed = false, laid = false, settled = "";
 
   function kick() {
     if (!frame && laid && !closed) frame = requestAnimationFrame(tick);
@@ -134,15 +136,21 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
     drive.step(dt);
     if (s.u > 0.5 && s.u < 5) deep?.parts.car?.step(dt);
     else deep?.parts.car?.smoke.clear();
-    drain();
+    if (!still) drain();
     coffee.step(dt);
     if (s.u > 3.5 && s.u < Z.coffee[1]) {
-      if (still || (was < 3.5 && s.u > 4.4) || was > Z.coffee[1]) {
+      if (still) {
+        // Working out where the ice lies takes a while, and a moving mouse asks for frames too.
+        const here = `${s.u} ${liquid.amount}`;
+        if (here !== settled) pile.settle();
+        settled = here;
+      } else if ((was < 3.5 && s.u > 4.4) || was > Z.coffee[1]) {
         liquid.homeward = false;
         pile.settle();
       } else if (pile.step(dt, s.dr)) busy = true;
     } else {
       pile.clear();
+      settled = "";
       // A fast scroll up leaves before the coffee has drained. It must not be there the next time.
       if (s.u <= 3.5) liquid.empty();
     }
@@ -284,6 +292,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
     }
     seat(wanted());
     s.dr = 0;
+    settled = "";
     if (s.u > 3.6 && s.u < Z.coffee[1]) pile.settle();
     rebuild();
     laid = true;
@@ -305,6 +314,11 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
     const context = canvas.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "low-power" });
     if (!context) return;
     let made: Deep | null = null;
+    // Leaving while the code below is still on its way must not keep the context: browsers allow only a few.
+    signal.addEventListener("abort", () => {
+      canvas.remove();
+      if (!made) context.getExtension("WEBGL_lose_context")?.loseContext();
+    });
     canvas.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
       if (!made || deep !== made || closed) return;
@@ -418,7 +432,8 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
   };
   root.addEventListener("focusin", (e) => {
     const target = e.target as Element, r = stopOf(target);
-    if (!target.matches(":focus-visible")) return;
+    // A section that a jump just went to is where it should be.
+    if (!target.matches(":focus-visible") || target.matches('[tabindex="-1"]')) return;
     if (r === null) {
       // The browser brings these into view, but not always all of them, and not clear of the menu bar.
       if (target.closest("[data-sheet]")) requestAnimationFrame(() => {
@@ -428,7 +443,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
       return;
     }
     if (Math.abs(r - s.r) < 0.01) return;
-    guide.letGo();
+    guide.stop();
     const go = () => scrollTo({ top: r * s.H + top(), behavior: "instant" });
     go();
     // The browser may scroll by itself after this event.
@@ -442,12 +457,22 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
     seat(wanted());
     draw();
     s.kick();
+    // Tab and screen readers go on from here. The menu lets go of the page only after the click that chose the section.
+    const section = root.querySelector<HTMLElement>(`[data-sheet="${id}"]`) ?? el(id === "top" ? "hero" : id === "coffee" ? "coffee-line" : id);
+    section.tabIndex = -1;
+    setTimeout(() => section.focus({ preventScroll: true }));
   };
 
   return {
     /** Call once fonts are ready. Places the reader, draws, then loads the rest. */
     start() {
-      const hash = decodeURIComponent(location.hash.slice(1)) as StopId, anchor = hash ? document.getElementById(hash) : null;
+      let hash = "" as StopId;
+      try {
+        hash = decodeURIComponent(location.hash.slice(1)) as StopId;
+      } catch {
+        // Somebody's broken link. It opens at the top.
+      }
+      const anchor = hash ? document.getElementById(hash) : null;
       const sent = anchor && hash in s.tl.stop && (scrollY === 0 || Math.abs(anchor.getBoundingClientRect().top) < 8);
       layout();
       name.start();
@@ -485,7 +510,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
     /** Jumps to a section under a cover. */
     jump(id: StopId) {
       if (jumping) return;
-      guide.letGo();
+      guide.stop();
       jumping = true;
       dip(color(), () => goTo(id), () => (jumping = false));
     },

@@ -25,7 +25,8 @@ One long scroll, drawn as you go: the name melts into a ball, then a wall of "re
 - **rem, not px, for body text**, and `html:has(.home)` resets the root size: the rest of the site sets it to 17px on wide windows, which made everything here 6% too large.
 - **The engine writes colors to the bar; nothing else should.** The bar has no background of its own, so Safari's toolbar tint never follows a moving color.
 - **Reduced motion** shows only the places in `rests`, with no frames drawn between scrolls. It is picked up while the page is open.
-- **Without scripts** the page is plain text (`data-plain`). An inline script takes that off before the first paint and puts it back if the engine has not started after 8 seconds.
+- **Without scripts** the page is plain text (`data-plain`). An inline script takes that off before the first paint and puts it back if the engine has not started after 8 seconds. From then on a reader who has scrolled keeps the plain page, even if the engine still arrives.
+- **A jump moves focus too** (`goTo`), to the section and not to its anchor: the anchors all sit at the top of the page, so Tab would start over from there.
 
 ## Checking it
 

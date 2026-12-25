@@ -1,14 +1,14 @@
 import { Fragment } from "react";
 
-/** A sentence whose words arrive one by one. *Stars* set a word in the serif. The spaces are real, so it reads and copies as text. */
-export function Words({ text }: { text: string }) {
+/** A sentence whose words arrive one by one. *Stars* set a word in the serif, except in `stored` text from /admin, where a star is a star. The spaces are real, so it reads and copies as text. */
+export function Words({ text, stored = false }: { text: string; stored?: boolean }) {
   return text.split(/\s+/).map((word, i) => {
-    const serif = word.startsWith("*");
+    const serif = !stored && word.startsWith("*");
     return (
       <Fragment key={i}>
         {i > 0 && " "}
         <span data-word className={serif ? "serif" : undefined}>
-          {word.replaceAll("*", "")}
+          {stored ? word : word.replaceAll("*", "")}
         </span>
       </Fragment>
     );

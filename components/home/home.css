@@ -58,6 +58,8 @@ html:has(.home) { font-size: 100%; overscroll-behavior-y: none; }
 .home :is(h1, h2, h3) { font-weight: 600; }
 .home :is(a, button) { touch-action: manipulation; }
 .home :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+/* A section a jump went to. It has focus so that Tab goes on from there, but it is not a control. */
+.home [tabindex="-1"]:focus { outline: none; }
 .home [data-word], .home [data-digit] { display: inline-block; will-change: transform; }
 .home .serif { font-family: var(--home-serif), serif; letter-spacing: -0.025em; }
 
@@ -95,7 +97,7 @@ html:has(.home) { font-size: 100%; overscroll-behavior-y: none; }
 .home [data-el="large"] { height: 100lvh; }
 .home [data-stop] { position: absolute; top: 0; }
 .home [data-el="stage"], .home [data-el="last"] { position: sticky; top: 0; height: 100lvh; overflow: hidden; overflow: clip; }
-.home [data-el="stage"] { background: var(--paper); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.home [data-el="stage"] { background: var(--paper); touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; }
 .home [data-el="last"] { z-index: 2; margin-top: -100lvh; pointer-events: none; }
 .home canvas, .home [data-el="deep"], .home .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
 .home :is(canvas, [data-el="deep"], .scene) { pointer-events: none; }

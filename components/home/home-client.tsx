@@ -7,16 +7,19 @@ import { HomeHeader, type Section } from "./home-header";
 
 /**
  * Without scripts the page is an ordinary one: `data-plain` (see home.css) lays everything out as text. This runs before
- * the first paint and takes it off. If the engine has not started eight seconds later, it goes back on.
+ * the first paint and takes it off. If the engine has not started eight seconds later, it goes back on, marked
+ * `late`: by now somebody may be reading it.
  */
-const UNPLAIN = `(function(e){e.removeAttribute("data-plain");setTimeout(function(){e.isConnected&&!e.hasAttribute("data-live")&&e.setAttribute("data-plain","")},8000)})(document.currentScript.parentElement)`;
+const UNPLAIN = `(function(e){e.removeAttribute("data-plain");setTimeout(function(){e.isConnected&&!e.hasAttribute("data-live")&&e.setAttribute("data-plain","late")},8000)})(document.currentScript.parentElement)`;
 
 export function HomeClient({ className, sections, resume, skills, steps, children }: { className: string; sections: Section[]; resume?: string; skills: SkillGroup[]; steps: readonly string[]; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null), engine = useRef<Engine | null>(null);
   const [above, setAbove] = useState<string | null>(null);
 
   // The script above does not run when this page is reached from another one.
-  useLayoutEffect(() => root.current?.removeAttribute("data-plain"), []);
+  useLayoutEffect(() => {
+    if (root.current?.dataset.plain !== "late") root.current?.removeAttribute("data-plain");
+  }, []);
 
   // The page never changes these while it is open, so they do not restart the engine.
   const given = useRef({ skills, steps });
@@ -30,6 +33,8 @@ export function HomeClient({ className, sections, resume, skills, steps, childre
       try {
         const [{ createEngine }] = await Promise.all([import("./engine"), fontsReady(el)]);
         if (gone || mine !== turn) return;
+        // Too late: they are reading the plain page, and the other one has everything somewhere else.
+        if (el.dataset.plain === "late" && scrollY > 0) return;
         engine.current?.destroy();
         engine.current = createEngine(el, { ...given.current, still: calm.matches, offer: setAbove });
         el.setAttribute("data-live", "");
