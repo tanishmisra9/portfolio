@@ -37,8 +37,7 @@ function Title({ before, name, el }: { before: string; name: string; el: string 
       <p className="before" data-line aria-hidden>
         {before}
       </p>
-      <h2 className="name" data-el={el} data-line>
-        <span className="sr-only">{before} </span>
+      <h2 className="name" data-el={el} aria-label={`${before} ${name}`} data-line>
         {name}
       </h2>
     </>

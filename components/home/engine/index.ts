@@ -143,7 +143,11 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
         liquid.homeward = false;
         pile.settle();
       } else if (pile.step(dt, s.dr)) busy = true;
-    } else pile.clear();
+    } else {
+      pile.clear();
+      // A fast scroll up leaves before the coffee has drained. It must not be there the next time.
+      if (s.u <= 3.5) liquid.empty();
+    }
 
     if (draw()) busy = true;
     // Drawing is what tells a figure to start.

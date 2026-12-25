@@ -228,7 +228,7 @@ html:has(.home) { font-size: 100%; overscroll-behavior-y: none; }
 .home [data-el="retry"] { --ems: 6.2; }
 .home [data-el="skills"] { color: var(--ink); }
 .home [data-el="skills"] .text { top: calc(var(--nav) + 26px); }
-.home [data-el="skills"] .name { width: auto; font: 600 min(calc((100vw - 2 * var(--pad)) / 11.2), 5.4svh)/1.14 var(--home-serif), serif; letter-spacing: -0.02em; }
+.home [data-el="skills"] .name { width: auto; font: 600 calc(var(--fit, 1) * min((100vw - 2 * var(--pad)) / 11.2, 5.4svh))/1.14 var(--home-serif), serif; letter-spacing: -0.02em; }
 .home [data-el="kind"] { position: relative; display: inline-block; transition: width 0.42s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .home [data-el="kind"] span { display: inline-block; top: 0; }
 .home [data-el="skills"] .rest { display: block; }
@@ -248,7 +248,7 @@ html:has(.home) { font-size: 100%; overscroll-behavior-y: none; }
   .home [data-el="retry"] .text { width: 64vw; }
   .home [data-el="retry"] .lead { max-width: 22em; }
   .home [data-el="skills"] .text { width: 90vw; top: calc(var(--nav) + 3svh); }
-  .home [data-el="skills"] .name { font-size: min(5.5vw, 9.6svh); }
+  .home [data-el="skills"] .name { font-size: calc(var(--fit, 1) * min(5.5vw, 9.6svh)); }
   .home [data-el="skills"] .rest { display: inline; }
 }
 

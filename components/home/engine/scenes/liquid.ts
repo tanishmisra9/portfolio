@@ -75,6 +75,11 @@ export function createLiquid(s: Stage) {
       }
       return false;
     },
+    empty() {
+      me.amount = me.v = 0;
+      me.heights.fill(0);
+      speeds.fill(0);
+    },
     /** How deep you are now, in screens. */
     here: () => depth(poured(s.u)),
   };
