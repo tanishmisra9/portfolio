@@ -33,6 +33,10 @@ function studio(renderer: THREE.WebGLRenderer) {
   return target;
 }
 
+/** Builds a scene's shaders before it is needed. Firefox cannot do that in the background, and three warns when asked to. */
+export const compile = async (renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) =>
+  void (renderer.getContext().getExtension("KHR_parallel_shader_compile") ? await renderer.compileAsync(scene, camera) : renderer.compile(scene, camera));
+
 export function disposeScene(root: THREE.Object3D) {
   root.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;

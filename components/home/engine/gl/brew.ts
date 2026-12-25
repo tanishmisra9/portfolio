@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { compile } from "./index";
 import type { RGB } from "../math";
 import { SURFACE_POINTS, type LiquidLook } from "../scenes/liquid";
 import type { Stage } from "../stage";
@@ -57,7 +58,7 @@ export async function buildBrew(s: Stage, renderer: THREE.WebGLRenderer) {
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
   plane.frustumCulled = false;
   scene.add(plane);
-  await renderer.compileAsync(scene, camera);
+  await compile(renderer, scene, camera);
   return {
     scene,
     draw(l: LiquidLook) {

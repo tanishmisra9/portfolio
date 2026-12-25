@@ -4,6 +4,7 @@ import { show, type Stage } from "../stage";
 import { Z } from "../timeline";
 
 interface Photo {
+  i: number;
   link: HTMLElement;
   frame: HTMLElement;
   ratio: number;
@@ -30,8 +31,8 @@ const risen = (t: number) => {
 export function createPhotos(s: Stage) {
   const section = s.el("photos"), heading = s.el("photos-heading"), wall = s.el("wall"), all = s.el("photos-all");
   const title = createArrival(s, [heading], []);
-  const photos: Photo[] = [...wall.querySelectorAll<HTMLElement>("[data-ratio]")].map((link) => ({
-    link, frame: link.firstElementChild as HTMLElement, ratio: Number(link.dataset.ratio), row: -1, x: 0, w: 0, t: -1, zoom: -1, slide: NaN,
+  const photos: Photo[] = [...wall.querySelectorAll<HTMLElement>("[data-ratio]")].map((link, i) => ({
+    i, link, frame: link.firstElementChild as HTMLElement, ratio: Number(link.dataset.ratio), row: -1, x: 0, w: 0, t: -1, zoom: -1, slide: NaN,
   }));
   let rows: { y: number; h: number }[] = [], top = 0, height = 0, travel = 0, linkTop = 0, long = 0.6, loading = false;
 
@@ -39,6 +40,24 @@ export function createPhotos(s: Stage) {
   const slideOf = (row: number, y: number) => {
     const p = part(s.H - y, 0, s.H + rows[row].h);
     return (row % 2 ? 1 - p : p) * travel;
+  };
+
+  /** 0 to 1: how far a photo has grown into its place when its row is at height `y`. Each has its own moment. */
+  const grown = (p: Photo, y: number) => {
+    const k = seeded(p.i * 3 + p.row * 7 + 2);
+    return part((y + rows[p.row].h / 2) / s.H, 1.12 - 0.3 * k, 0.78 - 0.3 * k);
+  };
+  /** The scroll position that shows a photo best, and how far off the screen it still is there. */
+  const place = (p: Photo) => {
+    const { y, h } = rows[p.row], base = s.tl.index.end + 1;
+    let best = { r: base, off: Infinity };
+    // The last row is still growing when the wall ends, so look a little past that.
+    for (let d = 0; d <= long + 0.3; d += long / 40) {
+      const at = top + y - climbed(1 + d), x = p.x - slideOf(p.row, at);
+      const off = Math.max(0, -x, x + p.w - s.W) + Math.max(0, s.nav - at, at + h - s.H) + Math.abs(at + h / 2 - s.H / 2) * 0.05 + (s.still ? 0 : (1 - grown(p, at)) * s.W);
+      if (off < best.off) best = { r: base + d, off };
+    }
+    return best;
   };
 
   return {
@@ -100,18 +119,21 @@ export function createPhotos(s: Stage) {
       wall.hidden = false;
       for (const p of photos) if (p.row >= 0) p.link.querySelector("img")?.setAttribute("loading", "eager");
     },
+    /** Tab stops once per album, at the photo that can be seen best: some slide away before their row is up. */
+    tabStops() {
+      const best = new Map<string, { p: Photo; off: number }>();
+      for (const p of photos) {
+        p.link.tabIndex = -1;
+        if (p.row < 0) continue;
+        const album = p.link.getAttribute("href") ?? "", { off } = place(p);
+        if (off < (best.get(album)?.off ?? p.w * 0.35)) best.set(album, { p, off });
+      }
+      for (const { p } of best.values()) p.link.tabIndex = 0;
+    },
     /** Scroll position that shows a photo, for the keyboard. */
     stopAt(link: Element): number | null {
       const p = photos.find((q) => q.link === link);
-      if (!p || p.row < 0) return null;
-      const { y, h } = rows[p.row], base = s.tl.index.end + 1;
-      let best = { r: base, off: Infinity };
-      for (let d = 0; d <= long + 0.001; d += long / 40) {
-        const at = top + y - climbed(1 + d), x = p.x - slideOf(p.row, at);
-        const off = Math.max(0, -x, x + p.w - s.W) + Math.max(0, s.nav - at, at + h - s.H) + Math.abs(at + h / 2 - s.H / 2) * 0.05;
-        if (off < best.off) best = { r: base + d, off };
-      }
-      return best.r;
+      return p && p.row >= 0 ? place(p).r : null;
     },
     draw() {
       const { r, u, H, V, nav, still } = s, end = s.tl.index.end;
@@ -126,12 +148,12 @@ export function createPhotos(s: Stage) {
       const seen = still ? 1 : easeOut(part(-(linkTop - up) / H, -1, -0.86));
       all.style.opacity = String(seen);
       all.style.transform = seen < 1 ? `translateY(${((1 - seen) * 18).toFixed(1)}px)` : "";
-      for (const [i, p] of photos.entries()) {
+      for (const p of photos) {
         if (p.row < 0) continue;
         const { y: rowY, h } = rows[p.row], y = top + rowY - up;
         if (y >= V * 1.05 || y <= -h - H * 0.1) continue;
-        const k = seeded(i * 3 + p.row * 7 + 2), m = (y + h / 2) / H, side = p.row % 2 ? -1 : 1, slide = Math.round(slideOf(p.row, y) * 100) / 100;
-        const at = still ? 1 : part(m, 1.12 - 0.3 * k, 0.78 - 0.3 * k), zoom = still ? 1 : 1.02 + 0.26 * clamp(m);
+        const k = seeded(p.i * 3 + p.row * 7 + 2), m = (y + h / 2) / H, side = p.row % 2 ? -1 : 1, slide = Math.round(slideOf(p.row, y) * 100) / 100;
+        const at = still ? 1 : grown(p, y), zoom = still ? 1 : 1.02 + 0.26 * clamp(m);
         if (p.t !== at || p.slide !== slide) {
           p.t = at;
           p.slide = slide;

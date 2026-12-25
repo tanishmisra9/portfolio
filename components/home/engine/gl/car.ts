@@ -4,7 +4,7 @@ import { angleAt, away, burn, entering, leaving, lettersIn, lettersSize, snake, 
 import { F } from "../timeline";
 import { sheet, type Stage } from "../stage";
 import { buildCarModel } from "./car-model";
-import { disposeScene, type Pause } from "./index";
+import { compile, disposeScene, type Pause } from "./index";
 import { buildSmoke, smokeGone, type Burnout } from "./smoke";
 
 const FRONT_AXLE = 1.75;
@@ -281,7 +281,7 @@ export async function buildCar(s: Stage, renderer: THREE.WebGLRenderer, env: THR
   await me.resize(pause);
   await pause();
   // Every part must be visible once, or its shader is compiled in the middle of a scroll.
-  await renderer.compileAsync(scene, camera);
+  await compile(renderer, scene, camera);
   for (const t of [shade, rubberTexture, ...smoke.textures]) renderer.initTexture(t);
   return me;
 }

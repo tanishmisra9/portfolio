@@ -4,7 +4,7 @@ import { clamp, easeOut, mix, part, smooth } from "../math";
 import type { KeyState } from "../scenes/skills";
 import { sheet, type Stage } from "../stage";
 import { Z } from "../timeline";
-import { disposeScene, type Pause } from "./index";
+import { compile, disposeScene, type Pause } from "./index";
 
 /** 24 by 24 outlines for the keys that carry a mark. */
 const ICONS: Record<KeyIcon, string> = {
@@ -172,6 +172,6 @@ export async function buildKeys(s: Stage, renderer: THREE.WebGLRenderer, env: TH
     },
   };
   await me.resize(pause);
-  await renderer.compileAsync(scene, camera);
+  await compile(renderer, scene, camera);
   return me;
 }

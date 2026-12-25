@@ -98,7 +98,7 @@ html:has(.home) { font-size: 100%; overscroll-behavior-y: none; }
 .home [data-el="stage"] { background: var(--paper); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .home [data-el="last"] { z-index: 2; margin-top: -100lvh; pointer-events: none; }
 .home canvas, .home [data-el="deep"], .home .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
-.home .scene { pointer-events: none; }
+.home :is(canvas, [data-el="deep"], .scene) { pointer-events: none; }
 .home .scene :is(a, button) { pointer-events: auto; }
 /* Not on screen. Transparent and out of the way of the pointer, but still there for Tab and for screen readers. */
 .home [data-off] { opacity: 0 !important; pointer-events: none; }
@@ -382,6 +382,11 @@ html:has(.home) { font-size: 100%; overscroll-behavior-y: none; }
 .home[data-plain] .scene :is(h1, h2, p, dl, div, a, li) { position: static; width: auto; max-width: 40em; height: auto; clip-path: none; transform: none !important; opacity: 1 !important; text-align: left; white-space: normal; }
 .home[data-plain] [data-off], .home[data-plain] [data-off] :is(a, button) { opacity: 1 !important; visibility: visible; pointer-events: auto; }
 .home[data-plain] :is([data-word], [data-digit]) { opacity: 1 !important; transform: none !important; }
+.home[data-plain] .turns { display: block; }
+.home[data-plain] .turns > * + * { margin-top: 1.2rem; }
+.home[data-plain] [data-el="skills"] h2 > [aria-hidden] { display: none; }
+.home[data-plain] [data-el="skills"] h2 > .sr-only { position: static; clip: auto; margin: 0; }
+.home[data-plain] [data-el="photos-heading"] { padding: 0; }
 .home[data-plain] h1 { position: static; clip-path: none; clip: auto; width: auto; height: auto; margin: 0; font-size: calc(var(--say) * 1.6); line-height: 1; letter-spacing: -0.05em; }
 .home[data-plain] .scene h2 { font-size: var(--say) !important; line-height: 1.1; }
 .home[data-plain] .scene dd { font-size: calc(var(--say) * 1.2) !important; }

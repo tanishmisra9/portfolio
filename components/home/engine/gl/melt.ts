@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { compile } from "./index";
 import { hex } from "../math";
 import { LETTERS } from "../letters";
 import { EM, SKIN_POINTS, type Letter, type Melt } from "../scenes/name";
@@ -129,7 +130,7 @@ void main(){
   plane.frustumCulled = false;
   scene.add(plane);
   renderer.initTexture(field);
-  await renderer.compileAsync(scene, camera);
+  await compile(renderer, scene, camera);
   const set = (to: THREE.Vector3, h: string) => to.set(...(hex(h).map((c) => c / 255) as [number, number, number]));
   return {
     scene,

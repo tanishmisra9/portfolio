@@ -273,6 +273,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
     pile.layout();
     footer.layout();
     bar.layout();
+    photos.tabStops();
     // The reader stays with what they were reading.
     if (at !== null && at > 0) {
       const r = samePlace(at, old, tl.marks);
@@ -286,6 +287,8 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
   }
 
   const resized = () => {
+    // On the way out of the page the observer reports a size of nothing.
+    if (!root.isConnected || !root.clientWidth) return;
     if (root.clientWidth === s.W && el("small").offsetHeight === s.H && el("large").offsetHeight === s.V) return;
     layout();
     draw();
@@ -402,7 +405,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
   const stopOf = (e: Element): number | null => {
     const { tl } = s, home = e.closest<HTMLElement>("[data-el]")?.dataset.el;
     if (home === "f1") return tl.stop.f1;
-    if (home === "season-page" || home === "season") return tl.toR(Z.lean[0]) - 0.02;
+    if (home === "season-page" || home === "season") return tl.toR(Z.lean[0]);
     if (home === "candle") return tl.hold.candle[0] + 1.65;
     if (home === "photos-all") return tl.index.end + 1 + tl.photos;
     if (home === "wall") return photos.stopAt(e);
@@ -411,7 +414,16 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
   };
   root.addEventListener("focusin", (e) => {
     const target = e.target as Element, r = stopOf(target);
-    if (r === null || !target.matches(":focus-visible") || Math.abs(r - s.r) < 0.01) return;
+    if (!target.matches(":focus-visible")) return;
+    if (r === null) {
+      // The browser brings these into view, but not always all of them, and not clear of the menu bar.
+      if (target.closest("[data-sheet]")) requestAnimationFrame(() => {
+        const b = target.getBoundingClientRect();
+        if (b.top < s.nav || b.bottom > s.H) target.scrollIntoView({ block: "center", behavior: "instant" });
+      });
+      return;
+    }
+    if (Math.abs(r - s.r) < 0.01) return;
     guide.letGo();
     const go = () => scrollTo({ top: r * s.H + top(), behavior: "instant" });
     go();

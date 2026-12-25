@@ -13,10 +13,11 @@ export interface Section {
   label: string;
 }
 
-const PAGES = [
+// Quotes has four fonts of its own. Fetching the page ahead would download them here, for nothing.
+const PAGES: { href: string; label: string; tip: string; prefetch?: false }[] = [
   { href: "/photos", label: "Photos", tip: "Photography" },
   { href: "/thoughts", label: "Thoughts", tip: "Writing" },
-  { href: "/quotes", label: "Quotes", tip: "Lines worth keeping" },
+  { href: "/quotes", label: "Quotes", tip: "Lines worth keeping", prefetch: false },
   { href: "/f1", label: "F1", tip: "Formula 1" },
 ];
 const SOUND_KEY = "sound";
@@ -134,7 +135,7 @@ export function HomeHeader({ sections, resume, above, engine, onSound }: { secti
           <nav aria-label="Site">
             {PAGES.map((p) => (
               <Tooltip key={p.href} label={p.tip}>
-                <Link href={p.href} data-bar-word {...noMouseFocus}>
+                <Link href={p.href} prefetch={p.prefetch} data-bar-word {...noMouseFocus}>
                   {p.label}
                 </Link>
               </Tooltip>
@@ -173,7 +174,7 @@ export function HomeHeader({ sections, resume, above, engine, onSound }: { secti
         <div>
           {resume && <a href={resume}>Resume</a>}
           {PAGES.map((p) => (
-            <Link key={p.href} href={p.href}>
+            <Link key={p.href} href={p.href} prefetch={p.prefetch}>
               {p.label}
             </Link>
           ))}
