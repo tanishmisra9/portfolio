@@ -10,7 +10,6 @@ export const CHANGELOG: Release[] = [
     changes: [
       "The home page is new: one long scroll through what I build and like, with a car, a coffee, a candle and a keyboard drawn in code.",
       "Projects, experience, education and certifications are now full-width sheets you scroll through, and the page ends in a wall of photos.",
-      "The home page has optional sound. It stays off until you turn it on.",
     ],
   },
   {

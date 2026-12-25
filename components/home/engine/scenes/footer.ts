@@ -14,7 +14,6 @@ export function createFooter(s: Stage, c: Ctx) {
   const ridge = (l: number, x: number) => Math.sin((x / Math.max(s.W, s.H * 0.7)) * 4.4 + [0.4, 3.1, 5.4][l]) * s.H * [0.04, 0.034, 0.012][l];
 
   return {
-    text,
     layout() {
       tall = body.offsetHeight + Math.max(18, s.H * 0.035) + 34;
       sized = false;

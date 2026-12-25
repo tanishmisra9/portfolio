@@ -68,13 +68,6 @@ export function createSkills(s: Stage, groups: SkillGroup[]) {
       lines.layout();
     },
     on,
-    get finger() {
-      return finger;
-    },
-    /** The group the scroll has lit, or -1. */
-    get group() {
-      return on() && finger < 0 && near() ? lit : -1;
-    },
     /** Returns whether a key is still moving. */
     step(dt: number, deep: Deep | null): boolean {
       if (!groups.length) return false;

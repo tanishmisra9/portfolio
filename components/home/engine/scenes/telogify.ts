@@ -39,7 +39,6 @@ export function createFigure(s: Stage, el: HTMLElement) {
   set();
   return me;
 }
-export type Figure = ReturnType<typeof createFigure>;
 
 /**
  * Telogify. The car wipes FORMULA ONE off the floor as it leaves: the letters go above its rear wing, the name is already

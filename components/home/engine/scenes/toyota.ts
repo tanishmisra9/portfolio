@@ -5,14 +5,14 @@ import { Z } from "../timeline";
 
 const LANES = [-0.62, 0.62];
 
-/** Where the test that fails first stands on the wall, and when it fails and passes. The sound uses the same moments. */
-export const retry = (wide: boolean) => {
+/** Where the test that fails first stands on the wall, and when it fails and passes. */
+const retry = (wide: boolean) => {
   const n = wide ? 124 : 136;
   return { fails: 0.02 + seeded(n + 77) * 0.34, passes: 0.55 + seeded(n + 31) * 0.33 };
 };
-export const wallTime = (s: Stage) => part(s.r, s.tl.hold.grid[0] - 0.25, s.tl.hold.grid[1] - 0.35);
+const wallTime = (s: Stage) => part(s.r, s.tl.hold.grid[0] - 0.25, s.tl.hold.grid[1] - 0.35);
 /** Seconds into the three steps the screen repeats. */
-export const loop = (s: Stage) => (s.still ? 0.8 : (s.time * 0.34) % 3);
+const loop = (s: Stage) => (s.still ? 0.8 : (s.time * 0.34) % 3);
 
 /**
  * The car screen that does what a sentence says, by itself. Then it is one of a whole wall of tests: each comes out right,

@@ -61,7 +61,6 @@ export function createPhotos(s: Stage) {
   };
 
   return {
-    title,
     /** Returns how far the wall scrolls once it has arrived, in screens. */
     layout(): number {
       const { W, H, wide } = s, gap = wide ? Math.max(8, W * 0.007) : 6, goal = wide ? Math.min(H * 0.37, W * 0.23) : Math.min(H * 0.235, W * 0.46), most = wide ? 5 : 8;

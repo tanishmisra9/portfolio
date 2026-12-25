@@ -45,7 +45,6 @@ export function createSheets(s: Stage) {
 
   return {
     sheets,
-    entries,
     /** Everything the timeline needs to know, in screens. */
     layout() {
       for (const e of entries) e.top = topIn(e.el, root);

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Menu, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowUp, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -20,49 +20,19 @@ const PAGES: { href: string; label: string; tip: string; prefetch?: false }[] = 
   { href: "/quotes", label: "Quotes", tip: "Lines worth keeping", prefetch: false },
   { href: "/f1", label: "F1", tip: "Formula 1" },
 ];
-const SOUND_KEY = "sound";
-const saved = () => {
-  try {
-    return localStorage.getItem(SOUND_KEY) === "on";
-  } catch {
-    return false;
-  }
-};
 // Safari puts its focus ring on a clicked link or button. Tab still works.
 const noMouseFocus = { onMouseDown: (e: MouseEvent) => e.preventDefault() };
 
 /**
- * The site's menu bar, for this page: the same places and sizes, plus a speaker, and colors taken from the scene behind it.
+ * The site's menu bar, for this page: the same places and sizes, with colors taken from the scene behind it.
  * The engine writes those straight to the elements marked `data-bar-word`.
  */
-export function HomeHeader({ sections, resume, above, engine, onSound }: { sections: Section[]; resume?: string; above: string | null; engine: RefObject<Engine | null>; onSound: (on: boolean, pressed: boolean) => void }) {
-  const [open, setOpen] = useState(false), [sound, setSound] = useState(false);
-  const menu = useRef<HTMLElement>(null), menuButton = useRef<HTMLButtonElement>(null), soundButton = useRef<HTMLButtonElement>(null), up = useRef<HTMLButtonElement>(null);
+export function HomeHeader({ sections, resume, above, engine }: { sections: Section[]; resume?: string; above: string | null; engine: RefObject<Engine | null> }) {
+  const [open, setOpen] = useState(false);
+  const menu = useRef<HTMLElement>(null), menuButton = useRef<HTMLButtonElement>(null), up = useRef<HTMLButtonElement>(null);
   // Keeps its words while it fades out.
   const [offered, setOffered] = useState("");
   if (above && above !== offered) setOffered(above);
-
-  /* The choice is kept, but a browser only lets sound start after a tap, so on a return visit the first one wakes it. */
-  useEffect(() => {
-    if (!saved()) return;
-    setSound(true);
-    const names = ["click", "touchend", "keydown"] as const, stop = new AbortController();
-    for (const n of names) addEventListener(n, (e) => {
-      stop.abort();
-      if (!soundButton.current?.contains(e.target as Node)) onSound(true, false);
-    }, { capture: true, signal: stop.signal });
-    return () => stop.abort();
-  }, [onSound]);
-  const toggleSound = () => {
-    const on = !sound;
-    setSound(on);
-    onSound(on, true);
-    try {
-      localStorage.setItem(SOUND_KEY, on ? "on" : "off");
-    } catch {
-      // Private windows may refuse. The button still works for this visit.
-    }
-  };
 
   useEffect(() => {
     if (!open) return;
@@ -148,11 +118,6 @@ export function HomeHeader({ sections, resume, above, engine, onSound }: { secti
               </Tooltip>
             )}
           </nav>
-          <Tooltip label={sound ? "Mute this page" : "Hear this page as you scroll"} align="end">
-            <button ref={soundButton} type="button" data-bar-word aria-pressed={sound} aria-label="Sound" onClick={toggleSound} {...noMouseFocus}>
-              {sound ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}
-            </button>
-          </Tooltip>
           <span data-bar-word>
             <ThemeToggle cover={() => engine.current?.color()} />
           </span>

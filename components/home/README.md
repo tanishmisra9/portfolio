@@ -8,11 +8,10 @@ One long scroll, drawn as you go: the name melts into a ball, then a wall of "re
 | `content.ts` | What the page says. Lists come from the published snapshot; the story's own lines (F1, Telogify, coffee, Candle, Toyota) are in `STORY`. Telogify's three figures are typed in by hand there. |
 | `home.css` | Layout and type, all under `.home`. Portrait first; `min-aspect-ratio: 105/100` is "wide". |
 | `home-client.tsx` | Starts and stops the engine, and falls back to the plain page. |
-| `home-header.tsx` | The menu bar of this page: speaker, theme, menu, "back up" button. |
+| `home-header.tsx` | The menu bar of this page: theme, menu, "back up" button. |
 | `engine/timeline.ts` | Where everything happens. **Pacing is changed here, and only here.** |
 | `engine/index.ts` | The loop: measures, listens, draws a frame while something moves, stops when nothing does. |
 | `engine/scenes/`, `engine/gl/` | One file per scene. `gl/` is the four that need three.js, loaded after the first view. |
-| `engine/sound.ts`, `hear.ts` | The sounds, all made in code, and when they play. |
 
 ## Rules it depends on
 

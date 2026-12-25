@@ -33,9 +33,8 @@ export default async function PrivacyPage() {
         <section>
           <h2 className="mb-2 text-lg font-semibold text-fg">Cookies and local storage</h2>
           <p>
-            Visitors get no cookies. Your light/dark theme choice, and whether you turned the home
-            page&apos;s sound on, are saved in your browser&apos;s local storage so they persist; they
-            never leave your device.
+            Visitors get no cookies. Your light/dark theme choice is saved in your browser&apos;s local
+            storage so it persists; it never leaves your device.
           </p>
         </section>
         <section>

@@ -87,9 +87,6 @@ export function createGuide(s: Stage, { signal, top, has, offer }: GuideOptions)
 
   return {
     letGo,
-    get riding() {
-      return ride > 0;
-    },
     /** Glides to the section the button names. */
     up() {
       if (!offered) return;

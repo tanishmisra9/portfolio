@@ -2,7 +2,7 @@
 import { check, finish, open, sleep, URL_ } from "./open.mjs";
 
 const spy = () => {
-  const live = [], w = (window.__alive = { frames: 0, timers: 0, observers: 0, contexts: [], audio: [], listeners: live });
+  const live = [], w = (window.__alive = { frames: 0, timers: 0, observers: 0, contexts: [], listeners: live });
   const { addEventListener: add, removeEventListener: remove } = EventTarget.prototype;
   const wide = (t) => t === window || t === document || t === document.documentElement || t === document.body || t instanceof MediaQueryList;
   const same = (a, b) => a.target === b.target && a.name === b.name && a.f === b.f && a.capture === b.capture;
@@ -29,8 +29,6 @@ const spy = () => {
     if (c && /webgl/.test(kind) && !w.contexts.includes(c)) w.contexts.push(c);
     return c;
   };
-  const Audio = window.AudioContext;
-  window.AudioContext = class extends Audio { constructor(...a) { super(...a); w.audio.push(this); } };
   for (const name of ["ResizeObserver", "MutationObserver"]) {
     const Base = window[name];
     window[name] = class extends Base {
@@ -45,7 +43,7 @@ const alive = () => page.evaluate(async () => {
   const w = window.__alive;
   w.frames = 0;
   await new Promise((done) => setTimeout(done, 1000));
-  return { listeners: w.listeners.length, frames: w.frames, timers: w.timers, observers: w.observers, contexts: w.contexts.filter((c) => !c.isContextLost()).length, opened: w.contexts.length, audio: w.audio.filter((a) => a.state !== "closed").length, heard: w.audio.length };
+  return { listeners: w.listeners.length, frames: w.frames, timers: w.timers, observers: w.observers, contexts: w.contexts.filter((c) => !c.isContextLost()).length, opened: w.contexts.length };
 });
 let first;
 for (let i = 0; i < 10; i++) {
@@ -53,7 +51,6 @@ for (let i = 0; i < 10; i++) {
   await page.waitForSelector(".home[data-live]");
   // Sometimes leave before the 3D has loaded, sometimes long after.
   await sleep([2500, 0, 300, 900][i % 4]);
-  if (i % 2 === 0) await page.locator('[aria-label="Sound"]').click();
   for (const y of [900, 3600, 7000, 9000]) {
     await page.evaluate((y) => scrollTo(0, y), y);
     await sleep(120);
@@ -66,9 +63,9 @@ for (let i = 0; i < 10; i++) {
 // The page landed on has a short fade of its own.
 await sleep(1500);
 const last = await alive();
-check("the visits really used 3D and sound", last.opened >= 5 && last.heard >= 3, JSON.stringify(last));
+check("the visits really used 3D", last.opened >= 5, JSON.stringify(last));
 for (const k of ["listeners", "timers", "observers"]) check(`${k}: no more after ten visits than after one`, last[k] <= first[k], `${first[k]} -> ${last[k]}`);
-for (const k of ["frames", "contexts", "audio"]) check(`${k}: none left`, last[k] === 0, last[k]);
+for (const k of ["frames", "contexts"]) check(`${k}: none left`, last[k] === 0, last[k]);
 check("no console errors", !errors.length, errors.join(" | "));
 await browser.close();
 finish();

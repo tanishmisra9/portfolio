@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { SkillGroup } from "./content";
 import type { Engine } from "./engine";
 import { HomeHeader, type Section } from "./home-header";
@@ -12,7 +12,7 @@ import { HomeHeader, type Section } from "./home-header";
 const UNPLAIN = `(function(e){e.removeAttribute("data-plain");setTimeout(function(){e.isConnected&&!e.hasAttribute("data-live")&&e.setAttribute("data-plain","")},8000)})(document.currentScript.parentElement)`;
 
 export function HomeClient({ className, sections, resume, skills, steps, children }: { className: string; sections: Section[]; resume?: string; skills: SkillGroup[]; steps: readonly string[]; children: ReactNode }) {
-  const root = useRef<HTMLDivElement>(null), engine = useRef<Engine | null>(null), sound = useRef(false);
+  const root = useRef<HTMLDivElement>(null), engine = useRef<Engine | null>(null);
   const [above, setAbove] = useState<string | null>(null);
 
   // The script above does not run when this page is reached from another one.
@@ -38,7 +38,6 @@ export function HomeClient({ className, sections, resume, skills, steps, childre
         await new Promise((done) => setTimeout(done));
         if (gone || mine !== turn) return;
         engine.current.start();
-        if (sound.current) void engine.current.sound(true, false);
       } catch (e) {
         if (gone) return;
         console.error("home: showing the plain page", e);
@@ -57,16 +56,11 @@ export function HomeClient({ className, sections, resume, skills, steps, childre
     };
   }, []);
 
-  const onSound = useCallback((on: boolean, pressed: boolean) => {
-    sound.current = on;
-    void engine.current?.sound(on, pressed);
-  }, []);
-
   return (
     <div ref={root} className={className} data-plain="" data-flat="" suppressHydrationWarning>
       {/* As plain text on the client: React warns about scripts it renders there, and this one is only for the first load. */}
       <script type={typeof window === "undefined" ? "text/javascript" : "text/plain"} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: UNPLAIN }} />
-      <HomeHeader sections={sections} resume={resume} above={above} engine={engine} onSound={onSound} />
+      <HomeHeader sections={sections} resume={resume} above={above} engine={engine} />
       {children}
     </div>
   );

@@ -3,7 +3,7 @@ import { F } from "./timeline";
 import type { Stage } from "./stage";
 
 /**
- * How the car moves, as plain numbers of the F1 clock `f`. The 3D scene draws them and the sound listens to them.
+ * How the car moves, as plain numbers of the F1 clock `f`. The 3D scene draws them.
  * It drives in nose up, turns once round a point just ahead of the cockpit, and leaves by the top.
  */
 export const SPIN = { x: 0.5, z: 1, from: 2.86, turns: 1, rearX: 0.85, rearZ: -1.75, yaw: -Math.PI };

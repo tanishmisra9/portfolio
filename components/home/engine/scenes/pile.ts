@@ -63,14 +63,6 @@ interface Pictures {
  */
 export function createPile(s: Stage, liquid: Liquid) {
   let rear: Rear[] = [], loose: Loose[] = [], pictures: Pictures[] = [], radius = 1, half = 1, sinceLoose = 0, sinceRear = 0, back = 0;
-  /** The hardest knock since the last frame, for the sound. */
-  const knock = { v: 0, x: 0, silent: false };
-  const hear = (v: number, x: number) => {
-    if (v > knock.v) {
-      knock.v = v;
-      knock.x = x;
-    }
-  };
   const set = (o: Cube, to: IcePhase) => {
     if (o.phase !== to) o.phase = move(ICE_PHASE, o.phase, to);
   };
@@ -142,7 +134,6 @@ export function createPile(s: Stage, liquid: Liquid) {
         o.y = o.ty;
         o.touched = true;
         if (o.vy > T * 0.45) {
-          hear(o.vy * 0.7, o.x);
           o.vy *= -0.16;
         } else {
           o.vy = 0;
@@ -170,7 +161,6 @@ export function createPile(s: Stage, liquid: Liquid) {
       if (d >= m) continue;
       const nx = dx / d, ny = dy / d, hit = (a.asleep ? 0 : a.vx * nx + a.vy * ny) - (b.asleep ? 0 : b.vx * nx + b.vy * ny);
       if (first && hit > V * 0.33) {
-        hear(hit, (a.x + b.x) / 2);
         const e = hit * 0.24;
         if (!a.asleep) {
           a.bx -= nx * e;
@@ -210,7 +200,6 @@ export function createPile(s: Stage, liquid: Liquid) {
       const floor = V - o.r * 0.62;
       if (o.y <= floor) continue;
       if (first && o.vy > V * 0.33) {
-        hear(o.vy, o.x);
         o.by -= o.vy * 0.26;
       }
       o.touched = true;
@@ -221,7 +210,6 @@ export function createPile(s: Stage, liquid: Liquid) {
   };
 
   const me = {
-    knock,
     any,
     /** Every cube has come to rest, or has floated out. */
     ready: () => loose.every(landed) && rear.every(landed),
@@ -405,7 +393,6 @@ export function createPile(s: Stage, liquid: Liquid) {
     /** After a jump, or with reduced motion: straight to where they would have come to rest. */
     settle() {
       const { u } = s, { amount } = liquid;
-      knock.silent = true;
       me.clear();
       liquid.amount = 0;
       if (u >= Z.coffee[0]) s.u = Z.lean[1] + 0.01;
