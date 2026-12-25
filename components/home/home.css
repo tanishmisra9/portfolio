@@ -345,8 +345,8 @@ html:has(.home) { font-size: 100%; overscroll-behavior-y: none; }
   .home [data-bar-end] nav { display: flex; }
 }
 /* Over ice and coffee no color is clear of everything behind it, so each word carries a little of its opposite with it. */
-.home [data-el="bar"][data-ice] :is(a, button) { text-shadow: 0 0 10px var(--halo), 0 0 3px var(--halo); }
-.home [data-el="bar"][data-ice] svg { filter: drop-shadow(0 0 4px var(--halo)); }
+.home [data-el="bar"][data-ice] :is(a, button) { text-shadow: 0 0 10px var(--halo), 0 0 5px var(--halo), 0 0 3px var(--halo); }
+.home [data-el="bar"][data-ice] svg { filter: drop-shadow(0 0 1px var(--halo)) drop-shadow(0 0 2px var(--halo)) drop-shadow(0 0 5px var(--halo)); }
 /* On the way back up, the bar offers the section above. */
 .home [data-bar-up] button { position: absolute; left: 50%; top: 50%; padding: 0 14px; font-weight: 600; font-size: 1rem; white-space: nowrap; opacity: 0; visibility: hidden; transform: translate(-50%, -30%); transition: opacity 0.2s, transform 0.2s, visibility 0.2s; }
 .home [data-bar-up][data-on] button { opacity: 1; visibility: visible; transform: translate(-50%, -50%); }
