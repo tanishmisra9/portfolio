@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { compile } from "./index";
+import { compile, type Pause } from "./index";
 import type { RGB } from "../math";
 import { SURFACE_POINTS, type LiquidLook } from "../scenes/liquid";
 import type { Stage } from "../stage";
 
 /** The coffee, in one shader: a wavy surface, and slow swirls of milk that thin out as you go down. */
-export async function buildBrew(s: Stage, renderer: THREE.WebGLRenderer) {
+export async function buildBrew(s: Stage, renderer: THREE.WebGLRenderer, pause: Pause) {
   const color = () => ({ value: new THREE.Vector3() });
   const u = {
     asp: { value: 1 },
@@ -58,7 +58,7 @@ export async function buildBrew(s: Stage, renderer: THREE.WebGLRenderer) {
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
   plane.frustumCulled = false;
   scene.add(plane);
-  await compile(renderer, scene, camera);
+  await compile(s, renderer, scene, camera, pause);
   return {
     scene,
     draw(l: LiquidLook) {

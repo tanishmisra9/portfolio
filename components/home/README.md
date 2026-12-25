@@ -1,0 +1,33 @@
+# The home page
+
+One long scroll, drawn as you go: the name melts into a ball, then a wall of "really", F1, Telogify, ice, coffee, Candle, Toyota, a keyboard, four colored sheets (projects, experience, education, certifications), photos, footer.
+
+| Part | What it does |
+|---|---|
+| `home-page.tsx` | All the markup, rendered on the server from the published content. `data-el` names what the engine looks up. |
+| `content.ts` | What the page says. Lists come from the published snapshot; the story's own lines (F1, Telogify, coffee, Candle, Toyota) are in `STORY`. Telogify's three figures are typed in by hand there. |
+| `home.css` | Layout and type, all under `.home`. Portrait first; `min-aspect-ratio: 105/100` is "wide". |
+| `home-client.tsx` | Starts and stops the engine, and falls back to the plain page. |
+| `home-header.tsx` | The menu bar of this page: speaker, theme, menu, "back up" button. |
+| `engine/timeline.ts` | Where everything happens. **Pacing is changed here, and only here.** |
+| `engine/index.ts` | The loop: measures, listens, draws a frame while something moves, stops when nothing does. |
+| `engine/scenes/`, `engine/gl/` | One file per scene. `gl/` is the four that need three.js, loaded after the first view. |
+| `engine/sound.ts`, `hear.ts` | The sounds, all made in code, and when they play. |
+
+## Rules it depends on
+
+- **Two clocks.** `r` is scroll in screens; `u` is scene time. Scenes are written in `u`; `buildTimeline` decides how much scroll each stretch takes, from measured content. Never compare a scroll position with a `u` number.
+- **Two heights.** Things are laid out in `H` (100svh) and painted down to `V` (100lvh), so a phone's address bar can come and go without a jump or a gap. CSS offsets from the bottom need `--under`.
+- **Hidden parts are transparent, not `display: none`** (`show()` sets `data-off`), so screen readers and Tab reach them. Tab scrolls to where a link lives (`stopOf` in `engine/index.ts`): a new link in a scene needs a line there.
+- **One WebGL context, four scenes taking turns.** It is handed back on teardown (`forceContextLoss`); browsers allow only a few. If it is lost or missing, `data-flat` shows the F1 heading and the skills as text.
+- **A phase of an ice cube** is written only through `move()` (`ICE_PHASE` in `lib/state-machines.ts`).
+- **Every listener takes the engine's `signal`** and everything else ends in `destroy()`.
+- **The size observer fires once with a size of nothing** while the page is being left. `resized()` ignores it; without that, `buildTimeline` throws.
+- **rem, not px, for body text**, and `html:has(.home)` resets the root size: the rest of the site sets it to 17px on wide windows, which made everything here 6% too large.
+- **The engine writes colors to the bar; nothing else should.** The bar has no background of its own, so Safari's toolbar tint never follows a moving color.
+- **Reduced motion** shows only the places in `rests`, with no frames drawn between scrolls. It is picked up while the page is open.
+- **Without scripts** the page is plain text (`data-plain`). An inline script takes that off before the first paint and puts it back if the engine has not started after 8 seconds.
+
+## Checking it
+
+`npm run check:home` covers content of every length, the order of the scenes, colors and contrast. What needs a browser is in [`scripts/home/`](../../scripts/home/README.md). Always measure a production build.

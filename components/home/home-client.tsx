@@ -34,6 +34,9 @@ export function HomeClient({ className, sections, resume, skills, steps, childre
         engine.current = createEngine(el, { ...given.current, still: calm.matches, offer: setAbove });
         el.setAttribute("data-live", "");
         el.removeAttribute("data-plain");
+        // Building it and laying the page out are two jobs. In between the browser can answer a tap.
+        await new Promise((done) => setTimeout(done));
+        if (gone || mine !== turn) return;
         engine.current.start();
         if (sound.current) void engine.current.sound(true, false);
       } catch (e) {

@@ -130,7 +130,7 @@ void main(){
   plane.frustumCulled = false;
   scene.add(plane);
   renderer.initTexture(field);
-  await compile(renderer, scene, camera);
+  await compile(s, renderer, scene, camera, pause);
   const set = (to: THREE.Vector3, h: string) => to.set(...(hex(h).map((c) => c / 255) as [number, number, number]));
   return {
     scene,

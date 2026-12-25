@@ -1,0 +1,13 @@
+# Home page browser checks (dev-only)
+
+What `npm run check:home` cannot see. Not run in CI.
+
+**Setup.** Playwright is not a project dependency: `npm i --no-save playwright && npx playwright install`.
+
+**Always check a production build:** `npm run build && npx next start -p 3000`. `URL` overrides the address, `ENGINE` the browser (`chromium`, `webkit`, `firefox`). Sound is cut off before it reaches the speakers.
+
+| Script | What it fails on |
+|---|---|
+| `keyboard.mjs` | A Tab stop that is off the screen, covered, see-through or has no focus ring, at three sizes. |
+| `fallbacks.mjs` | No JavaScript, no WebGL, reduced motion: missing text, frames drawn at rest, console errors, sideways scroll. |
+| `leave.mjs` | Anything still alive after leaving and returning ten times: listeners, frames, timers, observers, WebGL contexts, audio. |

@@ -153,11 +153,12 @@ html:has(.home) { font-size: 100%; overscroll-behavior-y: none; }
   top: calc(var(--nav) + 18px);
   display: flex;
   height: calc((100svh - var(--nav)) * 0.3 - 12px);
+  transform-origin: top;
   animation: home-letters 0.9s cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
 }
-.home [data-el="name"] > div + div { top: auto; bottom: calc(2.5svh + var(--under)); height: calc((100svh - var(--nav)) * 0.3); }
+.home [data-el="name"] > div + div { transform-origin: bottom; top: auto; bottom: calc(2.5svh + var(--under)); height: calc((100svh - var(--nav)) * 0.3); }
 .home [data-el="name"] svg { flex: 1 1 0; min-width: 0; height: 100%; fill: currentColor; overflow: visible; }
-@keyframes home-letters { from { height: 0; } }
+@keyframes home-letters { from { transform: scaleY(0); } }
 @media (min-aspect-ratio: 105/100) {
   .home [data-el="hero-text"] { font-size: min(4.1vw, 6.6svh); }
   .home [data-el="name"] > div { height: calc((100svh - var(--nav)) * 0.26 - 12px); }
@@ -181,7 +182,7 @@ html:has(.home) { font-size: 100%; overscroll-behavior-y: none; }
 .home [data-el="season-page"] > * { position: absolute; left: var(--pad); right: var(--pad); will-change: transform; }
 .home [data-el="season-page"] dt { font-weight: 500; }
 .home [data-el="season-page"] dd { width: max-content; margin: 0.02em 0 0 -0.03em; font-weight: 600; font-size: min(24.5vw, 17svh); line-height: 1; letter-spacing: -0.05em; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.home .source { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: clamp(0.875rem, 3.9vw, 1.1875rem); white-space: nowrap; }
+.home .source { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 12px; font-size: clamp(0.875rem, 3.9vw, 1.1875rem); white-space: nowrap; }
 @media (min-aspect-ratio: 105/100) {
   .home [data-el="telogify-before"] { font-size: clamp(1.625rem, min(2.9vw, 5.2svh), 3.625rem); }
   .home [data-el="telogify-line"] { right: auto; width: 66vw; font-size: var(--say); line-height: 1.08; }

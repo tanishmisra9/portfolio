@@ -42,7 +42,7 @@ export async function buildKeys(s: Stage, renderer: THREE.WebGLRenderer, env: TH
   scene.environment = env;
   scene.add(board);
   let keys: { group: THREE.Group; cap: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>; label: THREE.MeshBasicMaterial; state: KeyState }[] = [];
-  let tray: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial> | null = null, width = 1, depth = 1;
+  let tray: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial> | null = null, width = 1, depth = 1, heading = 0;
   const capColor = new THREE.Color(), labelColor = new THREE.Color();
 
   const label = (text: string, icon: KeyIcon | undefined, w: number) => {
@@ -72,6 +72,8 @@ export async function buildKeys(s: Stage, renderer: THREE.WebGLRenderer, env: TH
       return width;
     },
     async resize(wait: Pause) {
+      const block = s.el("skills").querySelector<HTMLElement>(".text"), title = block?.querySelector("h2");
+      heading = block && title ? block.offsetTop + title.offsetTop + title.offsetHeight : 0;
       const { W, H, wide } = s, measure = sheet(1, 1, (c) => (c.font = `600 100px ${s.sans}`)).getContext("2d")!;
       const all = skills.flatMap((g) => g.keys).map((k, i) => ({ ...k, i, w: Math.max(1.05, (measure.measureText(k.label).width / 100) * TEXT + 0.52 + (k.icon ? 0.55 : 0)) }));
       const flow = (room: number) => {
@@ -149,11 +151,13 @@ export async function buildKeys(s: Stage, renderer: THREE.WebGLRenderer, env: TH
       const { u, W, H, V, wide, look } = s, here = part(u, ...Z.keyIn), gone = part(u, ...Z.drop);
       const away = gone * gone + (1 - easeOut(here)) ** 2;
       board.rotation.x = mix(-0.45, 0, smooth(here));
-      const pitch = 1.22, far = Math.max((width + (wide ? 0.7 : 0.95)) / ((2 * HALF * W) / H) + depth * 0.2, (depth + 0.9) / (2 * HALF * (wide ? 0.7 : 0.72)));
+      // On a low screen the heading takes more of the height: the board gets smaller and moves down, clear of it.
+      const top = heading / H, room = Math.min(wide ? 0.7 : 0.72, 0.95 - top), drop = Math.max(wide ? 0.125 : H < 680 ? 0.115 : 0.085, top / 2);
+      const pitch = 1.22, far = Math.max((width + (wide ? 0.7 : 0.95)) / ((2 * HALF * W) / H) + depth * 0.2, (depth + 0.9) / (2 * HALF * room));
       camera.aspect = W / H;
       camera.position.set(0, Math.sin(pitch) * far, Math.cos(pitch) * far);
       camera.lookAt(0, 0, 0);
-      camera.setViewOffset(W, H, 0, -H * (wide ? 0.125 : H < 680 ? 0.115 : 0.085), W, V);
+      camera.setViewOffset(W, H, 0, -H * drop, W, V);
       // It comes up from below in one piece and leaves the same way.
       tray.position.set(0, -0.55 - away * 9, away * 17);
       tray.material.color.set(look.tray);
@@ -172,6 +176,6 @@ export async function buildKeys(s: Stage, renderer: THREE.WebGLRenderer, env: TH
     },
   };
   await me.resize(pause);
-  await compile(renderer, scene, camera);
+  await compile(s, renderer, scene, camera, pause);
   return me;
 }

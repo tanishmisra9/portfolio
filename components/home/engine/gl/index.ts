@@ -33,9 +33,23 @@ function studio(renderer: THREE.WebGLRenderer) {
   return target;
 }
 
-/** Builds a scene's shaders before it is needed. Firefox cannot do that in the background, and three warns when asked to. */
-export const compile = async (renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) =>
-  void (renderer.getContext().getExtension("KHR_parallel_shader_compile") ? await renderer.compileAsync(scene, camera) : renderer.compile(scene, camera));
+/**
+ * Gets a scene ready before it is needed. The graphics card finishes a shader only when it is first drawn with, which would
+ * be in the middle of a scroll, so each scene is drawn once into a single pixel. three's own compileAsync does this wait on a
+ * timer that cannot be stopped, and throws when the page is left meanwhile.
+ */
+export async function compile(s: Stage, renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, pause: Pause) {
+  renderer.compile(scene, camera);
+  const programs = () => (renderer.info.programs ?? []) as (THREE.WebGLProgram & { isReady(): boolean })[];
+  do await pause();
+  while (programs().some((p) => !p.isReady()));
+  renderer.setViewport(0, 0, 1, 1);
+  renderer.render(scene, camera);
+  renderer.setViewport(0, 0, s.W, s.V);
+  renderer.clear();
+  // That wiped whatever was showing. It is drawn again before the next frame.
+  s.kick();
+}
 
 export function disposeScene(root: THREE.Object3D) {
   root.traverse((o) => {
@@ -64,6 +78,8 @@ export async function createDeep(s: Stage, context: WebGL2RenderingContext, lett
   const renderer = new THREE.WebGLRenderer({ canvas: context.canvas, context });
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.autoClear = false;
+  // Asking for the errors makes the page wait for the graphics card.
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   const parts: Parts = {};
   let env: THREE.WebGLRenderTarget | null = null, ratio = 0, w = 0, h = 0;
 
@@ -73,8 +89,7 @@ export async function createDeep(s: Stage, context: WebGL2RenderingContext, lett
       ratio = r;
       w = s.W;
       h = s.V;
-      renderer.setPixelRatio(r);
-      renderer.setSize(w, h, false);
+      renderer.setDrawingBufferSize(w, h, r);
     }
     renderer.clear();
   };
@@ -82,7 +97,9 @@ export async function createDeep(s: Stage, context: WebGL2RenderingContext, lett
   return {
     parts,
     async build(pause: Pause) {
+      await pause();
       take(s.dpr);
+      await pause();
       parts.melt = await buildMelt(s, renderer, letters, pause);
       s.kick();
       await pause();
@@ -90,7 +107,7 @@ export async function createDeep(s: Stage, context: WebGL2RenderingContext, lett
       await pause();
       parts.car = await buildCar(s, renderer, env.texture, drive, pause);
       await pause();
-      parts.brew = await buildBrew(s, renderer);
+      parts.brew = await buildBrew(s, renderer, pause);
       await pause();
       parts.keys = await buildKeys(s, renderer, env.texture, skills, pause);
       s.kick();

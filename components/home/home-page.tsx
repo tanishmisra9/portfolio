@@ -30,6 +30,21 @@ function Name() {
   );
 }
 
+/** A small line and a big one, which only make sense together. A heading read out on its own says both. */
+function Title({ before, name, el }: { before: string; name: string; el: string }) {
+  return (
+    <>
+      <p className="before" data-line aria-hidden>
+        {before}
+      </p>
+      <h2 className="name" data-el={el} data-line>
+        <span className="sr-only">{before} </span>
+        {name}
+      </h2>
+    </>
+  );
+}
+
 function Entry({ row, as }: { row: Row; as: "li" | "div" }) {
   const Tag = as;
   const body = (
@@ -192,12 +207,7 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
           </section>
           <section className="scene" data-el="candle" data-off>
             <div className="text">
-              <p className="before" data-line>
-                {candle.before}
-              </p>
-              <h2 className="name" data-el="candle-name" data-line>
-                {candle.name}
-              </h2>
+              <Title before={candle.before} name={candle.name} el="candle-name" />
               <div className="turns">
                 <p className="say" data-line data-words data-to="1.16">
                   <Words text={candle.what} />
@@ -220,12 +230,7 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
           </section>
           <section className="scene" data-el="toyota" data-off>
             <div className="text">
-              <p className="before" data-line>
-                {toyota.build.before}
-              </p>
-              <h2 className="name" data-el="toyota-name" data-line>
-                {toyota.build.name}
-              </h2>
+              <Title before={toyota.build.before} name={toyota.build.name} el="toyota-name" />
               <p className="say" data-line data-words>
                 <Words text={toyota.build.line} />
               </p>
@@ -233,12 +238,7 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
           </section>
           <section className="scene" data-el="retry" data-off>
             <div className="text">
-              <p className="before" data-line>
-                {toyota.retry.before}
-              </p>
-              <h2 className="name" data-el="retry-name" data-line>
-                {toyota.retry.name}
-              </h2>
+              <Title before={toyota.retry.before} name={toyota.retry.name} el="retry-name" />
               <p className="lead" data-line data-words>
                 <Words text={toyota.retry.line} />
               </p>

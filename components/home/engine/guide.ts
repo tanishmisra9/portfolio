@@ -29,7 +29,7 @@ export function createGuide(s: Stage, { signal, top, has, offer }: GuideOptions)
   const at = () => (scrollY - top()) / s.H;
   const to = (y: number) => scrollTo({ top: y, behavior: "instant" });
   let armed = 0, touching = false, lastInput = 0, push: { y: number; v: number; to: number } | null = null, before = 0, speed = 0, touchY = 0;
-  let seen = 0, climbed = 0, offered: StopId | null = null, ride = 0, rideFrame = 0;
+  let seen = 0, climbed = 0, offered: StopId | null | undefined, ride = 0, rideFrame = 0;
 
   const letGo = () => {
     armed = 0;
@@ -77,7 +77,9 @@ export function createGuide(s: Stage, { signal, top, has, offer }: GuideOptions)
     if (ride) return;
     climbed = d < 0 ? climbed - d : d > 2 ? 0 : climbed;
     const w = at(), next = climbed > s.H * 0.3 && w > 1.2 ? STOPS.filter(([id]) => has(id) && s.tl.stop[id] < w - 0.6).pop() : undefined;
-    offered = next?.[0] ?? null;
+    const id = next?.[0] ?? null;
+    if (id === offered) return;
+    offered = id;
     offer(next?.[1] ?? null);
   };
   addEventListener("scroll", consider, { passive: true, signal });

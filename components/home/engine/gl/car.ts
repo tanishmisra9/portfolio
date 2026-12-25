@@ -281,7 +281,7 @@ export async function buildCar(s: Stage, renderer: THREE.WebGLRenderer, env: THR
   await me.resize(pause);
   await pause();
   // Every part must be visible once, or its shader is compiled in the middle of a scroll.
-  await compile(renderer, scene, camera);
+  await compile(s, renderer, scene, camera, pause);
   for (const t of [shade, rubberTexture, ...smoke.textures]) renderer.initTexture(t);
   return me;
 }
