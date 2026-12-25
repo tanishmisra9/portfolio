@@ -325,7 +325,7 @@ html:has(.home) { overscroll-behavior-y: none; }
   .home [data-el="retry"] .lead + .lead { margin-top: 1svh; }
 }
 @media (min-aspect-ratio: 105/100) and (max-height: 480px) {
-  .home [data-el="retry"] .lead { font-size: max(var(--rem), min(2.2vw, 4.4svh)); }
+  .home [data-el="retry"] .lead { font-size: min(4.4svh, max(2.2vw, var(--rem))); }
   /* The footer's arrow hangs 75px above it, which here is behind the header. */
   .home [data-el="contact"] > div > :first-child > :first-child { top: 0; }
   .home [data-el="contact"] > div { padding-top: 0; }
