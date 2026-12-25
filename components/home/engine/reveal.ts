@@ -45,8 +45,9 @@ export function createLines(s: Stage, section: HTMLElement, rise?: number): Line
         const drift = 0.036 * (part(r, A, Q - 0.27) - 0.5);
         const leave = (to ? 0.05 : 0.26) * q ** 1.6 * (i === 0 ? 1.25 : i === 1 ? 1.12 : 1);
         const y = still ? 0 : (up - drift - leave) * H;
-        // A line has faded out by the time its top would meet the menu bar.
-        const clear = q > 0 ? smooth(part(gap + y, 0, clamp((gap - H * 0.02) * 0.8, 8, H * 0.09))) : 1;
+        // A line has faded out by the time its top would meet the menu bar. One that rests close to it (`rest`: where it is
+        // when it starts to leave, after the drift) fades while it slides behind, or it would blink out.
+        const rest = gap - 0.018 * H, clear = q > 0 ? smooth(part(gap + y, Math.min(0, rest - H * 0.05), Math.min(rest, H * 0.09))) : 1;
         show(el, r >= A && r < Q);
         el.style.opacity = String((words ? 1 : smooth(clamp(t * 1.6))) * (1 - smooth(part(q, 0.25, 0.82))) * clear);
         el.style.transform = still ? "" : `translateY(${y.toFixed(1)}px)`;

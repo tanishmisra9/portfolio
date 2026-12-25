@@ -321,11 +321,13 @@ html:has(.home) { overscroll-behavior-y: none; }
   .home .links { margin-top: 0.4svh; row-gap: 0; }
   .home .links + .stack { margin-top: 0; }
   .home .links a { padding-block: 2px; }
-  .home [data-el="retry"] .lead { max-width: 30em; font-size: min(2.2vw, 4.4svh); }
+  .home [data-el="retry"] .lead { max-width: 30em; }
   .home [data-el="retry"] .lead + .lead { margin-top: 1svh; }
 }
-/* Only where the footer is stacked: beside each other, its arrow hangs above it and needs that room to stay on the hill. */
-@media (min-aspect-ratio: 105/100) and (max-height: 480px) and (max-width: 767px) {
+@media (min-aspect-ratio: 105/100) and (max-height: 480px) {
+  .home [data-el="retry"] .lead { font-size: max(var(--rem), min(2.2vw, 4.4svh)); }
+  /* The footer's arrow hangs 75px above it, which here is behind the header. */
+  .home [data-el="contact"] > div > :first-child > :first-child { top: 0; }
   .home [data-el="contact"] > div { padding-top: 0; }
   .home [data-el="contact"] > div > :first-child { row-gap: 0; }
   .home [data-el="contact"] > div > div:last-child { margin-top: 0; }
