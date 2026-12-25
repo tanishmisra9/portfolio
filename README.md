@@ -81,7 +81,7 @@ Collections are managed at `/admin/photos`. A few have code-driven title interac
 Portfolio/
 ├── app/
 │   ├── layout.tsx          # Root layout, theme provider, skip link, site chrome, analytics
-│   ├── page.tsx            # Home page sections
+│   ├── page.tsx            # The home page (components/home)
 │   ├── globals.css         # Theme tokens, ghost headings, album title animations
 │   ├── admin/              # Admin panel: login + protected (portfolio, photos, quotes, blog, radio)
 │   ├── api/admin/          # Blob client-upload token route
@@ -93,13 +93,12 @@ Portfolio/
 ├── components/
 │   ├── admin/              # Editors: array/entry lists, bio, certifications, social, uploaders…
 │   ├── easter-eggs/        # Box Box radio keystroke + triple-tap listener
-│   ├── hero/               # Scatter name, hero motion
+│   ├── home/               # The home page: markup, stylesheet and the engine that draws it (README.md inside)
 │   ├── photos/             # Album UI, title canvases (snow, fog, fireworks), header flash
 │   ├── quotes/             # quote-cloud.tsx — generative cloud, packing, tooltip
-│   ├── sections/           # Home content sections
 │   ├── blog/               # Blog index motion
-│   ├── site-header.tsx     # Nav, scroll spy, mobile menu
-│   └── …                   # Theme toggle, scroll-reveal, tooltip, markdown, intro gate
+│   ├── site-header.tsx     # Nav and mobile menu (the home page has its own: home/home-header.tsx)
+│   └── …                   # Theme toggle, scroll-reveal, tooltip, markdown
 ├── db/                     # Drizzle schema + client
 ├── lib/
 │   ├── admin/              # Server actions, publish (draft → snapshot), Blob helpers, client upload
@@ -110,7 +109,7 @@ Portfolio/
 │   └── …                   # Motion timing, slugs, image helpers
 ├── public/
 │   ├── fonts/              # YD Gothic, ITC American Typewriter
-│   └── sfx/                # camera.mp3, passby.mp3, pitstop.mp3, radio/ (4-clip fallback)
+│   └── sfx/                # camera.mp3, passby.mp3, the F1 clips, radio/ (4-clip fallback)
 ├── scripts/                # check-colors.mjs, hash-password.mjs
 ├── middleware.ts           # Gates /admin/*
 ├── types/content.ts        # Shared content types
@@ -193,7 +192,7 @@ npm run start
 | `npm run lint` | ESLint |
 | `npm run check:colors` | Regression check for the light/dark color tokens — run before commits that touch colors |
 | `npm run check:states` | Forbidden-edge check for the UI state machines (needs Node 22.18+) |
-| `npm run check:botch` | Ties the hero's botched pit-stop visuals to the baked sound clip |
+| `npm run check:home` | The home page without a browser: content of every length, order of the scenes, colors and contrast (needs Node 22.18+) |
 | `npm run check:admin` | Boundary checks: markdown import (no executable frontmatter), Blob-only image fetch, locked album slugs |
 | `npm run check:version` | Version number, changelog and bump check (see [Versioning](#versioning)) |
 | `npm run db:push` | Apply `db/schema.ts` to the database |
@@ -243,13 +242,12 @@ Clips are uploaded to Vercel Blob and go live on Publish (read from the publishe
 
 ## Key UX and accessibility
 
-- **Hero** — Click or activate the name for a pit stop: the name splits into four "tires" (TAN / ISH / MIS / RA) that fly off and bolt back on to one baked sound, then it drives off the right edge and re-enters from the left (`components/hero/PITSTOP.md`); desktop pointer “magnet” on letters
-- **Home intro** — Sections reveal after the hero tagline animation (`HomeIntroGateProvider`)
-- **Scrolling** — Native browser scrolling; sections reveal on scroll via `ScrollReveal`
-- **Headings** — Section titles are solid, Title-case Poppins extra-bold (`SECTION_HEADING_CLASSES`); page titles use `PAGE_TITLE_CLASSES`, clamped so long titles don't overflow the viewport
+- **Home** — One long scroll, drawn as you go. All of its text is in the HTML; without JavaScript, WebGL or motion it is still a readable page ([`components/home/README.md`](components/home/README.md))
+- **Scrolling** — Native browser scrolling; content reveals on scroll via `ScrollReveal`
+- **Headings** — Page titles use `PAGE_TITLE_CLASSES`, clamped so long titles don't overflow the viewport
 - **Skip link** — “Skip to content” in the root layout targets `#main-content`
-- **Focus** — Visible focus rings on interactive controls; section headings on the home page are keyboard-focusable where needed
-- **Reduced motion** — `prefers-reduced-motion` disables or simplifies animations (hero, album titles, photos header flash, quote cloud)
+- **Focus** — Visible focus rings on interactive controls; on the home page, Tab scrolls to whatever it reaches
+- **Reduced motion** — `prefers-reduced-motion` disables or simplifies animations (home page, album titles, photos header flash, quote cloud)
 - **Photos** — `tanishtakespics` title is a viewfinder-framed button (flash + shutter sound); a scroll-scrubbed type intro leads into contact-sheet collection tiles
 - **Quotes** — Each quote carries an `aria-label` of its text and author (the visual text is `aria-hidden`); the cloud fades/scales in with a tiered stagger
 - **Modals** — The mobile nav makes the page `<main>` `inert` and locks scroll while open (header and footer stay reachable)

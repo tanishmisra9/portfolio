@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ScrollReveal } from "@/components/scroll-reveal";
-import { ENTRY_ITEM, ENTRY_MUTED } from "@/components/sections/entry-style";
+import { ENTRY_ITEM, ENTRY_MUTED } from "./entry-style";
 import { PAGE_TITLE_CLASSES } from "@/components/ui/class-constants";
 import { SoftFill } from "@/components/ui/soft-fill";
 import { CHANGELOG } from "@/lib/changelog";

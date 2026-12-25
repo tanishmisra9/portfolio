@@ -68,10 +68,6 @@ const DIM_TOKEN_SITES = [
   ["app/thoughts/[slug]/page.tsx", 'mt-3 block text-sm text-dim">'],
   ["components/blog/blog-index-motion.tsx", 'className="mt-8 text-dim">'],
   ["components/blog/blog-index-motion.tsx", 'className="block text-sm tabular-nums text-dim">'],
-  ["components/hero/hero.tsx", '-mt-3 text-dim md:mt-4"'],
-  ["components/hero/scatter-name.tsx", '"text-fg" : "text-dim";'],
-  ["components/sections/skills-section.tsx", '<span className="text-dim transition-colors group-hover:text-fg">'],
-  ["components/sections/skills-section.tsx", 'h-4 w-4 shrink-0 text-dim transition-colors'],
   ["components/site-header.tsx", '"text-dim hover:text-fg",'],
 ];
 
@@ -79,13 +75,6 @@ console.log("\nElements that must use --dim, not --muted:");
 for (const [file, snippet] of DIM_TOKEN_SITES) {
   const content = read(file);
   check(`${file} — "${snippet}"`, content.includes(snippet));
-}
-
-// Project-card and certificate link icons are IconButtons (the site's square icon control, which owns their colour);
-// they used to be bare dim icons pinned here. Guard against a bare <a> icon link coming back.
-for (const file of ["components/sections/projects-section.tsx", "components/sections/skills-section.tsx"]) {
-  const src = read(file);
-  check(`${file} — link icons use <IconButton>`, src.includes("<IconButton") && !src.includes("-m-1.5 p-1.5"));
 }
 
 // 3. tailwind.config.ts must still map every color token to its CSS variable.
