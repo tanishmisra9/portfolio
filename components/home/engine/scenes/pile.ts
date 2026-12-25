@@ -394,6 +394,14 @@ export function createPile(s: Stage, liquid: Liquid) {
     settle() {
       const { u } = s, { amount } = liquid;
       me.clear();
+      // This far under, all of it has long floated out of the top. Working that out step by step dropped a frame.
+      if (u >= Z.coffee[0] && amount > 2) {
+        for (const o of all()) {
+          set(o, "in");
+          Object.assign(o, { y: -s.V * 1.3, vx: 0, vy: 0, vturn: 0, under: 1, touched: false, asleep: false });
+        }
+        return;
+      }
       liquid.amount = 0;
       if (u >= Z.coffee[0]) s.u = Z.lean[1] + 0.01;
       for (let i = 0; i < 290; i++) me.step(1 / 60, back);
