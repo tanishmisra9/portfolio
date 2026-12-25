@@ -5,6 +5,11 @@ export type Release = { version: string; date: string; changes: string[] };
 
 export const CHANGELOG: Release[] = [
   {
+    version: "2.3.0",
+    date: "2026-12-25",
+    changes: ["It snows on every page from December 24 to January 1."],
+  },
+  {
     version: "2.2.3",
     date: "2026-12-21",
     changes: ["The home page no longer builds itself with cursors; it is back to the previous look."],

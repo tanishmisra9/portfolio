@@ -4,6 +4,7 @@ import { ThemeProvider } from "next-themes";
 import { MotionProvider } from "@/components/motion-provider";
 import { SiteChrome } from "@/components/site-chrome";
 import { SiteFooter } from "@/components/site-footer";
+import { Snow } from "@/components/snow";
 import { TapFill } from "@/components/ui/tap-fill";
 import { getPublishedData } from "@/lib/site-content";
 import { getRadioGains, getRadioSampleUrls } from "@/lib/radio-samples";
@@ -108,6 +109,7 @@ export default async function RootLayout({
           {children}
           <SiteFooter social={social} version={pkg.version} />
           <TapFill />
+          <Snow />
           </MotionProvider>
           </div>
         </ThemeProvider>
