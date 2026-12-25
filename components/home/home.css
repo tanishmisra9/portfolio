@@ -237,7 +237,7 @@ html:has(.home) { overscroll-behavior-y: none; }
   .home [data-el="toyota"] .say { font-size: var(--say); }
   .home [data-el="retry"] { --room: 57vw; }
   .home [data-el="retry"] .text { width: 64vw; }
-  .home [data-el="retry"] .lead { max-width: 22em; }
+  .home [data-el="retry"] .lead { max-width: 22em; font-size: clamp(calc(1.125 * var(--rem)), min(2.5vw, 4.2svh), calc(3 * var(--rem))); }
   .home [data-el="skills"] .text { width: 90vw; top: calc(var(--nav) + 3svh); }
   .home [data-el="skills"] .name { font-size: calc(var(--fit, 1) * min(5.5vw, 9.6svh)); }
   .home [data-el="skills"] .rest { display: inline; }
@@ -311,8 +311,8 @@ html:has(.home) { overscroll-behavior-y: none; }
   .home .links + .stack { margin-top: 0.4svh; }
 }
 
-/* ---------- a phone on its side: the header takes a fifth of the height ---------- */
-@media (min-aspect-ratio: 105/100) and (max-height: 480px) {
+/* ---------- a phone on its side, or a low window: the header takes a fifth of the height ---------- */
+@media (min-aspect-ratio: 105/100) and (max-height: 620px) {
   .home .text { top: calc(var(--nav) + 2svh); }
   .home .name { font-size: min(calc(var(--room, 50vw) * 0.86 / var(--ems)), 14.5svh); }
   .home .before { font-size: 5svh; }
@@ -321,8 +321,11 @@ html:has(.home) { overscroll-behavior-y: none; }
   .home .links { margin-top: 0.4svh; row-gap: 0; }
   .home .links + .stack { margin-top: 0; }
   .home .links a { padding-block: 2px; }
-  .home [data-el="retry"] .lead { max-width: 30em; font-size: min(2.2vw, 4.6svh); }
+  .home [data-el="retry"] .lead { max-width: 30em; font-size: min(2.2vw, 4.4svh); }
   .home [data-el="retry"] .lead + .lead { margin-top: 1svh; }
+}
+/* Only where the footer is stacked: beside each other, its arrow hangs above it and needs that room to stay on the hill. */
+@media (min-aspect-ratio: 105/100) and (max-height: 480px) and (max-width: 767px) {
   .home [data-el="contact"] > div { padding-top: 0; }
   .home [data-el="contact"] > div > :first-child { row-gap: 0; }
   .home [data-el="contact"] > div > div:last-child { margin-top: 0; }
@@ -335,6 +338,7 @@ html:has(.home) { overscroll-behavior-y: none; }
 .home[data-plain] [data-stop] { position: static; }
 .home[data-plain] .scene { position: static !important; height: auto; padding: 3svh var(--pad); color: var(--ink); pointer-events: auto; transform: none !important; -webkit-mask: none !important; mask: none !important; }
 .home[data-plain] .scene :is(h1, h2, p, dl, div, a, li) { position: static; width: auto; max-width: 40em; height: auto; clip-path: none; transform: none !important; opacity: 1 !important; text-align: left; white-space: normal; }
+.home[data-plain] .scene[data-el="contact"] div { max-width: none; }
 .home[data-plain] [data-off], .home[data-plain] [data-off] :is(a, button) { opacity: 1 !important; visibility: visible; pointer-events: auto; }
 .home[data-plain] :is([data-word], [data-digit]) { opacity: 1 !important; transform: none !important; }
 .home[data-plain] .turns { display: block; }
