@@ -18,6 +18,9 @@ One long scroll, drawn as you go: the name melts into a ball, then a wall of "re
 - **Every row in the lists has the same shape:** name and a note on the left, what it was and its stack or skills on the right (`Row`). The stacks and skills come from `/admin`.
 - **A key gets its logo by the word on it** (`engine/gl/icons.ts`). C, spaCy and pgvector have none on purpose.
 - **Posts are linked by slug** (`post` in `STORY`) and only while they are published.
+- **The subtitle rides the name.** Its words take their height and tilt from the letters above and below (`ride` in `scenes/name.ts`), on the same springs.
+- **The coffee facts hold.** Scene time slows around each one (`FACT_RESTS`, `FACT_HOLD` in `timeline.ts`); without it a flick went past all three.
+- **Several paragraphs arrive as one**, top to bottom (`createLines` in `reveal.ts`).
 - **Two clocks.** `r` is scroll in screens; `u` is scene time. Scenes are written in `u`; `buildTimeline` decides how much scroll each stretch takes, from measured content. Never compare a scroll position with a `u` number.
 - **Two heights.** Things are laid out in `H` (100svh) and painted down to `V` (100lvh), so a phone's address bar can come and go without a jump or a gap. CSS offsets from the bottom need `--under`.
 - **Hidden parts are transparent, not `display: none`** (`show()` sets `data-off`), so screen readers and Tab reach them. Tab scrolls to where a link lives (`stopOf` in `engine/index.ts`): a new link in a scene needs a line there.

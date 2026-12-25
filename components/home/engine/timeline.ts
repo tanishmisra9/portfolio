@@ -39,6 +39,10 @@ export const PAUSE = 0.5;
 export const DEPTH = 3.85;
 export const FILL = 0.9;
 export const poured = (u: number) => clamp((u - Z.coffee[0]) / (Z.coffee[1] - Z.coffee[0])) * DEPTH;
+const uAt = (deep: number) => Z.coffee[0] + ((Z.coffee[1] - Z.coffee[0]) * (deep + FILL)) / DEPTH;
+/** How deep you are when each of the three facts is in the middle, and how many screens of scroll each stays there. */
+const FACT_RESTS = [1.2, 1.8, 2.38];
+const FACT_HOLD = 0.75;
 export const depth = (q: number) => (q < 1 ? q * (1 - FILL) : q - FILL);
 
 /** One entry per kind of key on the keyboard. */
@@ -92,8 +96,10 @@ export function buildTimeline(m: Measured): Timeline {
   const keys = m.kinds ? 1.75 : 0.02, sheets = Math.max(1.1, m.index);
   const steps: Step[] = [
     [0.55, 0.55], [0.56, WALL + 0.01, "wall"], [2, 1.44], [2, 3.6], [3.65, 0.35 + m.season + PAUSE], [4.4, 0.68], [6, 0.02], [6.53, 0.52],
-    [6.58, 0.12], [6.66, 0.6], [6.72, 0.12], [8, 2.1], [8.2, 1.95, "candle"], [9.7, 0.2], [10.6, 0.8], [10.8, 0.2],
-    [10.85, 1.15, "toyota"], [11.5, 0.1], [12.2, 0.7], [12.28, 1.6, "grid"], [13.05, 0.8], [13.2, keys, "keys"], [15.3, 0.02],
+    [6.58, 0.12], [6.66, 0.6], [6.72, 0.12],
+    // The page slows down around each fact, or a flick goes past all three.
+    ...FACT_RESTS.flatMap((d, i): Step[] => [[uAt(d - 0.06), i ? 0.55 : 0.65], [uAt(d + 0.06), FACT_HOLD]]), [8, 0.5], [8.2, 1.95, "candle"], [9.7, 0.2], [10.6, 0.8], [10.8, 0.2],
+    [10.85, 1.15, "toyota"], [11.5, 0.1], [12.2, 0.7], [12.28, 1.8, "grid"], [13.05, 0.8], [13.2, keys, "keys"], [15.3, 0.02],
     [15.8, 0.6], [16, sheets - 0.22, "index"], [17.9, 0.02], [18.3, 0.62], [19.7, m.photos], [Z.end, 0.8],
   ];
   const map: [r: number, u: number][] = [[0, 0]];
@@ -115,7 +121,7 @@ export function buildTimeline(m: Measured): Timeline {
 
   const from = hold.keys[1] - 0.02;
   const index = { from, full: from + 1, end: from + sheets };
-  const deep = (q: number) => toR(Z.coffee[0] + ((Z.coffee[1] - Z.coffee[0]) * (q + FILL)) / DEPTH);
+  const deep = (q: number) => toR(uAt(q));
   const coffeeLine = toR(Z.coffee[0] + ((Z.coffee[1] - Z.coffee[0]) * 1.17) / DEPTH);
   const kinds = Math.max(1, m.kinds);
   const kindAt = (i: number) => mix(hold.keys[0] + 0.12, hold.keys[1] - 0.12, i / kinds);
@@ -139,7 +145,7 @@ export function buildTimeline(m: Measured): Timeline {
   const rests = [
     0, HEAD + 0.2, 0.55 + WALL * 0.6, 1.02 + WALL, stop.f1, stop.telogify,
     ...[0.02, m.season * 0.37, m.season * 0.74].map((v) => F.up[1] + WALL + v),
-    toR(Z.lean[0]), coffeeLine, deep(1.2), deep(1.8), deep(2.38), stop.candle, hold.candle[0] + 1.65, stop.toyota, hold.grid[0] + 0.9,
+    toR(Z.lean[0]), coffeeLine, ...FACT_RESTS.map(deep), stop.candle, hold.candle[0] + 1.65, stop.toyota, hold.grid[0] + 0.9,
     ...Array.from({ length: m.kinds }, (_, i) => kindAt(i + 0.5) + (i || kinds === 1 ? 0 : 0.12)),
     index.full, index.end,
     ...Array.from({ length: photoStops + 1 }, (_, i) => index.end + 1 + (m.photos * i) / photoStops),

@@ -41,7 +41,7 @@ export const STORY = {
     adopted: "Officially adopted by the *Choroideremia* *Research* *Foundation.*",
     press: "https://www.einpresswire.com/article/918493577/choroideremia-research-foundation-highlights-candle-a-patient-developed-resource-hub-advancing-access-to-chm-research",
     site: "https://candleforchm.org",
-    post: { slug: "candle-v2", label: "Read about Candle V2" },
+    post: { slug: "candle-v2", label: "Read how I rebuilt it" },
   },
   toyota: {
     build: { before: "At Toyota, I built", name: "a pipeline", line: "that turns written instructions into automated test scripts." },
@@ -173,7 +173,7 @@ function certificate(c: CertificationEntry): Row {
 /** The stored names of the skill groups are headings. These read well in the middle of a sentence. */
 const GROUP_NAME: Record<string, string> = {
   "Programming Languages": "languages",
-  "AI & Machine Learning": "AI",
+  "AI & Machine Learning": "AI libraries",
   "Backend & Data": "backend and data",
   Frontend: "frontend",
   "Developer Tools": "tools",

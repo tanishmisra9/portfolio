@@ -3,7 +3,8 @@ import { show, topIn, type Stage } from "./stage";
 
 /**
  * How text arrives and leaves, everywhere the same: lines come up with the scroll and settle, keep drifting slowly while
- * you read, and leave at the pace of the scroll, the top one a touch sooner. Sentences arrive word by word.
+ * you read, and leave at the pace of the scroll, the top one a touch sooner. Sentences arrive word by word, and several
+ * paragraphs as one: top to bottom in reading order, then whatever is under them.
  */
 interface Line {
   el: HTMLElement;
@@ -25,11 +26,20 @@ export function createLines(s: Stage, section: HTMLElement, rise?: number): Line
   const lines: Line[] = [...section.querySelectorAll<HTMLElement>("[data-line]")].map((el, i) => ({
     el,
     i,
-    from: Number(el.dataset.from ?? 0),
+    from: Number(el.dataset.from ?? i * 0.05),
     to: Number(el.dataset.to ?? 0),
     words: el.hasAttribute("data-words") ? [...el.querySelectorAll<HTMLElement>("[data-word]")] : null,
     gap: 0,
   }));
+  const paragraphs = lines.filter((l) => l.words && !l.el.dataset.from && !l.el.dataset.to);
+  const together = paragraphs.length > 1, pace = together ? 0.5 / paragraphs.reduce((n, l) => n + l.words!.length, 0) : 0.026, each = together ? 0.14 : 0.24;
+  if (together) {
+    let next = paragraphs[0].from;
+    for (const l of lines.slice(paragraphs[0].i)) {
+      l.from = next;
+      next += (l.words?.length ?? 0) * pace;
+    }
+  }
   return {
     layout() {
       for (const l of lines) l.gap = topIn(l.el, section) - s.nav;
@@ -38,7 +48,7 @@ export function createLines(s: Stage, section: HTMLElement, rise?: number): Line
       const { r, H, still } = s;
       if (!show(section, r > a && r < b)) return false;
       for (const { el, i, from, to, words, gap } of lines) {
-        const A = a + from + (from ? 0 : i * 0.05);
+        const A = a + from;
         const Q = to ? a + to : b;
         const t = part(r, A, A + 0.34), q = part(r, Q - 0.27, Q);
         const up = (1 - t) ** 2 * (words ? 0.06 : (rise ?? 0.13 + 0.02 * Math.min(i, 5)));
@@ -51,7 +61,7 @@ export function createLines(s: Stage, section: HTMLElement, rise?: number): Line
         show(el, r >= A && r < Q);
         el.style.opacity = String((words ? 1 : smooth(clamp(t * 1.6))) * (1 - smooth(part(q, 0.25, 0.82))) * clear);
         el.style.transform = still ? "" : `translateY(${y.toFixed(1)}px)`;
-        words?.forEach((w, j) => raise(w, still ? 1 : easeOut(part(r, A + 0.12 + j * 0.026, A + 0.36 + j * 0.026)), 0.42));
+        words?.forEach((w, j) => raise(w, still ? 1 : easeOut(part(r, A + 0.12 + j * pace, A + 0.12 + each + j * pace)), 0.42));
       }
       return true;
     },

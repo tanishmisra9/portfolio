@@ -44,7 +44,7 @@ export const DAY: Palette = {
   red: "#d9120e",
   floor: [[0.8, 0.065, 0.05], [0.44, 0.02, 0.03], [0.24, 0.012, 0.018]],
   glow: "#cc110d",
-  skills: "#fafaf9",
+  skills: "#c5d4bd",
   tray: "#c9c6bd",
   cap: "#ffffff",
   label: "#16161a",
@@ -64,7 +64,7 @@ export const DAY: Palette = {
   lane: "92,112,130",
   headlights: false,
   screen: { bg: "#f6f8fa", edge: "#8d9aa8", text: "#16202c", button: "#dbe3ea", icon: "#4b5c6c", on: "#16202c", onIcon: "#ffffff", tick: "#6d8092" },
-  sheets: { projects: "#f1f1ef", experience: "#e8e8e5", education: "#f1f1ef", certifications: "#e8e8e5" },
+  sheets: { projects: "#f2c3ae", experience: "#a8c5dc", education: "#e3c583", certifications: "#cfc0e4" },
   land: { sky: "243,205,160", sun: "#fff8e6", hills: ["#dcae8a", "#94756f", "#1d2c29"] },
 };
 
@@ -75,7 +75,7 @@ export const NIGHT: Palette = {
   red: "#860c0b",
   floor: [[0.42, 0.032, 0.032], [0.1, 0.008, 0.012], [0.74, 0.06, 0.045]],
   glow: "#6b0808",
-  skills: "#000000",
+  skills: "#12211a",
   tray: "#17171a",
   cap: "#2f2f35",
   label: "#f4f1ea",
@@ -95,6 +95,6 @@ export const NIGHT: Palette = {
   lane: "255,236,206",
   headlights: true,
   screen: { bg: "#141b33", edge: "#39415c", text: "#ffffff", button: "#2a3454", icon: "#9fb0d4", on: "#ffffff", onIcon: "#0b1020", tick: "#5b6b92" },
-  sheets: { projects: "#0d0d0d", experience: "#161616", education: "#0d0d0d", certifications: "#161616" },
+  sheets: { projects: "#2b1613", experience: "#0f2034", education: "#2e220c", certifications: "#21183a" },
   land: { sky: "62,84,130", sun: "#f1ecdc", hills: ["#22314f", "#141d34", "#070b15"] },
 };

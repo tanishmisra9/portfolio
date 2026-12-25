@@ -152,8 +152,12 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
           <section className="scene" data-el="hero">
             <h1 className="sr-only">Tanish Misra</h1>
             <p data-el="hero-text">
-              {home.hero.line}
-              {home.hero.small && <small>{home.hero.small}</small>}
+              <Words text={home.hero.line} stored />
+              {home.hero.small && (
+                <small>
+                  <Words text={home.hero.small} stored />
+                </small>
+              )}
             </p>
           </section>
           <Name />
