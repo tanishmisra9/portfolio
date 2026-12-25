@@ -1,43 +1,25 @@
 import type { Metadata } from "next";
-import { HomeIntroGateProvider } from "@/components/home-intro-gate";
-import { Hero } from "@/components/hero/hero";
-import { AboutContactSection } from "@/components/sections/about-contact-section";
-import { EducationSection } from "@/components/sections/education-section";
-import { ExperienceSection } from "@/components/sections/experience-section";
-import { ProjectsSection } from "@/components/sections/projects-section";
-import { SkillsSection } from "@/components/sections/skills-section";
+import { HomePage } from "@/components/home/home-page";
 import { getPublishedData } from "@/lib/site-content";
+import pkg from "../package.json";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const data = await getPublishedData();
-  const homeDescription = data.portfolio.heroSubtitle.replace(/\n+/g, " ");
+  const { portfolio } = await getPublishedData();
+  const title = "Tanish Misra", description = portfolio.heroSubtitle.replace(/\n+/g, " ");
   return {
-    title: "Tanish Misra",
-    description: homeDescription,
+    title,
+    description,
     openGraph: {
-      title: "Tanish Misra",
-      description: homeDescription,
+      title,
+      description,
       url: "https://tanishmisra.com",
       type: "website",
+      images: [{ url: "/home-preview.jpg", width: 1200, height: 630, alt: "Tanish Misra, in letters as wide as the page" }],
     },
+    twitter: { card: "summary_large_image" },
   };
 }
 
-export default async function HomePage() {
-  const { portfolio } = await getPublishedData();
-  return (
-    <HomeIntroGateProvider>
-      <main id="main-content" tabIndex={-1} className="relative z-0 isolate">
-        <Hero subtitle={portfolio.heroSubtitle} />
-        <ExperienceSection entries={portfolio.experience} />
-        <EducationSection entries={portfolio.education} />
-        <SkillsSection
-          skills={portfolio.skills}
-          certifications={portfolio.certifications}
-        />
-        <ProjectsSection projects={portfolio.projects} />
-        <AboutContactSection bio={portfolio.aboutBio} />
-      </main>
-    </HomeIntroGateProvider>
-  );
+export default async function Page() {
+  return <HomePage data={await getPublishedData()} version={pkg.version} />;
 }

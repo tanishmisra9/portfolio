@@ -108,7 +108,7 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
 
   return (
     <HomeClient className={`home ${sans.variable} ${serif.variable}`} sections={sections} resume={social.find((l) => l.label === "Resume")?.href} skills={home.skills} steps={toyota.steps}>
-      <main id="main-content" data-el="track">
+      <main id="main-content" tabIndex={-1} data-el="track">
         <i data-el="small" aria-hidden />
         <i data-el="large" aria-hidden />
         {/* Where links to a section land. The engine moves them to the right height. */}

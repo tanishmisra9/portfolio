@@ -2,7 +2,7 @@ import type { RGB } from "./math";
 
 /**
  * Everything that is drawn takes its color from one of two complete palettes: light mode is day, dark mode is night, from
- * the name to the footer. Text colors live in home.module.css; `npm run check:home` keeps the shared ones equal.
+ * the name to the footer. Text colors live in home.css; `npm run check:home` keeps the shared ones equal.
  * `floor`, `brew` and `foam` go straight into shaders, so they are 0 to 1.
  */
 export interface Palette {

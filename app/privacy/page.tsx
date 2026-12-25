@@ -16,7 +16,7 @@ export default async function PrivacyPage() {
       <h1 className="font-display text-4xl font-extrabold tracking-tight text-fg md:text-5xl">
         Privacy Policy
       </h1>
-      <p className="mt-2 text-sm text-muted">Last updated: November 22, 2026</p>
+      <p className="mt-2 text-sm text-muted">Last updated: December 24, 2026</p>
       <div className="mt-10 space-y-8 text-base text-muted">
         <p>
           This is a personal portfolio site. It has no accounts, no sign-up, and no forms, and it
@@ -33,10 +33,9 @@ export default async function PrivacyPage() {
         <section>
           <h2 className="mb-2 text-lg font-semibold text-fg">Cookies and local storage</h2>
           <p>
-            Visitors get no cookies. Your light/dark theme choice is saved in your browser&apos;s
-            local storage so it persists; it never leaves your device. The home page also remembers,
-            for the length of your tab, which letters last misbehaved in the name animation, so the
-            same ones don&apos;t repeat; that is cleared when you close the tab.
+            Visitors get no cookies. Your light/dark theme choice, and whether you turned the home
+            page&apos;s sound on, are saved in your browser&apos;s local storage so they persist; they
+            never leave your device.
           </p>
         </section>
         <section>

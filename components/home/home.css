@@ -37,8 +37,8 @@
   --paper: #0d0d0f;
   --brew: #fbe9cf;
   --word: #e2a062;
-  --lit: #fff;
-  --drive: #fff;
+  --lit: #ffffff;
+  --drive: #ffffff;
 }
 @media (min-width: 700px) {
   .home { --txt: 1.3125rem; }

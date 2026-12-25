@@ -77,7 +77,7 @@ function SocialItem({ link }: { link: SocialLink }) {
 /** Public footer on every page except /admin (own chrome), /f1 (full-screen intro) and the home page (its footer is its last scene). */
 export function SiteFooter({ social, version }: { social: SocialLink[]; version: string }) {
   const pathname = usePathname();
-  if (pathname?.startsWith("/admin") || pathname === "/f1" || pathname === "/next") return null;
+  if (pathname?.startsWith("/admin") || pathname === "/f1" || pathname === "/") return null;
   const links = footerLinks(social);
 
   return (
