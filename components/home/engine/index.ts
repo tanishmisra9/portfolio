@@ -72,7 +72,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
   const top = () => root.getBoundingClientRect().top + scrollY;
   const guide = createGuide(s, { signal, top, has: (id) => !["projects", "experience", "education", "certifications", "photos", "skills"].includes(id) || !!root.querySelector(`[id="${id}"]`), offer });
 
-  let deep: Deep | null = null, frame = 0, last = 0, turned = 0, jumping = false, background = "", closed = false, laid = false;
+  let deep: Deep | null = null, melts = 0, frame = 0, last = 0, turned = 0, jumping = false, background = "", closed = false, laid = false;
 
   function kick() {
     if (!frame && laid && !closed) frame = requestAnimationFrame(tick);
@@ -167,8 +167,12 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
 
     // The name, "really really like f1", the candle and the car screen share the canvas at the back.
     const parts = deep?.parts, inWall = r >= HEAD && f < F.zoom[1], inCandle = u > 7.85 && u < Z.stream[1], inToyota = u >= Z.dash[0] && u < Z.fall[1];
-    if (show(s.back.canvas, (r < HEAD && !parts?.melt) || inWall || inCandle || inToyota)) wipe(s, s.back);
-    const melt = name.draw(!!parts?.melt);
+    // The first 3D frames can take a moment to reach the screen. Until then the name also stays here, or it would blink.
+    const flat = r < HEAD && (!parts?.melt || melts < 6);
+    if (show(s.back.canvas, flat || inWall || inCandle || inToyota)) wipe(s, s.back);
+    if (flat) name.draw(false);
+    const melt = parts?.melt ? name.draw(true) : null;
+    if (melt) melts++;
     if (r < HEAD) moves = true;
     if (inWall && wall.draw()) moves = true;
     if (inCandle && candle.draw()) moves = true;
@@ -310,6 +314,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still, 
       e.preventDefault();
       if (!made || deep !== made || closed) return;
       deep = null;
+      melts = 0;
       s.deep = false;
       made.dispose(true);
       canvas.remove();

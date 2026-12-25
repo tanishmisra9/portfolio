@@ -116,7 +116,7 @@ html:has(.home) { font-size: 100%; overscroll-behavior-y: none; }
 /* A small line, a name as large as its space allows, then a sentence. `--ems` is about how wide the name is. */
 .home .text { position: absolute; left: var(--pad); right: var(--pad); top: calc(var(--nav) + 30px); }
 .home .before { font-weight: 600; font-size: clamp(1.5rem, 6.7vw, 2.5rem); line-height: 1.15; letter-spacing: -0.03em; }
-.home .name { width: max-content; margin-left: -0.03em; font-size: min(calc((100vw - 2 * var(--pad)) / var(--ems)), 17svh); line-height: 1.06; letter-spacing: -0.05em; white-space: nowrap; }
+.home .name { width: max-content; margin-left: -0.03em; font-size: min(calc((100vw - 2 * var(--pad)) * 0.88 / var(--ems)), 15svh); line-height: 1.06; letter-spacing: -0.05em; white-space: nowrap; }
 .home .say { font-weight: 600; font-size: var(--say); line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; }
 .home .text > .say, .home .turns { margin-top: 1.2svh; }
 .home .lead { font-weight: 600; font-size: clamp(1.25rem, min(5.6vw, 3svh), 1.875rem); line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
@@ -127,7 +127,7 @@ html:has(.home) { font-size: 100%; overscroll-behavior-y: none; }
 @media (min-aspect-ratio: 105/100) {
   .home .text { right: auto; width: 52vw; top: calc(var(--nav) + 6svh); }
   .home .before { font-size: clamp(1.625rem, min(2.9vw, 5.2svh), 3.625rem); }
-  .home .name { font-size: min(calc(var(--room, 50vw) / var(--ems)), 29svh); }
+  .home .name { font-size: min(calc(var(--room, 50vw) * 0.86 / var(--ems)), 25svh); }
   .home .lead { font-size: clamp(1.5rem, 2.5vw, 3rem); }
 }
 
@@ -181,13 +181,13 @@ html:has(.home) { font-size: 100%; overscroll-behavior-y: none; }
 .home [data-el="season"] { height: 300%; }
 .home [data-el="season-page"] > * { position: absolute; left: var(--pad); right: var(--pad); will-change: transform; }
 .home [data-el="season-page"] dt { font-weight: 500; }
-.home [data-el="season-page"] dd { width: max-content; margin: 0.02em 0 0 -0.03em; font-weight: 600; font-size: min(24.5vw, 17svh); line-height: 1; letter-spacing: -0.05em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.home [data-el="season-page"] dd { width: max-content; margin: 0.02em 0 0 -0.03em; font-weight: 600; font-size: min(20.5vw, 15svh); line-height: 1; letter-spacing: -0.05em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .home .source { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 12px; font-size: clamp(0.875rem, 3.9vw, 1.1875rem); white-space: nowrap; }
 @media (min-aspect-ratio: 105/100) {
   .home [data-el="telogify-before"] { font-size: clamp(1.625rem, min(2.9vw, 5.2svh), 3.625rem); }
   .home [data-el="telogify-line"] { right: auto; width: 66vw; font-size: var(--say); line-height: 1.08; }
   .home [data-el="season-page"] dt { font-size: calc(var(--txt) * 1.15); }
-  .home [data-el="season-page"] dd { font-size: min(19vw, 34svh); }
+  .home [data-el="season-page"] dd { font-size: min(15.5vw, 28svh); }
   .home [data-el="season-page"] dl:nth-of-type(even) { text-align: right; }
   .home [data-el="season-page"] dl:nth-of-type(even) dd { margin-left: auto; }
   .home .source { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; font-size: min(var(--txt), 4svh); }
@@ -195,24 +195,24 @@ html:has(.home) { font-size: 100%; overscroll-behavior-y: none; }
 
 /* ---------- coffee ---------- */
 .home [data-el="coffee-line"] { color: var(--brew); }
-.home [data-el="coffee-line"] h2 { position: absolute; left: var(--pad); right: var(--pad); top: calc(50svh + var(--nav) / 2); transform: translateY(-50%); font: 600 min(18.5vw, 13svh)/1 var(--home-serif), serif; letter-spacing: -0.035em; }
+.home [data-el="coffee-line"] h2 { position: absolute; left: var(--pad); right: var(--pad); top: calc(50svh + var(--nav) / 2); transform: translateY(-50%); font: 600 min(16vw, 11.5svh)/1 var(--home-serif), serif; letter-spacing: -0.035em; }
 .home [data-el="coffee-line"] h2 > :last-child [data-word] { color: var(--word); }
 .home br.wide { display: none; }
 .home [data-fact] { position: absolute; left: var(--pad); right: var(--pad); top: 0; color: var(--brew); will-change: transform; }
 .home [data-fact] dt { font-weight: 500; }
-.home [data-fact] dd { margin: 4px 0 0 -0.03em; font: 600 calc(var(--say) * 2.5)/1 var(--home-serif), serif; letter-spacing: -0.03em; white-space: nowrap; font-variant-numeric: lining-nums; }
-.home [data-fact] dd.word { font-size: min(calc(var(--say) * 2.5), 17.5vw); }
+.home [data-fact] dd { margin: 4px 0 0 -0.03em; font: 600 calc(var(--say) * 2.1)/1 var(--home-serif), serif; letter-spacing: -0.03em; white-space: nowrap; font-variant-numeric: lining-nums; }
+.home [data-fact] dd.word { font-size: min(calc(var(--say) * 2.1), 15vw); }
 .home [data-fact] dd.notes { max-width: 32ch; margin: 12px 0 0; font: 500 var(--txt)/1.4 var(--home-sans), sans-serif; letter-spacing: 0; white-space: normal; text-wrap: pretty; }
 .home .notes span { display: block; }
 @media (min-aspect-ratio: 105/100) {
   .home br.tall { display: none; }
   .home br.wide { display: inline; }
-  .home [data-el="coffee-line"] h2 { font-size: min(14.6vw, 35svh); line-height: 0.98; }
+  .home [data-el="coffee-line"] h2 { font-size: min(12.2vw, 29svh); line-height: 0.98; }
   .home [data-fact] { width: 60vw; right: auto; }
   .home [data-fact]:nth-child(odd) { left: auto; right: var(--pad); text-align: right; }
   .home [data-fact] dt { font-size: calc(var(--txt) * 1.15); }
-  .home [data-fact] dd { font-size: min(21vw, 30svh); line-height: 0.95; }
-  .home [data-fact] dd.word { font-size: min(15vw, 23svh); }
+  .home [data-fact] dd { font-size: min(17vw, 25svh); line-height: 0.95; }
+  .home [data-fact] dd.word { font-size: min(12.5vw, 19svh); }
   .home [data-fact] dd.notes { max-width: 30ch; margin-top: 3svh; font-size: calc(var(--txt) * 1.15); }
   .home [data-fact]:nth-child(odd) .notes { margin-left: auto; }
 }
