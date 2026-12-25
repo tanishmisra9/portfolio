@@ -160,7 +160,8 @@ export function buildTimeline(m: Measured): Timeline {
     [toR(6.7), deep(1.02)],
     [deep(2.7), hold.candle[0] + 0.42],
     [hold.candle[1] + 0.03, hold.toyota[0] + 0.08],
-    [hold.toyota[1] + 0.05, hold.grid[0] + 0.3],
+    // Where the last of its paragraphs and the link have arrived.
+    [hold.toyota[1] + 0.05, hold.grid[0] + 0.72],
     ...(m.kinds ? ([[hold.grid[1] + 0.03, hold.keys[0] + 0.38], [hold.keys[1] + 0.03, index.full]] as const) : ([[hold.grid[1] + 0.03, index.full]] as const)),
     [index.end + 0.3, index.end + 1],
     [toR(Z.rise[0]) + 0.02, toR(Z.contact[1])],
