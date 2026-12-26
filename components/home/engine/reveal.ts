@@ -99,7 +99,12 @@ export function createArrival(s: Stage, big: HTMLElement[], small: HTMLElement[]
 /** A word that changes: the old one leaves upward, the new one follows it in, and the rest of the line makes room. */
 export function createSwap(s: Stage, box: HTMLElement) {
   let shown: string | null = null;
-  return (text: string) => {
+  /** Again after a late font: the word it was measured for has other letters now. */
+  const measure = () => {
+    const word = box.lastElementChild as HTMLElement | null;
+    if (word) box.style.width = `${word.offsetWidth / parseFloat(getComputedStyle(box).fontSize)}em`;
+  };
+  const to = (text: string) => {
     if (shown === text) return;
     const first = shown === null, old = box.lastElementChild as HTMLElement | null;
     shown = text;
@@ -115,6 +120,7 @@ export function createSwap(s: Stage, box: HTMLElement) {
       old.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-.35em)" }], { ...how, duration: 260 }).onfinish = () => old.remove();
       next.animate([{ opacity: 0, transform: "translateY(.4em)" }, { opacity: 1, transform: "none" }], { ...how, delay: 90 });
     }
-    box.style.width = `${next.offsetWidth / parseFloat(getComputedStyle(box).fontSize)}em`;
+    measure();
   };
+  return { to, measure };
 }

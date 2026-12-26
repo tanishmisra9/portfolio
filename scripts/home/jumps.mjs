@@ -215,6 +215,18 @@ const cases = {
     }
     return [sizes[0] === sizes[1], sizes[0] === sizes[1] ? "" : "sizes differ"];
   },
+  async "the group on the keyboard is as wide as its word when fonts come late"() {
+    const { browser, page } = await open({ url: "about:blank" });
+    let held = 0;
+    await page.route("**/*.woff2", async (r) => { held++; await sleep(5000); await r.continue().catch(() => {}); });
+    await page.setViewportSize(wide);
+    await page.goto(`${URL_}#skills`, { waitUntil: "commit" });
+    await page.waitForSelector(".home[data-live]");
+    await sleep(8000);
+    const [box, word] = await page.evaluate(() => { const e = document.querySelector('[data-el="kind"]'); return [e, e.lastElementChild].map((o) => o.getBoundingClientRect().width); });
+    await browser.close();
+    return [held > 0 && word > 0 && Math.abs(box - word) < 1.5, `room for ${box.toFixed(1)}, word ${word.toFixed(1)}`];
+  },
   async "the coffee headline is readable at a normal pace"() {
     const { browser, page } = await open(wide);
     await ready(page);

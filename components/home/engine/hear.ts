@@ -147,7 +147,7 @@ export function createHearing(s: Stage, h: Heard, signal: AbortSignal) {
       bed("crackle", easeOut(part(r, k0 - 0.03, k0 + 0.38)) * (1 - smooth(part(leave, 0.02, 0.3))) * open * (u < 13 ? 1 : 0) * 0.35, 1, 0.25);
 
       // The car screen: a soft tone as the button presses itself. On the wall, the one test that fails and then passes.
-      const grid = easeInOut(part(u, ...Z.grid)), clock = loop(s), press = turned("press", still ? 0 : Math.floor(clock + 0.64)), tests = wallTime(s), again = retry(wide);
+      const grid = easeInOut(part(u, ...Z.grid)), clock = loop(s), press = turned("press", still ? 0 : Math.floor(clock + 0.64) % 3), tests = wallTime(s), again = retry(wide);
       if (press !== null && smooth(part(u, ...Z.dash)) > 0.8 && grid < 0.1 && awake > 0.5) hit("press", { gain: 0.24, take: Math.floor(clock), x: wide ? 0.35 : 0 });
       if (pass("fails", tests, again.fails + 0.03) > 0 && grid > 0.5) hit("fail", { gain: 0.26, x: wide ? 0.3 : 0 });
       if (pass("passes", tests, again.passes + 0.03) > 0 && grid > 0.5) hit("pass", { gain: 0.26, x: wide ? 0.3 : 0 });

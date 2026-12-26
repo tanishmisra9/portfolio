@@ -67,6 +67,7 @@ export function createSkills(s: Stage, groups: SkillGroup[]) {
   return {
     layout() {
       fit();
+      name.measure();
       lines.layout();
     },
     on,
@@ -108,7 +109,7 @@ export function createSkills(s: Stage, groups: SkillGroup[]) {
         k.lit += (color - k.lit) * follow(dt, 12);
         if (Math.abs(k.v) > 0.01 || Math.abs(down - k.down) > 0.01 || Math.abs(color - k.lit) > 0.01 || s.time - k.at < 1.2) busy = true;
       });
-      if (live) name(groups[finger >= 0 ? (keys[finger]?.kind ?? lit) : lit].name);
+      if (live) name.to(groups[finger >= 0 ? (keys[finger]?.kind ?? lit) : lit].name);
       return busy && live;
     },
     /** What is under a finger or mouse at this point of the stage. */
