@@ -7,7 +7,7 @@ import { isSnowSeason } from "@/lib/snow-season";
 const rng = (min: number, max: number) => Math.random() * (max - min) + min;
 
 /**
- * The Snowfall album's flakes, falling slowly over every public page in the holidays. All CSS (`.snow` in globals.css), so
+ * The Snowfall album's flakes, falling over every public page in the holidays. All CSS (`.snow` in globals.css), so
  * nothing runs per frame. Made after mount: the pages are static, so only the browser knows today's date.
  */
 export function Snow() {
@@ -18,7 +18,7 @@ export function Snow() {
     if (!isSnowSeason(new Date())) return;
     setFlakes(
       Array.from({ length: window.innerWidth < 768 ? 22 : 45 }, () => {
-        const size = rng(4, 8), fall = rng(9, 18);
+        const size = rng(4, 8), fall = rng(6, 12);
         return {
           left: `${rng(0, 100)}%`,
           width: size,
