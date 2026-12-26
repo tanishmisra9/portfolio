@@ -17,7 +17,7 @@ import { createTelogify } from "./scenes/telogify";
 import { createToyota } from "./scenes/toyota";
 import { createWall } from "./scenes/wall";
 import { show, wipe, type Stage } from "./stage";
-import { buildTimeline, F, HEAD, samePlace, toF, Z, type StopId } from "./timeline";
+import { buildTimeline, F, HEAD, samePlace, toF, WALL, Z, type StopId } from "./timeline";
 
 export interface EngineOptions {
   skills: SkillGroup[];
@@ -433,7 +433,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
   const stopOf = (e: Element): number | null => {
     const { tl } = s, home = e.closest<HTMLElement>("[data-el]")?.dataset.el;
     if (home === "f1") return tl.stop.f1;
-    if (home === "season-page" || home === "season") return tl.toR(Z.lean[0]);
+    if (home === "season-page" || home === "season") return F.up[1] + WALL + tl.season;
     if (home === "candle") return tl.hold.candle[0] + 1.65;
     if (home === "retry") return tl.hold.grid[0] + 0.9;
     if (home === "photos-all") return tl.index.end + 1 + tl.photos;

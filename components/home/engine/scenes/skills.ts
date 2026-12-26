@@ -116,7 +116,7 @@ export function createSkills(s: Stage, groups: SkillGroup[]) {
       s.kick();
     },
     draw() {
-      if (groups.length) lines.draw(s.tl.hold.keys[0] - 0.04, s.tl.hold.keys[1] + 0.12);
+      if (groups.length) lines.draw(s.tl.hold.keys[0] - 0.04, s.tl.hold.keys[1] + 0.16);
     },
   };
 }

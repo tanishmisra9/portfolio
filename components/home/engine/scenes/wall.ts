@@ -86,7 +86,7 @@ export function createWall(s: Stage) {
       const dy = size * 0.94, top = (H + nav) / 2 + size * 0.25, left = measure("really", size).actualBoundingBoxLeft, step = measure("really ", size).width;
       const rows = Math.max(2, Math.round(step / dy)), n = 1 + rows * Math.round((H * 1.3 + baseline - big * cap - top - 2 * dy) / dy / rows), lines = n + 1;
       const start = edge + measure("I", size).actualBoundingBoxLeft, gap = measure("I ", size).width;
-      words = [{ whole: true, text: "I", x: start, y: top, row: 0, dark: false, at: 0, from: 0.55, seed: 0.3 }];
+      words = [{ whole: true, text: "I", x: start, y: top, row: 0, dark: false, at: 0, from: 0.5, seed: 0.3 }];
       for (let i = 0; i < k - 1; i++) words.push({ whole: true, text: "really", x: start + gap + i * step, y: top, row: 0, dark: false, at: 0, from: 0.6 + i * 0.05, seed: seeded(i + 77) });
       for (let i = k; i < lines * k; i++) {
         const line = Math.floor(i / k), row = Math.floor((line - 1) / rows);

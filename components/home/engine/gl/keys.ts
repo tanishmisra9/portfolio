@@ -153,7 +153,9 @@ export async function buildKeys(s: Stage, renderer: THREE.WebGLRenderer, env: TH
       camera.aspect = W / H;
       camera.position.set(0, Math.sin(pitch) * far, Math.cos(pitch) * far);
       camera.lookAt(0, 0, 0);
-      camera.setViewOffset(W, H, 0, -H * drop, W, V);
+      // Between two groups only this moves, so the scroll always does something.
+      const drift = s.still ? 0 : 0.07 * (0.5 - part(s.r, ...s.tl.hold.keys));
+      camera.setViewOffset(W, H, 0, -H * (drop + drift), W, V);
       // It comes up from below in one piece and leaves the same way.
       tray.position.set(0, -0.55 - away * 9, away * 17);
       tray.material.color.set(look.tray);

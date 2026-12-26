@@ -217,7 +217,7 @@ export function createName(s: Stage) {
       letters.forEach((o, i) => Object.assign(melt.boxes[i], { x: W / 2 + (o.x - W / 2) * g, y: middle + (o.y - middle) * g, kx: o.kx * g, ky: o.ky * g }));
       melt.neck = unit * mix(wide ? 0.12 : 0.06, wide ? 0.34 : 0.24, sag) * smooth(part(r, 0.1, 0.32));
       melt.grow = unit * (wide ? 0.05 : 0.035) * smooth(part(r, 0.24, 0.48));
-      const drop = easeInOut(part(r, 0.5, 0.76)), fall = part(r, 0.62, HEAD - 0.01) ** 1.6, size = unit * (wide ? 0.12 : 0.11);
+      const drop = easeInOut(part(r, 0.5, 0.76)), fall = part(r, 0.62, HEAD + 0.02) ** 1.6, size = unit * (wide ? 0.12 : 0.11);
       const loose = smooth(part(r, 0.27, 0.46)), ph = mix(pooled * 1.12, size * (1 + 0.5 * fall), drop);
       const give = still ? 0 : ph * (wide ? 0.34 : 0.3) + melt.grow;
       const pw = mix(W / 2 - s.col - give * smooth(part(r, 0.34, 0.5)), size, drop);

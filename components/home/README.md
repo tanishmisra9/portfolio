@@ -19,6 +19,7 @@ One long scroll, drawn as you go: the name melts into a ball, then a wall of "re
 - **A key gets its logo by the word on it** (`engine/gl/icons.ts`). C, spaCy and pgvector have none on purpose.
 - **Posts are linked by slug** (`post` in `STORY`) and only while they are published.
 - **The subtitle rides the name.** Its words take their height and tilt from the letters above and below (`ride` in `scenes/name.ts`), on the same springs.
+- **No scroll without an effect.** Every step of the scroll moves something you can see, at any pace. A pause for reading slows down or keeps drifting, it never stops, and one move starts where the last one ends. `scripts/home/effect.mjs` fails on any 50 px that show nothing.
 - **The coffee facts hold.** Scene time slows around each one (`FACT_RESTS`, `FACT_HOLD` in `timeline.ts`); without it a flick went past all three.
 - **Several paragraphs arrive as one**, top to bottom (`createLines` in `reveal.ts`).
 - **Two clocks.** `r` is scroll in screens; `u` is scene time. Scenes are written in `u`; `buildTimeline` decides how much scroll each stretch takes, from measured content. Never compare a scroll position with a `u` number.

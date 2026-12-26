@@ -33,14 +33,15 @@ export function createFooter(s: Stage, c: Ctx) {
         sized = true;
       }
       wipe(s, c);
-      const z = part(u, ...Z.rise), g = c.createLinearGradient(0, 0, 0, H * 0.56);
+      // The sun is still rising when the page ends, or the last bit of scroll would do nothing.
+      const z = part(u, ...Z.rise), sun = part(u, mix(...Z.rise, 0.16), Z.end), g = c.createLinearGradient(0, 0, 0, H * 0.56);
       g.addColorStop(0, `rgba(${land.sky},0)`);
       g.addColorStop(1, `rgba(${land.sky},${smooth(part(z, 0.12, 0.8))})`);
       c.fillStyle = g;
       c.fillRect(0, 0, W, V);
       c.fillStyle = land.sun;
       c.beginPath();
-      c.arc(W * (wide ? 0.7 : 0.68), mix(V + H * 0.12, H * 0.33, smooth(part(z, 0.16, 1))), H * 0.055, 0, 7);
+      c.arc(W * (wide ? 0.7 : 0.68), mix(V + H * 0.12, H * 0.33, mix(sun, smooth(sun), 0.6)), H * 0.055, 0, 7);
       c.fill();
       for (let l = 0; l < 3; l++) {
         const e = easeOut(part(z, l * 0.11, 0.7 + l * 0.15)), y0 = l === 2 ? H - tall - H * 0.02 : mix(H * 0.5, H - tall, l * 0.45), down = (1 - e) * (H * 0.72 + l * H * 0.12 + V - H);

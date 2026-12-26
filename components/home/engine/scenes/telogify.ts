@@ -89,10 +89,10 @@ export function createTelogify(s: Stage, drive: Drive, liquid: Liquid) {
         words.forEach((w, i) => raise(w, still ? 1 : easeOut(part(f, F.go[0] + 0.62 + i * 0.045, F.go[0] + 0.92 + i * 0.045)), 0.42));
       }
       /* The season in a few figures. They pass at the speed of the scroll while their digits come in, the name of each one a
-         little behind. They leave with the scroll, and the ice lands in the room they leave. When the coffee drains on the
+         little behind. They leave with the scroll, never stopping, and the ice lands in the room they leave. When the coffee drains on the
          way back, each one rises again once the surface has gone past it. */
       if (!show(season, on && up > 0)) return;
-      const past = r - s.tl.toR(Z.lean[0]), off = clamp(r - F.up[1] - WALL, 0, long) * H + Math.max(0, past) * H;
+      const past = r - s.tl.toR(Z.lean[0]), off = Math.max(0, r - F.up[1] - WALL) * H;
       // On a phone the figures set off a little faster, so no empty screen passes between them and the sentence.
       const from = (1 - up - (wide || still ? 0 : 0.95 * up * (1 - up) ** 2)) * (H - nav + 12), drains = liquid.homeward && liquid.cap >= 0.6, surface = liquid.top * H;
       parts.forEach((el, i) => {

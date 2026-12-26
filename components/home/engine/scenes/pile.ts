@@ -96,7 +96,7 @@ export function createPile(s: Stage, liquid: Liquid) {
   };
 
   const stepRear = (dt: number, p: number, wet: boolean): boolean => {
-    const T = s.V, want = Math.ceil(rear.length * part(p, 0.46, 0.94) ** 1.3), g = T * FALL;
+    const T = s.V, want = Math.ceil(rear.length * part(p, 0.46, 1) ** 1.3), g = T * FALL;
     let live = false;
     sinceRear += dt;
     if (!wet) liftOut(rear, want, dt);
@@ -291,7 +291,7 @@ export function createPile(s: Stage, liquid: Liquid) {
         return on || liquid.cap > 0.05;
       }
       // A few first, then more and more of them.
-      const p = part(u, ...Z.lean), want = Math.ceil(loose.length * part(p, 0.42, 0.94) ** 1.35), g = T * FALL, steps = 4, h = dt / steps, wet = liquid.amount > 0.02 && u < Z.coffee[1];
+      const p = part(u, ...Z.lean), want = Math.ceil(loose.length * part(p, 0.42, 1) ** 1.35), g = T * FALL, steps = 4, h = dt / steps, wet = liquid.amount > 0.02 && u < Z.coffee[1];
       sinceLoose += dt;
       if (!wet) liftOut(loose, want, dt);
       loose.forEach((o, i) => {
