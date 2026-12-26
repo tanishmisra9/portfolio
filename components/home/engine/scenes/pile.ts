@@ -62,7 +62,7 @@ interface Pictures {
  * back before the coffee has come lifts them out again, the last one first.
  */
 export function createPile(s: Stage, liquid: Liquid) {
-  let rear: Rear[] = [], loose: Loose[] = [], pictures: Pictures[] = [], radius = 1, half = 1, sinceLoose = 0, sinceRear = 0, back = 0;
+  let rear: Rear[] = [], loose: Loose[] = [], pictures: Pictures[] = [], radius = 1, half = 1, sinceLoose = 0, sinceRear = 0, back = 0, runs = 0;
   const set = (o: Cube, to: IcePhase) => {
     if (o.phase !== to) o.phase = move(ICE_PHASE, o.phase, to);
   };
@@ -237,7 +237,7 @@ export function createPile(s: Stage, liquid: Liquid) {
     },
     /** Eight cubes seen from different sides, drawn once each in four materials. */
     async build(pause: () => Promise<void>) {
-      const { look, dpr } = s, size = half * PICTURE, next: Pictures[] = [];
+      const { look, dpr } = s, size = half * PICTURE, next: Pictures[] = [], run = ++runs;
       for (let i = 0; i < 8; i++) {
         const a = 0.5 + 0.14 * i, b = (i % 2 ? -1 : 1) * (0.42 + 0.3 * seeded(i + 3)), ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
         const p = CORNERS.map(([X, Y, Q]) => {
@@ -270,7 +270,8 @@ export function createPile(s: Stage, liquid: Liquid) {
         next.push({ cold: picture(look.ice, true), wet: picture(look.iceWet, false), coldRear: picture(look.iceRear, true), wetRear: picture(look.iceWetRear, false) });
         await pause();
       }
-      pictures = next;
+      // A theme switch can overtake a resize. Only the latest one counts.
+      if (run === runs) pictures = next;
     },
     /** `back`: negative while the reader is scrolling up. Returns whether anything moves. */
     step(dt: number, direction: number): boolean {

@@ -1,4 +1,4 @@
-// Jumps, focus and slow or odd visits: each case is a bug this page once had. All cases run at the same time.
+// Jumps, focus and slow or odd visits: each case is a bug this page once had. Eight cases run at the same time.
 import { readdirSync, readFileSync } from "node:fs";
 import { check, finish, open, sleep, URL_ } from "./open.mjs";
 
@@ -176,14 +176,139 @@ const cases = {
     await browser.close();
     return [three.length > 0 && alive === 0, `${made} made, ${alive} left`];
   },
+  async "a window that only gets narrower is measured again"() {
+    const { browser, page } = await open(wide);
+    await ready(page);
+    await page.setViewportSize({ width: 1100, height: 860 });
+    await sleep(800);
+    const [css, drawn] = await page.evaluate(() => { const c = document.querySelector('canvas[data-el="back"]'); return [c.clientWidth, Math.round(c.width / Math.min(2, devicePixelRatio))]; });
+    await browser.close();
+    return [Math.abs(css - 1100) < 20 && Math.abs(css - drawn) < 2, `${css} wide, drawn for ${drawn}`];
+  },
+  async "fonts that come late are measured again"() {
+    const sizes = [];
+    for (const late of [false, true]) {
+      const { browser, page } = await open({ url: `${URL_}legal` });
+      if (late) {
+        // Fresh fonts, five seconds late.
+        await page.route("**/*.woff2", async (r) => { await sleep(5000); await r.continue().catch(() => {}); });
+      }
+      await page.setViewportSize(wide);
+      await page.goto(URL_, { waitUntil: "commit" });
+      await page.waitForSelector(".home[data-live]");
+      await sleep(late ? 8000 : 2500);
+      sizes.push(await page.evaluate(() => [...document.querySelectorAll(".home h2, .home h2 *")].map((e) => getComputedStyle(e).fontSize).join() + document.querySelector('[data-el="track"]').offsetHeight));
+      await browser.close();
+    }
+    return [sizes[0] === sizes[1], sizes[0] === sizes[1] ? "" : "sizes differ"];
+  },
+  async "the coffee headline is readable at a normal pace"() {
+    const { browser, page } = await open(wide);
+    await ready(page);
+    await to(page, "telogify", 0.5);
+    await page.mouse.move(700, 500);
+    await page.evaluate(() => {
+      const e = document.querySelector('[data-el="coffee-line"]'), box = e.firstElementChild;
+      window.__seen = 0;
+      let last = performance.now();
+      const look = (now) => { if (!e.hasAttribute("data-off") && Math.max(...[e, box].map((o) => +(o.style.opacity || 0))) > 0.8) window.__seen += now - last; last = now; requestAnimationFrame(look); };
+      requestAnimationFrame(look);
+    });
+    const end = await page.evaluate(() => document.getElementById("candle").getBoundingClientRect().top + scrollY);
+    // Eight tenths of a screen per second.
+    const from = await y(page), start = Date.now();
+    for (let sent = from; sent < end;) {
+      const due = from + ((Date.now() - start) / 1000) * 0.8 * 860;
+      await page.mouse.wheel(0, due - sent);
+      sent = due;
+      await sleep(30);
+    }
+    const seen = Math.round(await page.evaluate(() => window.__seen));
+    await browser.close();
+    return [seen > 500, `${seen} ms`];
+  },
+  async "tapping the name plays no radio"() {
+    const { browser, page } = await open({ width: 412, height: 839, hasTouch: true, init: () => {
+      window.__plays = 0;
+      HTMLMediaElement.prototype.play = () => { window.__plays++; return Promise.resolve(); };
+    } });
+    await ready(page);
+    for (let i = 0; i < 3; i++) { await page.touchscreen.tap(200, 330); await sleep(120); }
+    await sleep(300);
+    const plays = await page.evaluate(() => window.__plays);
+    await browser.close();
+    return [plays === 0, `${plays} played`];
+  },
+  async "without 3D after a change of motion setting, the text is there"() {
+    const { browser, page } = await open({ ...wide, init: () => {
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...a) { return type === "webgl2" && window.__no3d ? null : get.call(this, type, ...a); };
+    } });
+    await page.waitForSelector(".home[data-live]:not([data-flat])");
+    await page.evaluate(() => { window.__no3d = true; });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await sleep(2500);
+    const flat = await page.evaluate(() => document.querySelector(".home").hasAttribute("data-flat"));
+    await browser.close();
+    return [flat];
+  },
+  async "photos that failed come back after turning the phone"() {
+    const { browser, page } = await open({ width: 390, height: 844, url: `${URL_}legal` });
+    const failed = new Set();
+    await page.route("**/_next/image*", (r) => {
+      const u = r.request().url();
+      if (failed.has(u)) return r.continue();
+      failed.add(u);
+      return r.fulfill({ status: 504 });
+    });
+    await page.goto(URL_);
+    await ready(page);
+    await to(page, "photos", 0.6);
+    await sleep(500);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await sleep(500);
+    await to(page, "photos", 0.6);
+    // The server makes the sizes again, a few at a time.
+    const count = () => page.evaluate(() => {
+      const on = [...document.querySelectorAll("[data-ratio] img")].filter((i) => i.closest("[data-ratio]").offsetWidth && getComputedStyle(i.closest("[data-ratio]")).display !== "none");
+      return [on.length, on.filter((i) => !i.naturalWidth && (i.complete || i.loading === "eager")).length];
+    });
+    let [all, broken] = [0, 1];
+    for (let i = 0; i < 25 && broken; i++) { await sleep(1000); [all, broken] = await count(); }
+    await browser.close();
+    return [all > 0 && broken === 0, `${broken} of ${all} broken`];
+  },
+  async "3D that is taken away and given back keeps one context"() {
+    const { browser, page } = await open({ ...wide, init: () => {
+      window.__gl = [];
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...a) { const c = get.call(this, type, ...a); if (type === "webgl2" && c && !window.__gl.includes(c)) window.__gl.push(c); return c; };
+    } });
+    await page.waitForSelector(".home[data-live]:not([data-flat])");
+    await page.evaluate(async () => {
+      const x = window.__gl.at(-1).getExtension("WEBGL_lose_context");
+      x.loseContext();
+      await new Promise((done) => setTimeout(done, 500));
+      x.restoreContext();
+    });
+    await sleep(500);
+    await page.waitForSelector(".home[data-live]:not([data-flat])");
+    const [made, alive] = await page.evaluate(() => [window.__gl.length, window.__gl.filter((c) => !c.isContextLost()).length]);
+    await browser.close();
+    return [made === 2 && alive === 1, `${made} made, ${alive} alive`];
+  },
 };
 
-const only = process.argv[2];
-await Promise.all(Object.entries(cases).filter(([name]) => !only || name.includes(only)).map(async ([name, run]) => {
-  try {
-    check(name, ...(await run()));
-  } catch (e) {
-    check(name, false, e.message.split("\n")[0]);
+const only = process.argv[2], left = Object.entries(cases).filter(([name]) => !only || name.includes(only));
+// Eight at a time: with every browser open at once, slow frames look like bugs.
+await Promise.all(Array.from({ length: 8 }, async () => {
+  for (let next; (next = left.shift());) {
+    const [name, run] = next;
+    try {
+      check(name, ...(await run()));
+    } catch (e) {
+      check(name, false, e.message.split("\n")[0]);
+    }
   }
 }));
 finish();

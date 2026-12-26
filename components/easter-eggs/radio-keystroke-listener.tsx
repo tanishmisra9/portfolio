@@ -24,7 +24,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 function isInteractiveTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   // [data-quote]: a /quotes figure, tapped to see its author; quick taps there must not count towards the triple tap.
-  // [data-taps]: the home page's keyboard, which is there to be tapped quickly.
+  // [data-taps]: the home page's name, ice and keyboard, which are there to be tapped quickly.
   return target.closest('a, button, [role="button"], input, textarea, select, article, [data-quote], [data-taps]') !== null;
 }
 

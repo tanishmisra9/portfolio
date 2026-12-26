@@ -118,13 +118,23 @@ export function createPhotos(s: Stage) {
       wall.hidden = false;
       for (const p of photos) {
         const img = p.link.querySelector("img");
-        if (p.row < 0 || !img) continue;
-        // The first visitor after a deploy waits for the resizing, and that can time out. A photo that failed is asked for again.
-        let tries = 0;
-        img.addEventListener("error", () => {
-          if (++tries <= 3) setTimeout(() => img.isConnected && (img.srcset = img.srcset), tries * 2500);
-        });
-        img.setAttribute("loading", "eager");
+        if (!img) continue;
+        // The first visitor after a deploy waits for the resizing, and that can time out. A photo that failed is asked for again,
+        // by hand: Safari remembers that an address failed, and Firefox does nothing when it is set a second time.
+        const again = (tries: number) => setTimeout(async () => {
+          if (!img.isConnected) return;
+          const got = await fetch(img.currentSrc, { cache: "reload" }).then((r) => (r.ok ? r.blob() : null), () => null);
+          if (got) {
+            const url = URL.createObjectURL(got);
+            img.addEventListener("load", () => URL.revokeObjectURL(url), { once: true });
+            // In this order, or Safari also asks for the address in between.
+            img.src = url;
+            img.removeAttribute("srcset");
+          } else if (tries < 3) again(tries + 1);
+        }, tries * 2500);
+        img.addEventListener("error", () => again(1), { once: true });
+        // The rest are not on the wall now, but turning the phone can bring them in.
+        if (p.row >= 0) img.setAttribute("loading", "eager");
       }
     },
     /** Tab stops once per album, at the photo that can be seen best: some slide away before their row is up. */

@@ -76,7 +76,7 @@ html:has(.home) { overscroll-behavior-y: none; }
 
 /* ---------- the stage: one screen that stays while the page scrolls ---------- */
 .home [data-el="track"] { position: relative; display: block; height: 4000svh; }
-.home :is([data-el="small"], [data-el="large"]) { position: absolute; top: 0; visibility: hidden; }
+.home :is([data-el="small"], [data-el="large"]) { position: absolute; top: 0; width: 100%; visibility: hidden; }
 .home [data-el="small"] { height: 100svh; }
 .home [data-el="large"] { height: 100lvh; }
 .home [data-stop] { position: absolute; top: 0; }

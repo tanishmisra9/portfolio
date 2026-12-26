@@ -73,7 +73,7 @@ async function fontsReady(el: HTMLElement) {
   // Only the first family: asking for the whole list also downloads every fallback in it, 989 kB for one of them.
   const [font] = getComputedStyle(el).fontFamily.split(",");
   await Promise.race([
-    Promise.allSettled([300, 600, 700, 800].map((weight) => document.fonts.load(`${weight} 40px ${font}`))),
+    Promise.allSettled([300, 400, 500, 600, 700, 800].map((weight) => document.fonts.load(`${weight} 40px ${font}`))),
     new Promise((done) => setTimeout(done, 3000)),
   ]);
 }

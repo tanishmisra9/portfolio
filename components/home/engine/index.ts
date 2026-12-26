@@ -214,7 +214,8 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     candle.drawText();
     toyota.drawText();
     skills.draw();
-    stage.toggleAttribute("data-taps", skills.on());
+    // Things that are fun to tap quickly. Three taps anywhere else play a team radio clip.
+    stage.toggleAttribute("data-taps", skills.on() || r < HEAD || inLiquid);
     sheets.draw();
     photos.draw();
     footer.draw();
@@ -248,15 +249,18 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     }, laid ? 180 : 0);
   };
 
+  const sharpness = () => Math.min(2, devicePixelRatio || 1);
   /** Measures and places everything. Cheap enough to run while the window is being dragged. */
   function layout() {
+    // It may be on its way to a place in the old timeline.
+    guide.stop();
     const old = s.tl.marks, at = laid ? clamp((scrollY - top()) / s.H, 0, s.tl.length) : null;
     s.W = root.clientWidth;
     s.H = el("small").offsetHeight;
     s.V = el("large").offsetHeight;
     // The same test as in home.css.
     s.wide = matchMedia("(min-aspect-ratio: 105/100)").matches;
-    s.dpr = Math.min(2, devicePixelRatio || 1);
+    s.dpr = sharpness();
     s.unit = Math.min(s.W, s.H * 0.6);
     s.nav = document.querySelector<HTMLElement>("[data-site-header]")?.offsetHeight ?? 81;
     s.edge = el("telogify-before").offsetLeft;
@@ -296,7 +300,10 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
   const resized = () => {
     // On the way out of the page the observer reports a size of nothing.
     if (!root.isConnected || !root.clientWidth) return;
-    if (root.clientWidth === s.W && el("small").offsetHeight === s.H && el("large").offsetHeight === s.V) return;
+    if (root.clientWidth === s.W && el("small").offsetHeight === s.H && el("large").offsetHeight === s.V && sharpness() === s.dpr) return;
+    again();
+  };
+  const again = () => {
     layout();
     draw();
     s.kick();
@@ -325,7 +332,11 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
       root.toggleAttribute("data-flat", true);
       s.kick();
     }, { signal });
-    canvas.addEventListener("webglcontextrestored", () => void goDeep(), { signal });
+    canvas.addEventListener("webglcontextrestored", () => {
+      // The browser is ready for 3D again, but in this canvas. A new one takes over, so this one lets go.
+      context.getExtension("WEBGL_lose_context")?.loseContext();
+      void goDeep();
+    }, { signal });
     try {
       const { createDeep } = await import("./gl");
       if (closed) return;
@@ -480,6 +491,13 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
       const size = new ResizeObserver(resized);
       size.observe(root.querySelector('[data-el="small"]')!);
       size.observe(root.querySelector('[data-el="large"]')!);
+      // Another screen can be sharper at the same size.
+      addEventListener("resize", resized, { signal });
+      // On a slow connection the page starts in the fallback font. Everything is measured again once the real one is here.
+      const own = s.sans.split(",")[0].replace(/["']/g, "").trim();
+      document.fonts.addEventListener("loadingdone", (e) => {
+        if (e.fontfaces.some((f) => f.family.replace(/["']/g, "") === own) && root.isConnected && root.clientWidth) again();
+      }, { signal });
       const theme = new MutationObserver(() => {
         const look = night() ? NIGHT : DAY;
         if (look === s.look) return;
@@ -509,6 +527,8 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
       life.abort();
       deep?.dispose();
       deep = null;
+      // The next engine starts without 3D, and may stay without.
+      root.toggleAttribute("data-flat", true);
     },
   };
 }

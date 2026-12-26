@@ -48,12 +48,12 @@ export function createLiquid(s: Stage) {
       return me.top + mix(me.heights[n], me.heights[n + 1], i - n) * clamp(s.W / s.H, 0.5, 1) + 0.009 * Math.sin(X * 6 + s.time * 1.3) + 0.005 * Math.sin(X * 13 - s.time * 1.9);
     },
     drained: () => part(s.r, s.tl.toR(Z.lean[0]), s.tl.coffeeLine),
-    /** `iceReady`: the ice has landed. It waits for that, but not for ever. Returns true when it had to jump. */
+    /** `iceReady`: the ice has landed. It waits for that, but not for ever, and not once the headline in the coffee is due. Returns true when it had to jump. */
     step(dt: number, iceReady: boolean): boolean {
       let to = me.homeward ? Math.min(me.cap, amountAt(mix(1.16, -0.46, me.drained()))) : poured(s.u);
       const ready = me.homeward || iceReady;
       waited = ready || to <= 0 ? 0 : waited + dt;
-      if (!s.still && !ready && me.amount < 0.05 && waited < 2.7 && to < 1.6) to = 0;
+      if (!s.still && !ready && me.amount < 0.05 && waited < 2.7 && to < 0.3) to = 0;
       if (s.still || Math.abs(to - me.amount) > 1.6) {
         me.amount = to;
         me.v = 0;
