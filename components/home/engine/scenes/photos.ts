@@ -120,10 +120,12 @@ export function createPhotos(s: Stage) {
         const img = p.link.querySelector("img");
         if (!img) continue;
         // The first visitor after a deploy waits for the resizing, and that can time out. A photo that failed is asked for again,
-        // by hand: Safari remembers that an address failed, and Firefox does nothing when it is set a second time.
+        // by hand: Safari remembers that an address failed, and Firefox does nothing when it is set a second time. The formats
+        // are the ones the browser asked for itself, so the picture the server has been making meanwhile is the one that comes.
+        // ponytail: it keeps this size if the window grows later. Reloading the page brings the larger one.
         const again = (tries: number) => setTimeout(async () => {
           if (!img.isConnected) return;
-          const got = await fetch(img.currentSrc, { cache: "reload" }).then((r) => (r.ok ? r.blob() : null), () => null);
+          const got = await fetch(img.currentSrc, { cache: "reload", headers: { Accept: "image/avif,image/webp,*/*" } }).then((r) => (r.ok ? r.blob() : null), () => null);
           if (got) {
             const url = URL.createObjectURL(got);
             img.addEventListener("load", () => URL.revokeObjectURL(url), { once: true });

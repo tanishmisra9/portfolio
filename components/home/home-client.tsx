@@ -27,9 +27,11 @@ export function HomeClient({ className, skills, steps, children }: { className: 
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     let gone = false, turn = 0;
     const run = async () => {
-      const mine = ++turn;
+      const mine = ++turn, fonts = loadFonts(el);
+      let late = true;
+      void fonts.then(() => (late = false));
       try {
-        const [{ createEngine }] = await Promise.all([import("./engine"), fontsReady(el)]);
+        const [{ createEngine }] = await Promise.all([import("./engine"), Promise.race([fonts, new Promise((done) => setTimeout(done, 3000))])]);
         if (gone || mine !== turn) return;
         // Too late: they are reading the plain page, and the other one has everything somewhere else.
         if (el.dataset.plain === "late" && scrollY > 0) return;
@@ -41,6 +43,9 @@ export function HomeClient({ className, skills, steps, children }: { className: 
         await new Promise((done) => setTimeout(done));
         if (gone || mine !== turn) return;
         engine.current.start();
+        // On a slow connection the page starts in the fallback font, and is measured again once the real one is here.
+        // Not with the `loadingdone` event: Safari does not send it.
+        if (late) void fonts.then(() => !gone && mine === turn && engine.current?.refit());
       } catch (e) {
         if (gone) return;
         console.error("home: showing the plain page", e);
@@ -69,11 +74,8 @@ export function HomeClient({ className, skills, steps, children }: { className: 
 }
 
 /** What is measured and drawn on canvas needs the real letters. A font that will not load must not hold the page up. */
-async function fontsReady(el: HTMLElement) {
+function loadFonts(el: HTMLElement) {
   // Only the first family: asking for the whole list also downloads every fallback in it, 989 kB for one of them.
   const [font] = getComputedStyle(el).fontFamily.split(",");
-  await Promise.race([
-    Promise.allSettled([300, 400, 500, 600, 700, 800].map((weight) => document.fonts.load(`${weight} 40px ${font}`))),
-    new Promise((done) => setTimeout(done, 3000)),
-  ]);
+  return Promise.allSettled([300, 400, 500, 600, 700, 800].map((weight) => document.fonts.load(`${weight} 40px ${font}`)));
 }

@@ -185,18 +185,31 @@ const cases = {
     await browser.close();
     return [Math.abs(css - 1100) < 20 && Math.abs(css - drawn) < 2, `${css} wide, drawn for ${drawn}`];
   },
+  async "a sharper screen at the same size is drawn sharper"() {
+    const { browser, page, engine } = await open(wide);
+    // Only Chromium can change this while a page is open.
+    if (engine !== "chromium") { await browser.close(); return [true, "Chromium only"]; }
+    await ready(page);
+    const cdp = await page.context().newCDPSession(page), width = () => page.evaluate(() => document.querySelector('canvas[data-el="back"]').width);
+    const before = await width();
+    await cdp.send("Emulation.setDeviceMetricsOverride", { ...wide, deviceScaleFactor: 2, mobile: false });
+    await sleep(800);
+    const after = await width();
+    await browser.close();
+    return [after === before * 2, `${before} -> ${after}`];
+  },
   async "fonts that come late are measured again"() {
     const sizes = [];
     for (const late of [false, true]) {
-      const { browser, page } = await open({ url: `${URL_}legal` });
-      if (late) {
-        // Fresh fonts, five seconds late.
-        await page.route("**/*.woff2", async (r) => { await sleep(5000); await r.continue().catch(() => {}); });
-      }
+      // From an empty page: any other one of the site would leave the fonts in the cache.
+      const { browser, page } = await open({ url: "about:blank" });
+      let held = 0;
+      if (late) await page.route("**/*.woff2", async (r) => { held++; await sleep(5000); await r.continue().catch(() => {}); });
       await page.setViewportSize(wide);
       await page.goto(URL_, { waitUntil: "commit" });
       await page.waitForSelector(".home[data-live]");
       await sleep(late ? 8000 : 2500);
+      if (late && !held) return [false, "no font was late"];
       sizes.push(await page.evaluate(() => [...document.querySelectorAll(".home h2, .home h2 *")].map((e) => getComputedStyle(e).fontSize).join() + document.querySelector('[data-el="track"]').offsetHeight));
       await browser.close();
     }

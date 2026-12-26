@@ -119,6 +119,8 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     const dt = clamp((now - last) / 1000 || 0.016, 0.001, 0.05);
     last = now;
     if (!still) s.time += dt;
+    // Another screen can be sharper at the same size, and no event says so.
+    if (sharpness() !== s.dpr) resized();
     let busy = guide.step(now, dt);
     const goal = wanted(), before = s.r, was = s.u;
     let r = Math.abs(goal - before) > 2 || still ? goal : before + (goal - before) * follow(dt, goal > 3.1 && goal < 5.3 ? 9 : 16);
@@ -224,7 +226,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
 
   /* ---------- size ---------- */
   /** Work that takes a while is done in slices, and dropped when the window changes again. */
-  let work = 0, workTimer = 0;
+  let work = 0, workTimer = 0, layouts = 0;
   const slices = (id: number | null): Pause => () =>
     new Promise((go, stop) => {
       setTimeout(() => (closed || (id !== null && id !== work) ? stop(new DOMException("no longer wanted", "AbortError")) : go()));
@@ -252,6 +254,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
   const sharpness = () => Math.min(2, devicePixelRatio || 1);
   /** Measures and places everything. Cheap enough to run while the window is being dragged. */
   function layout() {
+    layouts++;
     // It may be on its way to a place in the old timeline.
     guide.stop();
     const old = s.tl.marks, at = laid ? clamp((scrollY - top()) / s.H, 0, s.tl.length) : null;
@@ -343,10 +346,10 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
       made = await createDeep(s, context, name.letters, drive, groups);
       slot.append(canvas);
       deep = made;
-      const size = [s.W, s.H, s.V, s.dpr].join();
+      const before = layouts;
       await made.build(slices(null));
       if (deep !== made) return;
-      if (size !== [s.W, s.H, s.V, s.dpr].join()) await made.resize(slices(null));
+      if (before !== layouts) await made.resize(slices(null));
       s.deep = true;
       root.toggleAttribute("data-flat", false);
       s.kick();
@@ -491,13 +494,6 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
       const size = new ResizeObserver(resized);
       size.observe(root.querySelector('[data-el="small"]')!);
       size.observe(root.querySelector('[data-el="large"]')!);
-      // Another screen can be sharper at the same size.
-      addEventListener("resize", resized, { signal });
-      // On a slow connection the page starts in the fallback font. Everything is measured again once the real one is here.
-      const own = s.sans.split(",")[0].replace(/["']/g, "").trim();
-      document.fonts.addEventListener("loadingdone", (e) => {
-        if (e.fontfaces.some((f) => f.family.replace(/["']/g, "") === own) && root.isConnected && root.clientWidth) again();
-      }, { signal });
       const theme = new MutationObserver(() => {
         const look = night() ? NIGHT : DAY;
         if (look === s.look) return;
@@ -516,6 +512,10 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
         theme.disconnect();
       });
       void goDeep();
+    },
+    /** The letters have changed: measure everything again. */
+    refit() {
+      if (!closed && root.clientWidth) again();
     },
     destroy() {
       if (closed) return;
