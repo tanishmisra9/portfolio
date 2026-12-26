@@ -31,9 +31,10 @@ const landing = (at: number) => (at < 0.7 ? (0.3 * (0.7 - at)) / 0.6 : 0.7 - at)
  */
 export function createSheets(s: Stage) {
   const root = s.el("index"), lip = s.el("index-lip");
+  // Not known yet: the engine before this one may have left a sheet faded back.
   const sheets: Sheet[] = IDS.flatMap((id) => {
     const el = root.querySelector<HTMLElement>(`[data-sheet="${id}"]`);
-    return el ? [{ id, el, inner: el.firstElementChild as HTMLElement, top: 0, curve: 0, covered: 0 }] : [];
+    return el ? [{ id, el, inner: el.firstElementChild as HTMLElement, top: 0, curve: NaN, covered: NaN }] : [];
   });
   const entries: Entry[] = sheets.flatMap((sheet) =>
     [...sheet.el.querySelectorAll<HTMLElement>("h2,[data-entry]")].map((el) => {

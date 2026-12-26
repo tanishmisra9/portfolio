@@ -278,6 +278,36 @@ const cases = {
     await browser.close();
     return [!before && after, `gone at the top: ${before}, at Telogify: ${after}`];
   },
+  async "sheets already read are still there after a change of motion setting"() {
+    const { browser, page } = await open(wide);
+    await ready(page);
+    const faded = () => page.evaluate(() => [...document.querySelectorAll("[data-sheet] > :first-child")].filter((e) => getComputedStyle(e).opacity < 0.5).length);
+    await to(page, "certifications");
+    const before = await faded();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await sleep(2500);
+    await to(page, "projects", 0.3);
+    const after = await faded();
+    await browser.close();
+    return [before > 0 && after === 0, `faded back: ${before} before, ${after} after`];
+  },
+  async "with reduced motion, keys come back up"() {
+    const { browser, page } = await open({ ...wide, reducedMotion: "reduce", init: () => {
+      addEventListener("DOMContentLoaded", () => document.head.append(Object.assign(document.createElement("style"), { textContent: ".snow { display: none; }" })));
+    } });
+    await ready(page);
+    await to(page, "skills");
+    const look = async () => (await page.screenshot()).toString("base64");
+    const before = await look();
+    await page.mouse.move(720, 560);
+    await sleep(500);
+    const held = await look();
+    await page.mouse.move(720, 20);
+    await sleep(500);
+    const after = await look();
+    await browser.close();
+    return [held !== before && after === before, `pressed: ${held !== before}, back as it was: ${after === before}`];
+  },
   async "photos that failed come back after turning the phone"() {
     const { browser, page } = await open({ width: 390, height: 844, url: `${URL_}legal` });
     const failed = new Set();

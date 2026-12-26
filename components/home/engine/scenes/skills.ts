@@ -36,6 +36,8 @@ export function createSkills(s: Stage, groups: SkillGroup[]) {
     return Math.min(n - 1, Math.floor(part(s.r, s.tl.kindAt(0), s.tl.kindAt(n)) * n));
   };
   const ring = (keys: KeyState[], k: KeyState) => {
+    // It spreads by the clock, which stands still with reduced motion.
+    if (s.still) return 0;
     let w = 0;
     for (const o of keys) {
       const t = s.time - o.at;
