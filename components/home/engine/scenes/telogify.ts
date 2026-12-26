@@ -1,4 +1,4 @@
-import { clamp, easeOut, part, smooth } from "../math";
+import { easeOut, part, smooth } from "../math";
 import type { Drive } from "../drive";
 import { raise } from "../reveal";
 import { fitLine, show, type Stage } from "../stage";
