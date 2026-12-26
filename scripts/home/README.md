@@ -12,6 +12,7 @@ What `npm run check:home` cannot see. Only the scroll grading runs in CI.
 | `fallbacks.mjs` | No JavaScript, no WebGL, reduced motion: missing text, frames drawn at rest, console errors, sideways scroll. |
 | `jumps.mjs` | A header that differs from the other pages, focus after arriving at a section, invisible photos taking clicks, scrolling behind the menu, broken hashes, old browsers, an engine that arrives late, leaks, width-only resizes, late fonts, the coffee headline at a normal pace, taps that set off the radio, photos that failed. A word after the name runs only the matching cases. Run it from the repo root. |
 | `effect.mjs` (`npm run check:scroll`) | Any 50 px of scroll that show nothing, or 150 px that show hardly anything. See below. |
+| `sound.mjs` | Sound before the first press, or none after it; a silent scene; a sound that lasts at rest (only the candle may, softly); a burst after a jump; a car engine without a car; a stall on the first press. `VERBOSE=1` prints how loud each half screen is. |
 | `leave.mjs` | Anything still alive after leaving and returning ten times: listeners, frames, timers, observers, WebGL contexts, audio. |
 
 ## No scroll without an effect

@@ -2,6 +2,7 @@ import type { SkillGroup } from "../content";
 import { createDrive } from "./drive";
 import type { Deep, Pause } from "./gl";
 import { createGuide } from "./guide";
+import { createHearing } from "./hear";
 import { clamp, follow, hex, mix, mixRgb, part, smooth, type RGB } from "./math";
 import { DAY, NIGHT } from "./palette";
 import { createCandle } from "./scenes/candle";
@@ -65,6 +66,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
   const telogify = createTelogify(s, drive, liquid), coffee = createCoffee(s, liquid, pile), candle = createCandle(s, ground), toyota = createToyota(s, ground, steps);
   const skills = createSkills(s, groups), sheets = createSheets(s), photos = createPhotos(s), footer = createFooter(s, land);
   const figures = [...telogify.figures, ...coffee.figures];
+  const hearing = createHearing(s, { drive, name, liquid, pile, figures, skills, sheets, photosTitle: photos.title, footerText: footer.text }, signal);
   const top = () => root.getBoundingClientRect().top + scrollY;
   const guide = createGuide(s, { signal, top });
 
@@ -156,7 +158,10 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     if (draw()) busy = true;
     // Drawing is what tells a figure to start.
     if (figures.some((o) => o.k < o.to)) busy = true;
+    hearing.step(dt, deep);
+    if (hearing.busy) busy = true;
     if (busy && !still) kick();
+    else hearing.hush();
   }
 
   /** Draws the page as it is now. Returns whether something on it moves by itself. */
@@ -500,7 +505,13 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
       last = performance.now();
       s.kick();
       addEventListener("scroll", s.kick, { passive: true, signal });
-      document.addEventListener("visibilitychange", s.kick, { signal });
+      document.addEventListener("visibilitychange", () => {
+        hearing.sleep(document.hidden);
+        s.kick();
+      }, { signal });
+      for (const n of ["click", "touchend", "keydown"]) addEventListener(n, hearing.wake, { capture: true, passive: true, signal });
+      // They may have come here by a link on another page of the site.
+      if (navigator.userActivation?.hasBeenActive) void hearing.wake();
       const size = new ResizeObserver(resized);
       size.observe(root.querySelector('[data-el="small"]')!);
       size.observe(root.querySelector('[data-el="large"]')!);
@@ -535,6 +546,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
       clearTimeout(workTimer);
       clearTimeout(releaseTimer);
       life.abort();
+      hearing.close();
       deep?.dispose();
       deep = null;
       // The next engine starts without 3D, and may stay without.

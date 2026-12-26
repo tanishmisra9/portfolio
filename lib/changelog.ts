@@ -5,6 +5,60 @@ export type Release = { version: string; date: string; changes: string[] };
 
 export const CHANGELOG: Release[] = [
   {
+    version: "3.2.0",
+    date: "2026-12-26",
+    changes: ["The home page has sound as you scroll. It starts after your first click, tap or key press."],
+  },
+  {
+    version: "3.1.3",
+    date: "2026-12-26",
+    changes: [
+      "With reduced motion, sections you've already passed no longer turn up empty when the setting changes, and pressed keys come back up.",
+    ],
+  },
+  {
+    version: "3.1.2.1",
+    date: "2026-12-26",
+    changes: ["The candle now rises in front of the last of the coffee instead of appearing from nowhere."],
+  },
+  {
+    version: "3.1.2",
+    date: "2026-12-26",
+    changes: [
+      "Every bit of scroll on the home page now does something; the halt between Telogify and the ice is gone.",
+      "In browsers without 3D, the F1 part moves as you scroll, and the opening line no longer stays behind after a jump.",
+    ],
+  },
+  {
+    version: "3.1.1",
+    date: "2026-12-25",
+    changes: [
+      "Photos that fail to load on the home page are tried again.",
+      "The home page measures itself again when its fonts arrive late, the window changes width or it moves to a sharper screen.",
+      "The coffee headline stays long enough to read, and tapping the name quickly no longer plays a team radio clip.",
+    ],
+  },
+  {
+    version: "3.1.0.1",
+    date: "2026-12-25",
+    changes: ["The wall of \"really\" now ends in a full line."],
+  },
+  {
+    version: "3.1.0",
+    date: "2026-12-25",
+    changes: [
+      "The line between my two names now moves with them.",
+      "The coffee facts hold for a moment, so a quick scroll no longer skips them.",
+      "Projects, experience, education and certifications each have their own color again, and links have more room.",
+      "The Toyota text appears from top to bottom instead of sentence by sentence.",
+    ],
+  },
+  {
+    version: "3.0.1",
+    date: "2026-12-25",
+    changes: ["The home page and footer fit low windows, such as a phone held sideways."],
+  },
+  {
     version: "3.0.0",
     date: "2026-12-25",
     changes: [

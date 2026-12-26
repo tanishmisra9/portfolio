@@ -233,3 +233,5 @@ export function createName(s: Stage) {
   };
 }
 export type NameScene = ReturnType<typeof createName>;
+/** Used by the sound: how much the skin is moving. */
+export const unrest = (skin: { v: Float32Array }) => skin.v.reduce((a, v) => a + Math.abs(v), 0) / SKIN_POINTS;
