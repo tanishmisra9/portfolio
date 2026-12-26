@@ -44,7 +44,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     if (!c) throw new Error("home: no 2D canvas");
     return c;
   };
-  const track = el("track"), stage = el("stage"), slot = el("deep"), land = paper("land");
+  const track = el("track"), stage = el("stage"), headline = el("f1").querySelector("h2")!, slot = el("deep"), land = paper("land");
   const night = () => document.documentElement.classList.contains("dark");
   const s: Stage = {
     root, el, W: 0, H: 0, V: 0, dpr: 1, wide: false, nav: 81, unit: 1, edge: 24, col: 24, look: night() ? NIGHT : DAY, still, time: 0, r: 0, u: 0, f: 0, dr: 0,
@@ -162,23 +162,26 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
   /** Draws the page as it is now. Returns whether something on it moves by itself. */
   function draw(): boolean {
     const { r, u, f, tl, still: rest } = s, go = part(f, ...F.go);
+    // The zoom fills the page a little before it ends. Without a car behind it, nothing would show for the rest of it.
+    const opened = F.zoom[1] - (s.deep ? 0 : 0.22);
     let moves = false;
-    const color = u >= 15.2 ? (r > tl.index.full - 0.02 ? s.look.paper : s.look.skills) : r < HEAD || f <= F.zoom[1] ? s.look.paper : u < 7 ? s.look.red : ground(u);
+    const color = u >= 15.2 ? (r > tl.index.full - 0.02 ? s.look.paper : s.look.skills) : r < HEAD || f <= opened ? s.look.paper : u < 7 ? s.look.red : ground(u);
     if (color !== background) stage.style.background = background = color;
 
     // The name, "really really like f1", the candle and the car screen share the canvas at the back.
-    const parts = deep?.parts, inWall = r >= HEAD && f < F.zoom[1], inCandle = u > 7.85 && u < Z.stream[1], inToyota = u >= Z.dash[0] && u < Z.fall[1];
+    const parts = deep?.parts, inWall = r >= HEAD && f < opened, inCandle = u > 7.85 && u < Z.stream[1], inToyota = u >= Z.dash[0] && u < Z.fall[1];
     // The first 3D frames can take a moment to reach the screen. Until then the name also stays here, or it would blink.
     const flat = r < HEAD && (!parts?.melt || melts < 6);
     if (show(s.back.canvas, flat || inWall || inCandle || inToyota)) wipe(s, s.back);
-    if (flat) name.draw(false);
+    // Also further down: without 3D nothing else takes the opening line away after a jump.
+    if (flat || !parts?.melt) name.draw(false);
     const melt = parts?.melt ? name.draw(true) : null;
     if (melt) melts++;
     if (r < HEAD) moves = true;
     if (inWall && wall.draw()) moves = true;
     if (inCandle && candle.draw()) moves = true;
     if (inToyota && toyota.draw()) moves = true;
-    root.toggleAttribute("data-front", f < F.zoom[1]);
+    root.toggleAttribute("data-front", f < opened);
 
     // One 3D scene at a time.
     const inCar = f > F.zoom[0] + 0.2 && go < 1 && u < Z.lean[1], inKeys = groups.length > 0 && u > Z.keyIn[0] && u < Z.drop[1];
@@ -193,7 +196,12 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     }
     if (inCar && s.deep) moves = true;
 
-    if (show(el("f1"), f > 2.95 && f < F.go[0] + 0.12)) el("f1").style.opacity = String(part(f, 2.95, 3.15) * (1 - part(f, F.go[0] - 0.12, F.go[0] + 0.1)));
+    // Without the car the headline has the floor to itself: it crosses it with the scroll, until Telogify comes.
+    const [from, out] = s.deep ? [2.95, F.go[0]] : [opened - 0.05, F.go[0] + 0.25];
+    if (show(el("f1"), f > from && f < out + 0.12)) {
+      el("f1").style.opacity = String(part(f, from, from + 0.2) * (1 - part(f, out - 0.12, out + 0.1)));
+      headline.style.transform = `translateY(${(mix(0.62, -0.04, part(f, from, out + 0.1)) * s.H).toFixed(1)}px)`;
+    }
     telogify.draw(s.dr < 0);
 
     const icy = pile.any(), pouring = u > 3 && (u > Z.lean[0] || icy) && (u < Z.coffee[0] || (liquid.homeward && u < 7));

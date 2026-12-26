@@ -19,8 +19,8 @@ const mute = () => {
 
 export async function open({ width = 440, height = 840, url = URL_, init, ...context } = {}) {
   const engine = process.env.ENGINE ?? "chromium", browser = await playwright[engine].launch(
-    // The real graphics card. Without it Chromium draws in software and warns about that.
-    engine === "chromium" ? { channel: "chromium", args: ["--enable-gpu", "--ignore-gpu-blocklist", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {},
+    // The real graphics card. Without it Chromium draws in software and warns about that. The machines at GitHub have none.
+    engine === "chromium" ? { channel: "chromium", args: ["--enable-gpu", "--ignore-gpu-blocklist", ...(process.platform === "darwin" ? ["--use-angle=metal"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])] } : {},
   );
   const page = await (await browser.newContext({ viewport: { width, height }, ...context })).newPage();
   await page.addInitScript(mute);

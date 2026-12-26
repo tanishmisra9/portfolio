@@ -1,0 +1,76 @@
+# No scroll without an effect: grades the home page on every push that can change it. See scripts/home/README.md.
+name: Scroll
+
+on:
+  push:
+    paths: ["app/**", "components/**", "lib/**", "db/**", "types/**", "public/**", "scripts/home/**", "*.ts", "*.mjs", "package*.json", ".github/workflows/scroll.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scroll-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The content is made up, so there is no database and no secret in here.
+  DATABASE_URL: postgresql://test:test@test.invalid/test
+  PLAYWRIGHT: "1.66.1"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      cases: ${{ steps.cases.outputs.cases }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm i --no-save playwright@$PLAYWRIGHT
+      - id: cases
+        run: echo "cases=$(node scripts/home/effect.mjs --list)" >> "$GITHUB_OUTPUT"
+      # Fetching the fonts from Google fails now and then.
+      - run: npx next build || npx next build || npx next build
+        env:
+          NODE_OPTIONS: --require ${{ github.workspace }}/scripts/home/content-fixture.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: page
+          path: |
+            .next
+            !.next/cache
+          include-hidden-files: true
+          retention-days: 1
+
+  grade:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        case: ${{ fromJSON(needs.build.outputs.cases) }}
+    name: ${{ matrix.case }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm i --no-save playwright@$PLAYWRIGHT && npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: page
+          path: .next
+      - run: |
+          NODE_OPTIONS="--require $PWD/scripts/home/content-fixture.cjs" npx next start -p 3000 &
+          timeout 60 sh -c 'until curl -sf -o /dev/null localhost:3000; do sleep 1; done'
+          VERBOSE=1 node scripts/home/effect.mjs "$CASE"
+        env:
+          CASE: ${{ matrix.case }}

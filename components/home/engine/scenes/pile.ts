@@ -104,7 +104,7 @@ export function createPile(s: Stage, liquid: Liquid) {
       if (i < want && o.phase === "away" && sinceRear > 1.3 / rear.length) {
         sinceRear = 0;
         set(o, "in");
-        Object.assign(o, { y: -half * (1.8 + seeded(i + 13) * 0.8), vy: T * 0.12, under: 0, touched: false, asleep: false });
+        Object.assign(o, { y: -half * (1.8 + seeded(i + 13) * 0.8), vy: T * 0.4, under: 0, touched: false, asleep: false });
       }
       if (o.phase === "draining") set(o, "in");
       if (o.phase === "away") return;
@@ -298,7 +298,7 @@ export function createPile(s: Stage, liquid: Liquid) {
         if (i < want && o.phase === "away" && sinceLoose > 0.04) {
           sinceLoose = 0;
           set(o, "in");
-          Object.assign(o, { x: o.x0, y: -o.r * 1.4 - seeded(i + 41) * T * 0.22, vx: (seeded(i + 17) - 0.5) * unit * 0.32, vy: T * 0.12, vturn: (seeded(i + 29) - 0.5) * 8, calm: 0, asleep: false, touched: false, under: 0, jolts: 0, age: 0 });
+          Object.assign(o, { x: o.x0, y: -o.r * 1.4 - seeded(i + 41) * T * 0.22, vx: (seeded(i + 17) - 0.5) * unit * 0.32, vy: T * 0.4, vturn: (seeded(i + 29) - 0.5) * 8, calm: 0, asleep: false, touched: false, under: 0, jolts: 0, age: 0 });
         }
         if (o.phase === "draining") set(o, "in");
       });

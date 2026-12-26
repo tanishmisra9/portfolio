@@ -1,6 +1,6 @@
 # Home page browser checks (dev-only)
 
-What `npm run check:home` cannot see. Not run in CI.
+What `npm run check:home` cannot see. Only the scroll grading runs in CI.
 
 **Setup.** Playwright is not a project dependency: `npm i --no-save playwright && npx playwright install`.
 
@@ -11,5 +11,15 @@ What `npm run check:home` cannot see. Not run in CI.
 | `keyboard.mjs` | A Tab stop that is off the screen, covered, see-through or has no focus ring, at three sizes. |
 | `fallbacks.mjs` | No JavaScript, no WebGL, reduced motion: missing text, frames drawn at rest, console errors, sideways scroll. |
 | `jumps.mjs` | A header that differs from the other pages, focus after arriving at a section, invisible photos taking clicks, scrolling behind the menu, broken hashes, old browsers, an engine that arrives late, leaks, width-only resizes, late fonts, the coffee headline at a normal pace, taps that set off the radio, photos that failed. A word after the name runs only the matching cases. Run it from the repo root. |
-| `effect.mjs` | Any 50 px of scroll that show nothing: down, up, and slowly over the ice, on a desktop and a phone. A word after the name runs only the matching cases, `VERBOSE=1` prints every step. Chromium. All six at once open twelve browsers, about a minute. |
+| `effect.mjs` (`npm run check:scroll`) | Any 50 px of scroll that show nothing, or 150 px that show hardly anything. See below. |
 | `leave.mjs` | Anything still alive after leaving and returning ten times: listeners, frames, timers, observers, WebGL contexts, audio. |
+
+## No scroll without an effect
+
+`effect.mjs` grades that rule. It goes through the page 50 px at a time, down, up, slowly, quickly and turning around, on a desktop and a phone, by day, and without 3D. `VERBOSE=1` prints the score of every step: how much of the page changed, per thousand.
+
+- **What counts.** Two pages run on one made-up clock, one a step behind. Only what differs between them came from the scroll. Comparing a page with itself a moment later does not work: falling ice, smoke and the flame change it anyway.
+- **The control cases** keep both pages in step, and they must then look identical. If a control fails, something runs on the real clock (a timer, a CSS animation, a random number) and no other result can be trusted. Fix that first.
+- **When it fails**, it says where, in screens from the nearest section. Close the gap: start one move where the last one ends, or let the scene drift. Do not lower `LEAST` or `CLEAR`.
+- **A new scene** is graded without doing anything. If it behaves differently after a turn, widen `part` in the `turning` case.
+- **In CI** (`.github/workflows/scroll.yml`) every push that can change the page builds it with made-up content (`content-fixture.cjs`: no database, no secrets) and grades each case on its own machine. Here it runs against whatever `URL` serves, so also against the real content. Both matter: a gap can depend on how long the text is.

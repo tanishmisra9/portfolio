@@ -201,7 +201,7 @@ export function createName(s: Stage) {
       if (!shader) {
         const c = s.back;
         c.fillStyle = s.look.ink;
-        c.globalAlpha = 1 - smooth(part(r, 0.5, HEAD - 0.06));
+        c.globalAlpha = 1 - smooth(part(r, 0.5, HEAD + 0.02));
         for (const o of letters) {
           c.save();
           c.translate(o.x, o.y);

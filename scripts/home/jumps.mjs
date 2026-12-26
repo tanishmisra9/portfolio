@@ -265,6 +265,19 @@ const cases = {
     await browser.close();
     return [flat];
   },
+  async "without 3D the opening line does not stay behind after a jump"() {
+    const { browser, page } = await open({ ...wide, init: () => {
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...a) { return /webgl/.test(type) ? null : get.call(this, type, ...a); };
+    } });
+    await ready(page);
+    const off = () => page.evaluate(() => document.querySelector('[data-el="hero"]').hasAttribute("data-off"));
+    const before = await off();
+    await to(page, "telogify");
+    const after = await off();
+    await browser.close();
+    return [!before && after, `gone at the top: ${before}, at Telogify: ${after}`];
+  },
   async "photos that failed come back after turning the phone"() {
     const { browser, page } = await open({ width: 390, height: 844, url: `${URL_}legal` });
     const failed = new Set();

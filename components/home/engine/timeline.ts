@@ -95,7 +95,9 @@ export function buildTimeline(m: Measured): Timeline {
   // With nothing in it, a part of the page takes no scroll.
   const keys = m.kinds ? 1.75 : 0.02, sheets = Math.max(1.1, m.index);
   const steps: Step[] = [
-    [0.55, 0.55], [0.56, WALL + 0.01, "wall"], [2, 1.44], [2, 3.6], [3.65, 0.35 + m.season + PAUSE], [4.35, 0.64],
+    [0.55, 0.55], [0.56, WALL + 0.01, "wall"], [2, 1.44], [2, 3.6], [3.65, 0.35 + m.season + PAUSE], [4.2, 0.5],
+    // By now the page is full. The last cubes land above its top edge, where nobody sees them, so they take hardly any scroll.
+    [4.35, 0.03],
     // Straight to where the surface reaches the page: below it, scroll would do nothing.
     [6.06, 0.02], [6.53, 0.5],
     [6.58, 0.12], [6.66, 0.6], [6.72, 0.12],

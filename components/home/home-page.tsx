@@ -294,7 +294,7 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
                 </span>
               </h2>
               {/* The keyboard is a drawing. This is what it says, for everyone who cannot see it. */}
-              <ul data-el="skill-list">
+              <ul data-el="skill-list" data-line>
                 {home.skills.map((g) => (
                   <li key={g.name}>
                     <span>{g.name}:</span> {g.keys.map((k) => k.label).join(", ")}
