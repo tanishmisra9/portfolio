@@ -152,6 +152,10 @@ export async function createSound(ac: AudioContext, signal: AbortSignal) {
       whineGain.gain.setTargetAtTime(0.012 * pull, t, 0.1);
       pan.pan.setTargetAtTime(clamp(x, -1, 1) * 0.6, t, 0.08);
     },
+    /** Whether anything that lasts can be heard. */
+    get sounding() {
+      return running > 0 || [...beds.values()].some((b) => b.level > 0);
+    },
     /** Everything that lasts dies away. */
     hush() {
       for (const k of beds.keys()) me.bed(k, 0, 1, 0.15);

@@ -53,7 +53,7 @@ export function createHearing(s: Stage, h: Heard, signal: AbortSignal) {
   return {
     /** Still has something to fade out. */
     get busy() {
-      return !!playing() && rest < 3;
+      return !!playing()?.sounding;
     },
     /**
      * There is no button: the first click, tap or key press on the page starts it, because browsers allow no sound before
