@@ -169,17 +169,17 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     if (color !== background) stage.style.background = background = color;
 
     // The name, "really really like f1", the candle and the car screen share the canvas at the back.
-    const parts = deep?.parts, inWall = r >= HEAD && f < opened, inCandle = u > 7.85 && u < Z.stream[1], inToyota = u >= Z.dash[0] && u < Z.fall[1];
+    const parts = deep?.parts, inWall = r >= HEAD && f < opened, inCandle = candle.on(), inToyota = u >= Z.dash[0] && u < Z.fall[1];
     // The first 3D frames can take a moment to reach the screen. Until then the name also stays here, or it would blink.
     const flat = r < HEAD && (!parts?.melt || melts < 6);
-    if (show(s.back.canvas, flat || inWall || inCandle || inToyota)) wipe(s, s.back);
+    if (show(s.back.canvas, flat || inWall || (inCandle && u >= Z.coffee[1]) || inToyota)) wipe(s, s.back);
     // Also further down: without 3D nothing else takes the opening line away after a jump.
     if (flat || !parts?.melt) name.draw(false);
     const melt = parts?.melt ? name.draw(true) : null;
     if (melt) melts++;
     if (r < HEAD) moves = true;
     if (inWall && wall.draw()) moves = true;
-    if (inCandle && candle.draw()) moves = true;
+    if (inCandle && u >= Z.coffee[1] && candle.draw(s.back)) moves = true;
     if (inToyota && toyota.draw()) moves = true;
     root.toggleAttribute("data-front", f < opened);
 
@@ -213,6 +213,8 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
       s.mid.canvas.style.opacity = part(r, from - 0.8, from - 0.25).toFixed(2);
       if (inLiquid) {
         coffee.draw();
+        // It comes up while the last of the coffee is still there, so in front of it.
+        if (inCandle) candle.draw(s.mid);
         moves = true;
       } else {
         show(s.front.canvas, false);
