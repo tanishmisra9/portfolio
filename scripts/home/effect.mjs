@@ -59,19 +59,29 @@ const clock = () => {
   // The word that changes in the keyboard's heading does it at once.
   const animate = Element.prototype.animate;
   Element.prototype.animate = function (frames, how) { return animate.call(this, frames, { ...(typeof how === "object" ? how : {}), duration: 0, delay: 0 }); };
+  // Only the last frame of a step is looked at. Drawing the others in 3D takes minutes on a machine without a graphics card.
+  let unseen = false;
+  for (const name of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"]) {
+    const draw = WebGL2RenderingContext.prototype[name];
+    WebGL2RenderingContext.prototype[name] = function (...a) { if (!unseen) draw.apply(this, a); };
+  }
   window.run = (y, frames) => {
     scrollTo({ top: y, behavior: "instant" });
     dispatchEvent(new Event("scroll"));
     for (let i = 0; i < frames; i++) {
       now += 1000 / 60;
+      unseen = i < frames - 1;
+      // At rest the page draws nothing, and its last picture would be one that was left out.
+      if (!unseen) dispatchEvent(new Event("scroll"));
       const list = [...waiting.values()];
       waiting.clear();
       for (const f of list) f(now);
     }
+    unseen = false;
   };
 };
 
-const look = async (page) => sharp(await page.screenshot()).resize({ width: 480 }).removeAlpha().raw().toBuffer();
+const look = async (page) => sharp(await page.screenshot({ timeout: 120000 })).resize({ width: 480 }).removeAlpha().raw().toBuffer();
 const differ = (a, b) => {
   let n = 0;
   for (let i = 0; i < a.length; i += 3) if (Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) > 6) n++;
