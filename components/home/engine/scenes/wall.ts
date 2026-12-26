@@ -9,7 +9,8 @@ const HEADLINE = hex("#e10600");
 const APART = 0.05;
 
 interface Word {
-  first: boolean;
+  /** In the first or the last line: those stay whole, and the flag is between them. */
+  whole: boolean;
   text: string;
   x: number;
   y: number;
@@ -83,17 +84,17 @@ export function createWall(s: Stage) {
       const k = wide ? 7 : 4;
       size = fit(Array(k).fill("really").join(" "));
       const dy = size * 0.94, top = (H + nav) / 2 + size * 0.25, left = measure("really", size).actualBoundingBoxLeft, step = measure("really ", size).width;
-      const rows = Math.max(2, Math.round(step / dy)), n = 1 + rows * Math.round((H * 1.3 + baseline - big * cap - top - dy) / dy / rows);
+      const rows = Math.max(2, Math.round(step / dy)), n = 1 + rows * Math.round((H * 1.3 + baseline - big * cap - top - 2 * dy) / dy / rows), lines = n + 1;
       const start = edge + measure("I", size).actualBoundingBoxLeft, gap = measure("I ", size).width;
-      words = [{ first: true, text: "I", x: start, y: top, row: 0, dark: false, at: 0, from: 0.55, seed: 0.3 }];
-      for (let i = 0; i < k - 1; i++) words.push({ first: true, text: "really", x: start + gap + i * step, y: top, row: 0, dark: false, at: 0, from: 0.6 + i * 0.05, seed: seeded(i + 77) });
-      for (let i = k; i < n * k; i++) {
+      words = [{ whole: true, text: "I", x: start, y: top, row: 0, dark: false, at: 0, from: 0.55, seed: 0.3 }];
+      for (let i = 0; i < k - 1; i++) words.push({ whole: true, text: "really", x: start + gap + i * step, y: top, row: 0, dark: false, at: 0, from: 0.6 + i * 0.05, seed: seeded(i + 77) });
+      for (let i = k; i < lines * k; i++) {
         const line = Math.floor(i / k), row = Math.floor((line - 1) / rows);
-        words.push({ first: false, text: "really", x: edge + left + (i % k) * step, y: top + line * dy, row, dark: (row + (i % k)) % 2 === 1, at: seeded(i + 11), from: 0.72 + line * 0.03 + seeded(i + 31) * 0.1, seed: seeded(i + 77) });
+        words.push({ whole: line === n, text: "really", x: edge + left + (i % k) * step, y: top + line * dy, row, dark: (row + (i % k)) % 2 === 1, at: seeded(i + 11), from: 0.72 + line * 0.03 + seeded(i + 31) * 0.1, seed: seeded(i + 77) });
       }
       square = rows * dy;
       y0 = top + dy - size * 0.8;
-      end = top + n * dy - (baseline - big * cap) + dy * 0.3;
+      end = top + lines * dy - (baseline - big * cap) + dy * 0.3;
       c.letterSpacing = "0px";
     },
     /** Reads pixels back, so it is not part of the cheap layout. */
@@ -139,7 +140,7 @@ export function createWall(s: Stage) {
           c.globalAlpha = under * tube(Math.min(clamp((H - size * 0.5 - H * 0.18 * w.at - y) / (H * 0.24)), clamp((raw - w.from) / 0.16)), w.seed) * dim;
           // Once lit, every other block of words goes out. The same squares are black in both modes: by night those words
           // go out, by day they are the ones that stay.
-          if (!w.first && w.dark !== (look === DAY)) c.globalAlpha *= 1 - (still ? 1 : smooth(part(H * 0.76 - (y0 + (w.row + 0.5) * square - off), 0, H * 0.16)));
+          if (!w.whole && w.dark !== (look === DAY)) c.globalAlpha *= 1 - (still ? 1 : smooth(part(H * 0.76 - (y0 + (w.row + 0.5) * square - off), 0, H * 0.16)));
           c.fillText(w.text, w.x, y);
         }
         c.globalAlpha = 1;
