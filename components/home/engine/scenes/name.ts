@@ -53,11 +53,11 @@ export function createName(s: Stage) {
     [...word].map((char) => ({ char, row: row as 0 | 1, x: 0, w: 0, w0: LETTERS[char].w * EM, h0: LETTERS[char].h * EM, kx: 1, ky: 1, y: 0, len: 0, v: 0 })),
   );
   let top = 0, rooms: [number, number] = [1, 1], started = false;
-  /* The subtitle rides the same swell: where TANISH reaches down the words under it give way, where MISRA rises they lift,
-     and each tilts along the curve. `ends` says how much each letter counts at a word's left and right end. */
-  const words = [...text.querySelectorAll<HTMLElement>("[data-word]")].map((el) => ({ el, w: 1, ends: [[], []] as number[][] }));
+  /* The subtitle hangs between the two names like a ribbon: every letter keeps to the middle of the gap above and below it,
+     leans along the slope there, and is drawn out where the gap opens and pressed flat where it closes. `near` says how much
+     each letter of the name counts for it. */
+  const ribbon = [...text.querySelectorAll<HTMLElement>("[data-letter]")].map((el) => ({ el, near: [] as number[], slope: [] as number[] }));
   let em = 1, eased = 0;
-  const ride = (ends: number[]) => clamp(letters.reduce((sum, o, i) => sum + (o.row ? -1 : 1) * o.len * ends[i], 0) * 1.9, -0.3, 0.3) * em * smooth(eased);
 
   /* Melted, the name is a liquid with a skin: a ring of points joined by springs. Scrolling throws it, a finger dents it, and
      slow currents keep it from ever lying still. The body hangs on a spring too, so it lags the scroll and swings past. */
@@ -99,12 +99,15 @@ export function createName(s: Stage) {
       const h = text.offsetHeight, gap = Math.max(8, H * 0.012), y = text.offsetTop - h / 2;
       rooms = [y - gap - top, H * 0.975 - (y + h + gap)];
       em = parseFloat(getComputedStyle(text).fontSize);
-      for (const o of words) {
-        o.w = o.el.offsetWidth;
-        o.ends = [0, o.w].map((d) => {
-          const near = letters.map((l) => Math.exp(-(((text.offsetLeft + o.el.offsetLeft + d - l.x - l.w / 2) / (W * 0.11)) ** 2)));
-          return near.map((n, i) => n / near.reduce((sum, m, j) => sum + (letters[j].row === letters[i].row ? m : 0), 0));
-        });
+      const weigh = (x: number) => {
+        const near = letters.map((l) => Math.exp(-(((x - l.x - l.w / 2) / (W * 0.1)) ** 2)));
+        return near.map((n, i) => n / near.reduce((sum, m, j) => sum + (letters[j].row === letters[i].row ? m : 0), 0));
+      };
+      // offsetLeft counts from the paragraph: it is the one thing in there that is positioned.
+      for (const o of ribbon) {
+        const x = text.offsetLeft + o.el.offsetLeft + o.el.offsetWidth / 2, next = weigh(x + em);
+        o.near = weigh(x);
+        o.slope = weigh(x - em).map((n, i) => (next[i] - n) / 2);
       }
     },
     /** Take over from the letters in the HTML, at the length they have reached. */
@@ -184,9 +187,20 @@ export function createName(s: Stage) {
       const { r, W, H, unit, wide, still, time } = s;
       const on = show(hero, r < 0.7);
       if (on) hero.style.opacity = String(1 - smooth(part(r, 0.05, 0.15)));
-      if (r < 0.15) for (const o of words) {
-        const [a, b] = o.ends.map(ride);
-        o.el.style.transform = still ? "" : `translateY(${((a + b) / 2).toFixed(2)}px) rotate(${Math.atan2(b - a, o.w).toFixed(4)}rad)`;
+      if (r < 0.15) {
+        // How far each letter of the name is from its length at rest, in ems of the subtitle.
+        const off = letters.map((o) => ((o.len - (wide ? 0.25 : 0.3)) * (H - s.nav)) / em), k = smooth(eased);
+        for (const { el, near, slope } of ribbon) {
+          let y = 0, lean = 0, shut = 0;
+          for (let i = 0; i < off.length; i++) {
+            const down = letters[i].row ? -off[i] : off[i];
+            y += down * near[i];
+            lean += down * slope[i];
+            shut += off[i] * near[i];
+          }
+          y = Math.tanh(y * 0.55) * 0.75 * k;
+          el.style.transform = still ? "" : `translateY(${y.toFixed(3)}em) rotate(${(Math.atan(lean * 0.6) * k).toFixed(4)}rad) scaleY(${(1 - clamp(shut * 0.16, -0.25, 0.25) * k).toFixed(3)})`;
+        }
       }
       if (r >= HEAD) return null;
       const bottom = H * 0.975, full = bottom - top, middle = (top + bottom) / 2, pooled = H * (wide ? 0.2 : 0.18), sag = easeInOut(part(r, 0.2, 0.5));

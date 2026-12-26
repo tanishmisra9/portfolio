@@ -62,6 +62,12 @@ export function createSheets(s: Stage) {
     get lip() {
       return end;
     },
+    /** The color of the sheet that is `y` pixels down the screen. */
+    behind(y: number): string {
+      let id = sheets[0]?.id ?? "projects";
+      for (const o of sheets) if ((s.tl.index.full - s.r) * s.H + o.top < y) id = o.id;
+      return s.look.sheets[id];
+    },
     draw() {
       const { r, H, W, still } = s, y0 = (s.tl.index.full - r) * H;
       if (y0 > s.V || r > s.tl.index.end + 1.2) return;

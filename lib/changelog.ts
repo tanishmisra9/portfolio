@@ -5,6 +5,15 @@ export type Release = { version: string; date: string; changes: string[] };
 
 export const CHANGELOG: Release[] = [
   {
+    version: "3.4.0",
+    date: "2026-12-26",
+    changes: [
+      "The menu no longer sits on a strip. It is only words and icons on the page, and they change color with what is behind them so they can always be read.",
+      "The drawings on the home page run up to the top of the screen, behind the menu.",
+      "The line between the two names bends and stretches letter by letter with the names around it.",
+    ],
+  },
+  {
     version: "3.3.1",
     date: "2026-12-26",
     changes: [

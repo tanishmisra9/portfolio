@@ -7,6 +7,8 @@ import type { Liquid } from "./liquid";
 
 /** Size of a drawn cube's picture, in half-cubes. */
 const PICTURE = 3.6;
+/** Pixels across the small copy of it that says where the ice is. */
+const OUTLINE = 96;
 /** How hard the ice falls, in screens per second squared. */
 const FALL = 3;
 
@@ -62,7 +64,7 @@ interface Pictures {
  * back before the coffee has come lifts them out again, the last one first.
  */
 export function createPile(s: Stage, liquid: Liquid) {
-  let rear: Rear[] = [], loose: Loose[] = [], pictures: Pictures[] = [], radius = 1, half = 1, sinceLoose = 0, sinceRear = 0, back = 0, runs = 0;
+  let rear: Rear[] = [], loose: Loose[] = [], pictures: Pictures[] = [], outlines: Uint8ClampedArray[] = [], radius = 1, half = 1, sinceLoose = 0, sinceRear = 0, back = 0, runs = 0;
   /** The hardest knock since the last frame, for the sound. */
   const knock = { v: 0, x: 0, silent: false };
   const hear = (v: number, x: number) => {
@@ -225,6 +227,13 @@ export function createPile(s: Stage, liquid: Liquid) {
     any,
     /** Every cube has come to rest, or has floated out. */
     ready: () => loose.every(landed) && rear.every(landed),
+    /** Whether there is ice at this spot, by the outline of the pictures themselves: a circle was wrong on one side or the other. */
+    covers: (x: number, y: number) => outlines.length > 0 && [...loose, ...rear].some((o) => {
+      const z = (half * PICTURE * o.r) / radius, dx = (x - o.x) / z, dy = (y - o.y) / z;
+      if (o.phase === "away" || dx * dx + dy * dy > 0.5) return false;
+      const cos = Math.cos(o.turn), sin = Math.sin(o.turn), px = Math.floor((dx * cos + dy * sin + 0.5) * OUTLINE), py = Math.floor((dy * cos - dx * sin + 0.5) * OUTLINE);
+      return px >= 0 && px < OUTLINE && py >= 0 && py < OUTLINE && outlines[o.look][(py * OUTLINE + px) * 4 + 3] > 127;
+    }),
     layout() {
       const { W, V: T, unit, wide } = s, n = wide ? 42 : 34;
       radius = Math.sqrt((1.24 * W * T) / (Math.PI * n));
@@ -283,7 +292,16 @@ export function createPile(s: Stage, liquid: Liquid) {
         await pause();
       }
       // A theme switch can overtake a resize. Only the latest one counts.
-      if (run === runs) pictures = next;
+      if (run !== runs) return;
+      pictures = next;
+      outlines = next.map(({ cold }) => {
+        let data = new Uint8ClampedArray();
+        sheet(OUTLINE, OUTLINE, (c) => {
+          c.drawImage(cold, 0, 0, OUTLINE, OUTLINE);
+          data = c.getImageData(0, 0, OUTLINE, OUTLINE).data;
+        }, { willReadFrequently: true });
+        return data;
+      });
     },
     /** `back`: negative while the reader is scrolling up. Returns whether anything moves. */
     step(dt: number, direction: number): boolean {

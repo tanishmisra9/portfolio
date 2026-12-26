@@ -43,7 +43,7 @@ export function VersionGroup({ major, note, startOpen, children }: { major: stri
 
   return (
     <section ref={section} className="scroll-mt-20 border-b border-border">
-      <h2 className={`${SOFT_FILL_GROUP} !sticky top-20 z-10 -mx-6 bg-bg`}>
+      <h2 className={`${SOFT_FILL_GROUP} !sticky top-20 z-10 -mx-6 bg-bg shadow-[0_-1.5rem_0_var(--bg)]`}>
         <SoftFill />
         <Tooltip label={`${open ? "Hide" : "Show"} every release of version ${major}`} align="start" className="w-full">
           <button

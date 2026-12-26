@@ -52,6 +52,11 @@ export function createWall(s: Stage) {
   let last: Last[] = [], words: Word[] = [], size = 1, square = 1, y0 = 0, end = 1;
   /** Where the upright of the "1" is, and how wide, in ems: the zoom goes through it whatever the typeface. */
   let stem = [0.2, 0.17];
+  /** The f and the 1 as a picture, to ask what is red where: 400px letters, or a word flips too early in the zoom. */
+  const PIC = { size: 400, w: 400, h: 480, x: 40, y: 400 };
+  let shapes: Uint8ClampedArray[] = [];
+  /** Where the zoom is: its middle, where that is on the screen, how large, and how far the line still has to come. */
+  const at = { fx: 0, fy: 0, cx: 0, cy: 0, scale: 1, dy: 1e9 };
 
   const setFont = (f: number, on: Ctx = c) => {
     on.font = `800 ${f}px ${s.sans}`;
@@ -107,6 +112,26 @@ export function createWall(s: Stage) {
         for (let i = 0; i < 300; i++) if (d[i * 4 + 3] > 200) { if (a < 0) a = i; b = i + 1; }
         if (a >= 0) stem = [((a + b) / 2 - 30) / 300, ((b - a) / 300) * 0.94];
       }, { willReadFrequently: true });
+      shapes = ["f", "1"].map((ch) => {
+        let data = new Uint8ClampedArray();
+        sheet(PIC.w, PIC.h, (x) => {
+          x.font = `800 ${PIC.size}px ${s.sans}`;
+          x.fillText(ch, PIC.x, PIC.y);
+          data = x.getImageData(0, 0, PIC.w, PIC.h).data;
+        }, { willReadFrequently: true });
+        return data;
+      });
+    },
+    /** Whether the red of "f1" is at this spot of the screen. */
+    onRed(x: number, y: number) {
+      return shapes.some((data, i) => {
+        const o = last[i + 1], k = PIC.size / o.size;
+        // Between two pixels of the picture, or the edge is off by up to six on the screen. A pixel's middle is at a half.
+        const px = ((x - at.cx) / at.scale + at.fx - o.x) * k + PIC.x - 0.5, py = Math.round(((y - at.cy) / at.scale + at.fy - at.dy - o.y) * k + PIC.y - 0.5), i0 = Math.floor(px);
+        if (i0 < 0 || i0 > PIC.w - 2 || py < 0 || py >= PIC.h) return false;
+        const a = (py * PIC.w + i0) * 4 + 3;
+        return mix(data[a], data[a + 4], px - i0) > 127;
+      });
     },
     /** Returns whether something flickers by itself. */
     draw(): boolean {
@@ -120,6 +145,7 @@ export function createWall(s: Stage) {
       const full = Math.max(W / (stem[1] * one.size), V / (0.72 * one.size)) * 1.35, e = softZoom(part(f, ...F.zoom)), scale = full ** e, m = part(e, 0, 0.6);
       const pan = m * m * m * (m * (6 * m - 15) + 10), cx = mix(fx, W / 2, pan), cy = mix(fy, H / 2, pan), open = s.deep ? smooth(part(e, 0.12, 0.5)) : 0;
       const q = part(raw, 0.7, 3.1), off = ((q < 0.12 ? (q * q) / 0.24 : q > 0.88 ? 0.88 - (1 - q) ** 2 / 0.24 : q - 0.06) / 0.88) * end, dy = end - off;
+      Object.assign(at, { fx, fy, cx, cy, scale, dy });
       // Only the few coming on flicker, each out of step and at most three times a second, so the screen never flashes.
       const tube = (on: number, seed: number) => {
         if (on >= 1 || still) return 1;

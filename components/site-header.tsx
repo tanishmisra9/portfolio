@@ -164,7 +164,9 @@ export function SiteHeader() {
     if (!nav) return;
     const measure = () => {
       const el = nav.querySelector<HTMLElement>("[aria-current]");
-      setPill(el ? { x: el.offsetLeft, w: el.offsetWidth } : null);
+      // As wide as the word: the link has 1rem of room on each side.
+      const room = el ? parseFloat(getComputedStyle(el).paddingLeft) * 2 : 0;
+      setPill(el ? { x: el.offsetLeft, w: el.offsetWidth - room } : null);
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -220,16 +222,17 @@ export function SiteHeader() {
           server-rendered header stayed at opacity 0 until hydration, about a second without a nav on a slow phone. */}
       <header
         data-site-header
-        className={`site-header-in relative sticky top-0 border-b border-border ${
+        data-open={menuOpen || undefined}
+        className={`site-header-in relative sticky top-0 border-b border-transparent ${
           menuOpen ? "z-[10001]" : "z-50"
         }`}
       >
         {/* Glass lives on an inner layer so the sticky <header> has no background-color: Safari 26 tints its
             toolbar from a top sticky/fixed element's background-color, and this one fades on theme switch.
             With none, Safari uses <body>, which snaps (app/layout.tsx), and Safari animates its tint itself.
-            No backdrop blur: a tint of what frosted glass would average to (globals.css, "Nav tint"). The blur was the
-            biggest per-frame scroll cost on every page. */}
-        <div aria-hidden className="nav-tint pointer-events-none absolute inset-0 -z-10" />
+            It is no strip: the page's own color, fading out at the bottom, so what scrolls up is gone before it reaches the
+            words (globals.css, "Nav tint"). No backdrop blur: that was the biggest per-frame scroll cost on every page. */}
+        <div aria-hidden className="nav-tint pointer-events-none absolute inset-x-0 top-0 -z-10" />
         <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-4 pl-6 pr-3 sm:pr-4">
           <Link
             href={logoHref}
@@ -249,7 +252,7 @@ export function SiteHeader() {
               {pill && (
                 <motion.span
                   aria-hidden
-                  className="pointer-events-none absolute inset-y-0 left-0 rounded-none bg-fg/[0.07] ring-1 ring-inset ring-fg/[0.1]"
+                  className="pointer-events-none absolute bottom-1.5 left-4 h-[1.5px] bg-fg"
                   initial={false}
                   animate={{ x: pill.x, width: pill.w }}
                   transition={{ type: "spring", stiffness: 420, damping: 34 }}
@@ -273,12 +276,7 @@ export function SiteHeader() {
                             : undefined
                         }
                         onMouseDown={(e) => e.preventDefault()}
-                        className={[
-                          `${HOVER_FILL_LINK} inline-flex items-center justify-center px-4 py-3 text-sm font-normal uppercase tracking-wide`,
-                          active
-                            ? "text-fg"
-                            : "text-muted",
-                        ].join(" ")}
+                        className={`${HOVER_FILL_LINK} inline-flex items-center justify-center px-4 py-3 text-sm font-normal uppercase tracking-wide text-fg`}
                       >
                         <HoverFill>{item.label}</HoverFill>
                       </Link>
@@ -289,38 +287,40 @@ export function SiteHeader() {
 
             <ThemeToggle className="md:ml-10" />
 
-            <button
-              ref={menuTriggerRef}
-              type="button"
-              className="flex shrink-0 items-center justify-center rounded-md p-2 text-muted transition-colors hover:bg-surface hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/70 md:hidden"
-              aria-expanded={menuOpen}
-              aria-controls="mobile-nav-overlay"
-              aria-label={menuOpen ? "Close menu" : "Open menu"}
-              onClick={() => setMenuOpen((o) => !o)}
-            >
-              <span className="relative grid h-6 w-6 shrink-0 place-items-center">
-                <motion.span
-                  aria-hidden
-                  style={{ gridArea: "1 / 1" }}
-                  className="flex items-center justify-center"
-                  initial={false}
-                  animate={{ opacity: menuOpen ? 0 : 1 }}
-                  transition={{ duration: 0.2, ease: "easeOut" }}
-                >
-                  <Menu className="h-6 w-6" />
-                </motion.span>
-                <motion.span
-                  aria-hidden
-                  style={{ gridArea: "1 / 1" }}
-                  className="flex items-center justify-center"
-                  initial={false}
-                  animate={{ opacity: menuOpen ? 1 : 0 }}
-                  transition={{ duration: 0.2, ease: "easeOut" }}
-                >
-                  <X className="h-6 w-6" />
-                </motion.span>
-              </span>
-            </button>
+            <Tooltip label={menuOpen ? "Close the menu" : "Show all pages"} align="end" className="md:hidden">
+              <button
+                ref={menuTriggerRef}
+                type="button"
+                className="flex shrink-0 items-center justify-center rounded-md p-2 text-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/70"
+                aria-expanded={menuOpen}
+                aria-controls="mobile-nav-overlay"
+                aria-label={menuOpen ? "Close menu" : "Open menu"}
+                onClick={() => setMenuOpen((o) => !o)}
+              >
+                <span className="relative grid h-6 w-6 shrink-0 place-items-center">
+                  <motion.span
+                    aria-hidden
+                    style={{ gridArea: "1 / 1" }}
+                    className="flex items-center justify-center"
+                    initial={false}
+                    animate={{ opacity: menuOpen ? 0 : 1 }}
+                    transition={{ duration: 0.2, ease: "easeOut" }}
+                  >
+                    <Menu className="h-6 w-6" />
+                  </motion.span>
+                  <motion.span
+                    aria-hidden
+                    style={{ gridArea: "1 / 1" }}
+                    className="flex items-center justify-center"
+                    initial={false}
+                    animate={{ opacity: menuOpen ? 1 : 0 }}
+                    transition={{ duration: 0.2, ease: "easeOut" }}
+                  >
+                    <X className="h-6 w-6" />
+                  </motion.span>
+                </span>
+              </button>
+            </Tooltip>
           </div>
         </div>
       </header>
@@ -335,7 +335,7 @@ export function SiteHeader() {
                   role="dialog"
                   aria-modal="true"
                   aria-label="Navigation"
-                  className="fixed inset-x-0 bottom-0 top-20 z-[10000] flex flex-col bg-surface-strong md:hidden"
+                  className="fixed inset-0 z-[10000] pt-20 flex flex-col bg-surface-strong md:hidden"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}

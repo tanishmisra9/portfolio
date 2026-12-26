@@ -4,6 +4,7 @@ import type { Deep, Pause } from "./gl";
 import { createGuide } from "./guide";
 import { createHearing } from "./hear";
 import { clamp, follow, hex, mix, mixRgb, part, smooth, type RGB } from "./math";
+import { createNav } from "./nav";
 import { DAY, NIGHT } from "./palette";
 import { createCandle } from "./scenes/candle";
 import { createCoffee } from "./scenes/coffee";
@@ -65,7 +66,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
   const drive = createDrive(s), name = createName(s), wall = createWall(s), liquid = createLiquid(s), pile = createPile(s, liquid);
   const telogify = createTelogify(s, drive, liquid), coffee = createCoffee(s, liquid, pile), candle = createCandle(s, ground), toyota = createToyota(s, ground, steps);
   const skills = createSkills(s, groups), sheets = createSheets(s), photos = createPhotos(s), footer = createFooter(s, land);
-  const figures = [...telogify.figures, ...coffee.figures];
+  const menu = createNav(s, wall, liquid, pile, sheets), figures = [...telogify.figures, ...coffee.figures];
   const hearing = createHearing(s, { drive, name, liquid, pile, figures, skills, sheets, photosTitle: photos.title, footerText: footer.text }, signal);
   const top = () => root.getBoundingClientRect().top + scrollY;
   const guide = createGuide(s, { signal, top });
@@ -236,6 +237,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     sheets.draw();
     photos.draw();
     footer.draw();
+    menu.draw();
     return moves && !rest;
   }
 
@@ -301,6 +303,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     skills.layout();
     pile.layout();
     footer.layout();
+    menu.layout();
     photos.tabStops();
     // The reader stays with what they were reading.
     if (at !== null && at > 0) {
@@ -547,6 +550,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
       clearTimeout(releaseTimer);
       life.abort();
       hearing.close();
+      menu.destroy();
       deep?.dispose();
       deep = null;
       // The next engine starts without 3D, and may stay without.
