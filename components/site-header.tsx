@@ -7,6 +7,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Menu, X } from "lucide-react";
 import { usePathname } from "next/navigation";
+import { glideTo } from "@/lib/glide";
 import {
   useEffect,
   useLayoutEffect,
@@ -36,24 +37,6 @@ const SECTION_SCROLL_SPY_IDS = [
 
 /** Sticky header (h-20) + small buffer so active swaps near where anchors land. */
 const SCROLL_SPY_HEADER_OFFSET = 88;
-
-/** "TM" on the home page: eases back to the top, longer from further down. Any touch of the page takes over. */
-function glideToTop() {
-  const from = window.scrollY;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return window.scrollTo({ top: 0, behavior: "instant" });
-  const long = Math.min(1300, 500 + from / 12), stop = new AbortController();
-  let start = 0;
-  for (const n of ["wheel", "touchstart", "keydown", "mousedown"]) window.addEventListener(n, () => stop.abort(), { passive: true, signal: stop.signal });
-  const step = (now: number) => {
-    if (stop.signal.aborted) return;
-    start ||= now;
-    const t = Math.min(1, (now - start) / long);
-    window.scrollTo({ top: from * (1 - (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2)), behavior: "instant" });
-    if (t < 1) requestAnimationFrame(step);
-    else stop.abort();
-  };
-  requestAnimationFrame(step);
-}
 
 function resolveNavHref(href: string, pathname: string): string {
   if (href.startsWith("#") && pathname !== "/") {
@@ -259,7 +242,7 @@ export function SiteHeader() {
             onClick={(e) => {
               if (pathname !== "/" || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
               e.preventDefault();
-              glideToTop();
+              glideTo(0);
             }}
             className={`shrink-0 ${logoClassName}`}
           >

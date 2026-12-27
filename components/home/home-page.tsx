@@ -9,6 +9,7 @@ import { HOVER_FILL_LINK, HoverFill } from "@/components/ui/hover-fill";
 import { homeContent, STORY, wallPhotos, type Row, type WallPhoto } from "./content";
 import { LETTER_GAP, LETTERS, NAME } from "./engine/letters";
 import { HomeClient } from "./home-client";
+import { ToEnd } from "./to-end";
 import { Digits, Words } from "./text";
 import "./home.css";
 
@@ -158,6 +159,7 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
                   {home.hero.small}
                 </small>
               )}
+              <ToEnd />
             </p>
           </section>
           <Name />

@@ -407,7 +407,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     const [x, y] = local(e);
     press = { x: e.clientX, moved: 0 };
     if (!onControl(e)) seek(x, y);
-    name.poke(x, y);
+    if (!onControl(e)) name.poke(x, y);
     coffee.poke(x, y);
   });
   listen(["pointermove"], (e) => {
