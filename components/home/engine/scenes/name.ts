@@ -7,8 +7,8 @@ import { show, type Stage } from "../stage";
 export const EM = 0.2;
 /** Points on the skin of the pool. */
 export const SKIN_POINTS = 24;
-/** How long the letters hold still between two steps, in seconds. */
-const HOLD = 2.6;
+/** One beat: the letters step to new lengths this often, in seconds. */
+const HOLD = 1.5;
 
 export interface Letter {
   char: string;
@@ -44,8 +44,8 @@ export interface Melt {
 }
 
 /**
- * TANISH hangs from the top, MISRA stands on the bottom. At rest they are solid type: they hold still, step to new lengths
- * together, and reach toward your finger. On scroll they turn to
+ * TANISH hangs from the top, MISRA stands on the bottom. At rest they are solid type: on a steady beat they spring to new
+ * lengths in a ripple, and reach toward your finger. On scroll they turn to
  * liquid: the strokes run toward each other over the subtitle, neck together where they touch, and slump until only one
  * smooth pool is left. The pool pulls together and leaves with the scroll. One color throughout.
  */
@@ -72,7 +72,7 @@ export function createName(s: Stage) {
     // The same for both names at one place across the page, so they are mirror images: the room between them opens and
     // closes, and its middle, where the subtitle is, stays put.
     const u = (o.x + o.w / 2) / s.W, a = seeded(beats[i] * 11 + 3) * TAU, b = seeded(beats[i] * 17 + 5) * TAU;
-    const held = rest() + 0.045 * Math.sin(u * 9 + a) + 0.025 * Math.sin(u * 23 + b);
+    const held = rest() + 0.055 * Math.sin(u * 9 + a) + 0.032 * Math.sin(u * 23 + b);
     if (!s.pointer) return held;
     // They follow a finger or mouse on their own half, and stop short of the subtitle.
     const d = (s.pointer.x - o.x - o.w / 2) / s.W, y = (o.row ? s.H - s.pointer.y : s.pointer.y) / s.H;
@@ -119,17 +119,17 @@ export function createName(s: Stage) {
     },
     step(dt: number) {
       // The step runs through the letters from left to right.
-      beats = letters.map((o) => Math.floor((s.time - (o.x / s.W) * 0.35) / HOLD));
+      beats = letters.map((o) => Math.floor((s.time - (o.x / s.W) * 0.55) / HOLD));
       letters.forEach((o, i) => {
         const to = s.still ? rest() : reach(o, i);
         if (s.still) {
           o.len = to;
           return;
         }
-        // Firm: it arrives and stops, without swinging past.
-        const w = 11, gone = Math.exp(-w * dt), off = o.len - to, push = (o.v + w * off) * dt;
-        o.len = to + (off + push) * gone;
-        o.v = (o.v - w * push) * gone;
+        // Springy, not liquid: it overshoots once and settles before the next beat.
+        const w = 13;
+        o.v += ((to - o.len) * w * w - o.v * 2 * 0.55 * w) * dt;
+        o.len += o.v * dt;
       });
       if (s.still) return;
       touch.stir *= Math.exp(-dt / 0.15);
