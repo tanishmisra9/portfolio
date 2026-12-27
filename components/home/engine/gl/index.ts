@@ -1,13 +1,11 @@
 import * as THREE from "three";
 import type { Drive } from "../drive";
-import type { Letter } from "../scenes/name";
 import type { LiquidLook } from "../scenes/liquid";
 import type { SkillGroup } from "../../content";
 import type { Stage } from "../stage";
 import { buildBrew } from "./brew";
 import { buildCar } from "./car";
 import { buildKeys } from "./keys";
-import { buildMelt } from "./melt";
 
 /** Lets the page breathe between two pieces of work. Rejects once the work is no longer wanted. */
 export type Pause = () => Promise<void>;
@@ -64,17 +62,16 @@ export function disposeScene(root: THREE.Object3D) {
 }
 
 interface Parts {
-  melt?: Awaited<ReturnType<typeof buildMelt>>;
   car?: Awaited<ReturnType<typeof buildCar>>;
   brew?: Awaited<ReturnType<typeof buildBrew>>;
   keys?: Awaited<ReturnType<typeof buildKeys>>;
 }
 
 /**
- * The four 3D scenes: the melting name, the car, the coffee, the keyboard. No two are ever on screen together, so they take
+ * The three 3D scenes: the car, the coffee, the keyboard. No two are ever on screen together, so they take
  * turns in one canvas and one WebGL context. Loaded after the first view; until a part is ready the page draws without it.
  */
-export async function createDeep(s: Stage, context: WebGL2RenderingContext, letters: Letter[], drive: Drive, skills: SkillGroup[]) {
+export async function createDeep(s: Stage, context: WebGL2RenderingContext, drive: Drive, skills: SkillGroup[]) {
   const renderer = new THREE.WebGLRenderer({ canvas: context.canvas, context });
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.autoClear = false;
@@ -100,9 +97,6 @@ export async function createDeep(s: Stage, context: WebGL2RenderingContext, lett
       await pause();
       take(s.dpr);
       await pause();
-      parts.melt = await buildMelt(s, renderer, letters, pause);
-      s.kick();
-      await pause();
       env = studio(renderer);
       await pause();
       parts.car = await buildCar(s, renderer, env.texture, drive, pause);
@@ -119,10 +113,6 @@ export async function createDeep(s: Stage, context: WebGL2RenderingContext, lett
       await parts.keys?.resize(pause);
     },
     draw: {
-      melt(m: Parameters<NonNullable<Parts["melt"]>["draw"]>[0]) {
-        take(s.dpr);
-        parts.melt?.draw(m);
-      },
       car() {
         take(s.dpr);
         parts.car?.draw();
@@ -140,7 +130,6 @@ export async function createDeep(s: Stage, context: WebGL2RenderingContext, lett
     dispose(lost = false) {
       parts.car?.dispose();
       parts.keys?.dispose();
-      if (parts.melt) disposeScene(parts.melt.scene);
       if (parts.brew) disposeScene(parts.brew.scene);
       env?.dispose();
       renderer.dispose();

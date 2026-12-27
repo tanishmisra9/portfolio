@@ -304,20 +304,44 @@ html.dark[data-pd-sky="2"] { --nav-tint: rgb(36 54 110 / 1); }        /* blue ho
 }
 /* One word or icon over something dark on a light page, and a word that lies across the edge of it (engine/nav.ts). Not
    while it is filled: then its words have turned. */
+[data-site-header] [data-snap],
 [data-site-header] [data-snap] * {
   transition: none;
 }
-[data-site-header]:not([data-open]) [data-light] {
+[data-site-header]:not([data-open]) [data-light]:not(:focus-visible, [data-tapped]) {
   color: var(--fg);
 }
-html:not(.dark) [data-site-header]:not([data-open]) [data-split]:not(:hover, :focus-visible, [data-tapped]) > span:not([data-fill]) {
+html:not(.dark) [data-site-header]:not([data-open]) [data-split]:not(:focus-visible, [data-tapped]) > span:not([data-fill]) {
   /* On the word itself, not on the link: Safari does not clip to text in a positioned child, and the word was gone. */
   color: transparent;
   background: var(--ink);
   -webkit-background-clip: text;
   background-clip: text;
 }
+/* Pointed at, the word is filled behind, and the theme button's icon is its own colour: both turn to the page's. */
+@media (hover: hover) {
+  [data-site-header]:not([data-open]) button[data-light]:hover {
+    color: rgb(var(--bg-rgb));
+  }
+  html:not(.dark) [data-site-header]:not([data-open]) [data-split]:hover > span:not([data-fill]) {
+    color: rgb(var(--bg-rgb));
+    background: none;
+  }
+}
+/* The theme button's "Around" icon cuts its moon with the CSS `d` property, which Safari reads and ignores, leaving a
+   disc. Moving the same shape does it everywhere. */
+[data-theme-toggle] path {
+  d: path("M0 0h42v30a1 1 0 00-16 13H0Z");
+  transition: transform 0.48s ease;
+}
+html.dark [data-theme-toggle] path {
+  transform: translate(-12px, -14px);
+  transition-duration: 0.8s;
+}
 @media (prefers-reduced-motion: reduce) {
+  [data-theme-toggle] path {
+    transition: none;
+  }
   .nav-tint {
     transition: none;
   }

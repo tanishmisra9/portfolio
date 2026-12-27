@@ -9,7 +9,7 @@ import { HOVER_FILL_LINK, HoverFill } from "@/components/ui/hover-fill";
 import { homeContent, STORY, wallPhotos, type Row, type WallPhoto } from "./content";
 import { LETTER_GAP, LETTERS, NAME } from "./engine/letters";
 import { HomeClient } from "./home-client";
-import { Digits, Letters, Words } from "./text";
+import { Digits, Words } from "./text";
 import "./home.css";
 
 const external = { target: "_blank", rel: "noopener noreferrer" };
@@ -152,10 +152,10 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
           <section className="scene" data-el="hero">
             <h1 className="sr-only">Tanish Misra</h1>
             <p data-el="hero-text">
-              <Letters text={home.hero.line} />
+              {home.hero.line}
               {home.hero.small && (
                 <small>
-                  <Letters text={home.hero.small} />
+                  {home.hero.small}
                 </small>
               )}
             </p>

@@ -71,7 +71,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
   const top = () => root.getBoundingClientRect().top + scrollY;
   const guide = createGuide(s, { signal, top });
 
-  let deep: Deep | null = null, melts = 0, frame = 0, last = 0, turned = 0, background = "", closed = false, laid = false, settled = "";
+  let deep: Deep | null = null, frame = 0, last = 0, turned = 0, background = "", closed = false, laid = false, settled = "";
 
   function kick() {
     if (!frame && laid && !closed) frame = requestAnimationFrame(tick);
@@ -176,13 +176,9 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
 
     // The name, "really really like f1", the candle and the car screen share the canvas at the back.
     const parts = deep?.parts, inWall = r >= HEAD && f < opened, inCandle = candle.on(), inToyota = u >= Z.dash[0] && u < Z.fall[1];
-    // The first 3D frames can take a moment to reach the screen. Until then the name also stays here, or it would blink.
-    const flat = r < HEAD && (!parts?.melt || melts < 6);
-    if (show(s.back.canvas, flat || inWall || (inCandle && u >= Z.coffee[1]) || inToyota)) wipe(s, s.back);
-    // Also further down: without 3D nothing else takes the opening line away after a jump.
-    if (flat || !parts?.melt) name.draw(false);
-    const melt = parts?.melt ? name.draw(true) : null;
-    if (melt) melts++;
+    if (show(s.back.canvas, r < HEAD || inWall || (inCandle && u >= Z.coffee[1]) || inToyota)) wipe(s, s.back);
+    // Also further down: nothing else takes the opening line away after a jump.
+    name.draw();
     if (r < HEAD) moves = true;
     if (inWall && wall.draw()) moves = true;
     if (inCandle && u >= Z.coffee[1] && candle.draw(s.back)) moves = true;
@@ -194,9 +190,8 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     const inLiquid = (u > Z.coffee[0] || (liquid.homeward && liquid.cap > 0.05 && u > Z.lean[0]) || (liquid.amount > 0.05 && u > 3.5)) && u < Z.coffee[1];
     // Past that the floor is one plain color, so the car is not drawn, but what it wiped off stays off.
     if (go >= 1) drive.wake = 1.05 + 0.75 * smooth(part(f, mix(...F.go, 0.55), F.up[0]));
-    if (show(slot, !!melt || (!!parts && ((inCar && !!parts.car) || (inLiquid && !!parts.brew) || (inKeys && !!parts.keys)))) && deep) {
-      if (melt) deep.draw.melt(melt);
-      else if (inCar) deep.draw.car();
+    if (show(slot, !!parts && ((inCar && !!parts.car) || (inLiquid && !!parts.brew) || (inKeys && !!parts.keys))) && deep) {
+      if (inCar) deep.draw.car();
       else if (inLiquid) deep.draw.brew(coffee.look());
       else deep.draw.keys();
     }
@@ -346,7 +341,6 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
       e.preventDefault();
       if (!made || deep !== made || closed) return;
       deep = null;
-      melts = 0;
       s.deep = false;
       made.dispose(true);
       canvas.remove();
@@ -361,7 +355,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     try {
       const { createDeep } = await import("./gl");
       if (closed) return;
-      made = await createDeep(s, context, name.letters, drive, groups);
+      made = await createDeep(s, context, drive, groups);
       slot.append(canvas);
       deep = made;
       const before = layouts;
@@ -391,7 +385,6 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
   /** A finger moves what it can see, and what the name reaches for. */
   const seek = (x: number, y: number) => {
     if (s.r < HEAD) s.pointer = { x, y };
-    name.dent(x, y);
     s.kick();
   };
   const release = () => {

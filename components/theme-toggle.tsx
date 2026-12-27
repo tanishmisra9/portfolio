@@ -1,9 +1,10 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { Moon, Sun } from "lucide-react";
+import { Around } from "@theme-toggles/react";
+import "@theme-toggles/react/styles/around.css";
 import { useEffect, useRef, useState } from "react";
-import { HOVER_FILL_LINK, HoverFill } from "@/components/ui/hover-fill";
+import { HOVER_FILL_LINK } from "@/components/ui/hover-fill";
 import { Tooltip } from "@/components/ui/tooltip";
 
 const DIP_IN_MS = 120;
@@ -68,9 +69,14 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
 
   return (
     <Tooltip label={label} align="end" className={className}>
-      <button
-        type="button"
-        className={`${HOVER_FILL_LINK} flex shrink-0 items-center justify-center p-2 text-muted`}
+      {/* toggles.dev "Around". It follows the `dark` class on <html>. The hover fill is a ::before, because the component
+          takes no children for HoverFill to wrap. An empty title stops its own native tooltip. */}
+      <Around
+        duration={800}
+        title=""
+        data-theme-toggle
+        data-fill-self
+        className={`${HOVER_FILL_LINK} flex shrink-0 p-2.5 text-xl text-muted transition-colors duration-200 before:absolute before:inset-0 before:origin-bottom before:scale-y-0 before:bg-fg before:transition-transform before:duration-200 before:ease-out hover:text-bg hover:before:scale-y-100 focus-visible:text-bg focus-visible:before:scale-y-100 data-[tapped]:text-bg data-[tapped]:before:scale-y-100 motion-reduce:before:transition-none [&>svg]:relative`}
         onMouseDown={(e) => {
           // Keep the Safari focus ring off on click, but blur a focused field first: admin fields commit on blur, and
           // a cancelled mousedown otherwise leaves them focused (same rule as noMouseFocus / IconButton).
@@ -80,16 +86,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
         }}
         aria-label={label}
         onClick={toggle}
-      >
-        {/* Icon shows the action a click performs, not the current theme: moon (go dark) while light, sun (go light) while dark.
-            It swaps instantly: the dip cover hides the change, and animating it only made it visible mid-swap. Rendered
-            only after mount so a light-theme visitor never sees a flash of the wrong icon. */}
-        <HoverFill>
-          <span className="grid h-6 w-6 shrink-0 -translate-y-px place-items-center">
-            {mounted ? isDark ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden /> : null}
-          </span>
-        </HoverFill>
-      </button>
+      />
     </Tooltip>
   );
 }

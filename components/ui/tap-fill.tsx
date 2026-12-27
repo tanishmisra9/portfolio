@@ -22,7 +22,8 @@ export function TapFill() {
     const down = (e: PointerEvent) => {
       if (e.pointerType === "mouse") return;
       const el = (e.target as Element | null)?.closest?.("a, button, [role=button]");
-      if (!el?.querySelector(":scope > [data-fill]")) return;
+      // `data-fill-self`: the control draws its own fill (the theme button).
+      if (!el?.matches("[data-fill-self]") && !el?.querySelector(":scope > [data-fill]")) return;
       clear();
       el.setAttribute("data-tapped", "");
       active = el;

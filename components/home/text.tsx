@@ -15,29 +15,6 @@ export function Words({ text, stored = false }: { text: string; stored?: boolean
   });
 }
 
-/** A line whose letters move one by one, but wrap as words. Read out as one text. */
-export function Letters({ text }: { text: string }) {
-  return (
-    <>
-      <span className="sr-only">{text}</span>
-      <span aria-hidden>
-        {text.split(/\s+/).map((word, i) => (
-          <Fragment key={i}>
-            {i > 0 && " "}
-            <span className="whole">
-              {[...word].map((c, j) => (
-                <span key={j} data-letter>
-                  {c}
-                </span>
-              ))}
-            </span>
-          </Fragment>
-        ))}
-      </span>
-    </>
-  );
-}
-
 /** A figure whose digits arrive one by one. Read out as one number. */
 export function Digits({ value }: { value: string }) {
   return (

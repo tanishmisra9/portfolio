@@ -119,7 +119,11 @@ export async function buildKeys(s: Stage, renderer: THREE.WebGLRenderer, env: TH
           next.push({ group, cap, label: ink, state });
           x += w + GAP;
         }
-        await wait();
+        await wait().catch((stopped) => {
+          // Given up half-way: these keys never reach the board, so nothing else would free them.
+          for (const made of next) disposeScene(made.group);
+          throw stopped;
+        });
       }
       // Swapped in one go, so a frame never shows half a board.
       for (const k of keys) {

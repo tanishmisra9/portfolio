@@ -129,8 +129,6 @@ html:has(.home) { overscroll-behavior-y: none; }
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
-.home .whole { display: inline-block; white-space: nowrap; }
-.home [data-letter] { display: inline-block; will-change: transform; }
 .home [data-el="hero-text"] small { display: block; margin-top: 8px; font-size: 0.72em; line-height: 1.4; color: var(--muted); }
 .home [data-el="name"] { position: absolute; inset: 0; color: var(--ink); }
 .home [data-el="name"] > div {
