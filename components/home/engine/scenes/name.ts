@@ -69,7 +69,10 @@ export function createName(s: Stage) {
   let under = { x: 0, y: 0, in: false };
 
   const reach = (o: Letter, i: number) => {
-    const held = rest() + (Math.round(seeded(beats[i] * 11 + i + 3) * 4) / 4 - 0.5) * 0.13;
+    // The same for both names at one place across the page, so they are mirror images: the room between them opens and
+    // closes, and its middle, where the subtitle is, stays put.
+    const u = (o.x + o.w / 2) / s.W, a = seeded(beats[i] * 11 + 3) * TAU, b = seeded(beats[i] * 17 + 5) * TAU;
+    const held = rest() + 0.045 * Math.sin(u * 9 + a) + 0.025 * Math.sin(u * 23 + b);
     if (!s.pointer) return held;
     // They follow a finger or mouse on their own half, and stop short of the subtitle.
     const d = (s.pointer.x - o.x - o.w / 2) / s.W, y = (o.row ? s.H - s.pointer.y : s.pointer.y) / s.H;
