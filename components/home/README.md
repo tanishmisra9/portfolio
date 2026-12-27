@@ -1,6 +1,6 @@
 # The home page
 
-One long scroll, drawn as you go: the two names grow to meet and slide away, then a wall of "really", F1, Telogify, ice, coffee, Candle, Toyota, a keyboard, four colored sheets (projects, experience, education, certifications), photos, footer.
+One long scroll, drawn as you go: the name melts into a ball, then a wall of "really", F1, Telogify, ice, coffee, Candle, Toyota, a keyboard, four colored sheets (projects, experience, education, certifications), photos, footer.
 
 | Part | What it does |
 |---|---|
@@ -11,7 +11,7 @@ One long scroll, drawn as you go: the two names grow to meet and slide away, the
 | `engine/timeline.ts` | Where everything happens. **Pacing is changed here, and only here.** |
 | `engine/index.ts` | The loop: measures, listens, draws a frame while something moves, stops when nothing does. |
 | `engine/synth.ts`, `sound.ts`, `hear.ts` | The sounds, made in code in a worker; playing them; and when each one plays. No button: they start with the first click, tap or key press. |
-| `engine/scenes/`, `engine/gl/` | One file per scene. `gl/` is the three that need three.js, loaded after the first view. |
+| `engine/scenes/`, `engine/gl/` | One file per scene. `gl/` is the four that need three.js, loaded after the first view. |
 
 ## Rules it depends on
 
@@ -20,6 +20,7 @@ One long scroll, drawn as you go: the two names grow to meet and slide away, the
 - **A key gets its logo by the word on it** (`engine/gl/icons.ts`). C, spaCy and pgvector have none on purpose.
 - **Posts are linked by slug** (`post` in `STORY`) and only while they are published.
 - **The line between the two names stays still** (the owner, 2026-12-26). Don't animate its words or letters again.
+- **The name melts into a blob that rises away, and the owner likes that** (2026-12-27). At rest the letters are solid: they hold, step to new lengths and settle without swinging. "Goopy" was about the constant swaying and the moving subtitle, not the melt.
 - **The menu** belongs to the site and has no background. `engine/nav.ts` gives it colors that suit the scene behind it, and takes them back on leaving.
 - **No scroll without an effect.** Every step of the scroll moves something you can see, at any pace. A pause for reading slows down or keeps drifting, it never stops, and one move starts where the last one ends. `scripts/home/effect.mjs` fails on any 50 px that show nothing.
 - **The coffee facts hold.** Scene time slows around each one (`FACT_RESTS`, `FACT_HOLD` in `timeline.ts`); without it a flick went past all three.
@@ -27,7 +28,7 @@ One long scroll, drawn as you go: the two names grow to meet and slide away, the
 - **Two clocks.** `r` is scroll in screens; `u` is scene time. Scenes are written in `u`; `buildTimeline` decides how much scroll each stretch takes, from measured content. Never compare a scroll position with a `u` number.
 - **Two heights.** Things are laid out in `H` (100svh) and painted down to `V` (100lvh), so a phone's address bar can come and go without a jump or a gap. CSS offsets from the bottom need `--under`.
 - **Hidden parts are transparent, not `display: none`** (`show()` sets `data-off`), so screen readers and Tab reach them. Tab scrolls to where a link lives (`stopOf` in `engine/index.ts`): a new link in a scene needs a line there.
-- **One WebGL context, three scenes taking turns.** It is handed back on teardown (`forceContextLoss`); browsers allow only a few. If it is lost or missing, `data-flat` shows the F1 heading and the skills as text.
+- **One WebGL context, four scenes taking turns.** It is handed back on teardown (`forceContextLoss`); browsers allow only a few. If it is lost or missing, `data-flat` shows the F1 heading and the skills as text.
 - **A phase of an ice cube** is written only through `move()` (`ICE_PHASE` in `lib/state-machines.ts`).
 - **Every listener takes the engine's `signal`** and everything else ends in `destroy()`.
 - **The size observer fires once with a size of nothing** while the page is being left. `resized()` ignores it; without that, `buildTimeline` throws.

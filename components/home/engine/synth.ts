@@ -105,6 +105,20 @@ const chime = (sr: number, notes: number[], d: number, gap: number) => {
 };
 
 const SHOTS = {
+  /** Thick liquid closing on itself. */
+  blup: takes(3, (sr, i) => {
+    const o = silence(sr, 0.75);
+    bubble(o, sr, 0, 88 + i * 9, 1, 0.075, 0.7);
+    bubble(o, sr, 0.07 + i * 0.01, 150 + i * 14, 0.45, 0.045, 0.9);
+    bubble(o, sr, 0.17, 240 + i * 20, 0.16, 0.028, 1.2);
+    return peak(low(o, sr, 900), 0.8);
+  }),
+  drop: takes(2, (sr, i) => {
+    const o = silence(sr, 0.5);
+    bubble(o, sr, 0, 330 + i * 40, 1, 0.04, 1.3);
+    bubble(o, sr, 0.09, 520 + i * 30, 0.35, 0.03, 1.5);
+    return peak(o, 0.6);
+  }),
   /** A figure arriving: a felt mallet on a low bar, no click at the front. */
   count: takes(1, (sr) => {
     const o = silence(sr, 0.7);
@@ -171,6 +185,11 @@ const SHOTS = {
 export type Shot = keyof typeof SHOTS;
 
 const BEDS = {
+  goo: (sr: number) => {
+    const o = silence(sr, 4.4);
+    for (let t = 0; t < 4.2; t += between(0.03, 0.13)) bubble(o, sr, t, between(90, 300), between(0.2, 0.9), between(0.03, 0.07), between(0.3, 1));
+    return level(loop(low(o, sr, 800), sr), 0.1);
+  },
   rush: (sr: number) => {
     const x = noise(sr, 3.4), o = low(x, sr, 300);
     return level(loop(add(o, band(x, sr, 520, 0.6), 0.18), sr), 0.1);

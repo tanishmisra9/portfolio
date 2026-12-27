@@ -2,7 +2,7 @@ import { away, burn, leaving, SPIN, type Drive } from "./drive";
 import { clamp, easeInOut, easeOut, mix, part, smooth } from "./math";
 import type { Arrival } from "./reveal";
 import type { Liquid } from "./scenes/liquid";
-import type { NameScene } from "./scenes/name";
+import { unrest, type NameScene } from "./scenes/name";
 import type { Pile } from "./scenes/pile";
 import type { SheetsScene } from "./scenes/sheets";
 import type { SkillsScene } from "./scenes/skills";
@@ -11,7 +11,7 @@ import { loop, retry, wallTime } from "./scenes/toyota";
 import type { Sound } from "./sound";
 import type { Stage } from "./stage";
 import type { Deep } from "./gl";
-import { F, wallAt, Z } from "./timeline";
+import { F, HEAD, wallAt, Z } from "./timeline";
 
 export interface Heard {
   drive: Drive;
@@ -105,8 +105,12 @@ export function createHearing(s: Stage, h: Heard, signal: AbortSignal) {
       rest = Math.abs(dr) > 0.0006 ? 0 : rest + dt;
       const awake = quiet ? 0 : 1 - smooth(part(rest, 1.1, 2.6)), go = leaving(f), open = quiet ? 0 : 1;
 
-      // The names: one low knock as they meet.
-      if (pass("touch", r, 0.3)) hit("thud", { gain: 0.2 });
+      // The names: thick liquid, as loud as its skin is moving, and one low note when they touch and when the drop falls away.
+      const skin = r < HEAD + 0.05 ? unrest(h.name.skin) : 0, melted = smooth(part(r, 0.2, 0.42)) * (1 - part(r, 0.68, HEAD));
+      bed("goo", melted * awake * (0.1 + 0.9 * part(skin + speed * 0.3, 0.15, 1.4)) * 1.1, mix(0.8, 1.12, part(skin, 0.1, 1.5)));
+      const touch = pass("touch", r, 0.27), fall = pass("fall", r, 0.66);
+      if (touch) hit("blup", { gain: touch > 0 ? 0.42 : 0.24, rate: touch > 0 ? 1 : 1.25 });
+      if (fall) hit(fall > 0 ? "blup" : "drop", { gain: fall > 0 ? 0.36 : 0.16, rate: fall > 0 ? 0.8 : 1 });
       // The wall is silent. One soft low note as "like f1" completes, before the zoom, which is silent too.
       if (pass("f1", wallAt(r), 3) > 0) hit("thud", { gain: 0.24 });
 
