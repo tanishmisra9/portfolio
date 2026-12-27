@@ -11,7 +11,7 @@ import { loop, retry, wallTime } from "./scenes/toyota";
 import type { Sound } from "./sound";
 import type { Stage } from "./stage";
 import type { Deep } from "./gl";
-import { F, HEAD, wallAt, Z } from "./timeline";
+import { F, HEAD, Z } from "./timeline";
 
 export interface Heard {
   drive: Drive;
@@ -28,7 +28,7 @@ export interface Heard {
 /**
  * When each sound plays. Three rules: a sound always comes from something you can
  * see moving, its strength is the strength of that movement, and when the scroll rests everything that lasts dies away,
- * except the crackle of the candle: the flame goes on burning too.
+ * except the crackle of the candle and the car: the flame goes on burning, and the engine idles.
  * Nothing sounds during a jump.
  */
 export function createHearing(s: Stage, h: Heard, signal: AbortSignal) {
@@ -94,6 +94,8 @@ export function createHearing(s: Stage, h: Heard, signal: AbortSignal) {
       seen = s.r;
       knock.v = 0;
       knock.silent = false;
+      const { touch: pool } = h.name, poked = pool.knock;
+      pool.knock = 0;
       if (!out) {
         quiet = true;
         rest = 9;
@@ -107,25 +109,28 @@ export function createHearing(s: Stage, h: Heard, signal: AbortSignal) {
 
       // The names: thick liquid, as loud as its skin is moving, and one low note when they touch and when the drop falls away.
       const skin = r < HEAD + 0.05 ? unrest(h.name.skin) : 0, melted = smooth(part(r, 0.2, 0.42)) * (1 - part(r, 0.68, HEAD));
-      bed("goo", melted * awake * (0.1 + 0.9 * part(skin + speed * 0.3, 0.15, 1.4)) * 1.1, mix(0.8, 1.12, part(skin, 0.1, 1.5)));
+      // A finger or mouse in the pool is heard too, scrolling or not.
+      bed("goo", Math.max(melted * awake * (0.1 + 0.9 * part(skin + speed * 0.3, 0.15, 1.4)) * 1.1, open * pool.stir * 0.9), mix(0.8, 1.12, part(skin, 0.1, 1.5)));
       const touch = pass("touch", r, 0.27), fall = pass("fall", r, 0.66);
       if (touch) hit("blup", { gain: touch > 0 ? 0.42 : 0.24, rate: touch > 0 ? 1 : 1.25 });
       if (fall) hit(fall > 0 ? "blup" : "drop", { gain: fall > 0 ? 0.36 : 0.16, rate: fall > 0 ? 0.8 : 1 });
-      // The wall is silent. One soft low note as "like f1" completes, before the zoom, which is silent too.
-      if (pass("f1", wallAt(r), 3) > 0) hit("thud", { gain: 0.24 });
+      // A click is a deep one, a touch of the surface a small one. The wall that follows is silent.
+      if (poked) hit(poked > 0.7 ? "blup" : "drop", { gain: poked > 0.7 ? 0.45 : 0.22, every: 0.12 });
 
-      // The car: the engine fades up once the zoom has opened.
+      // The car: the engine fades up once the zoom has opened, and idles when the scroll rests.
       const near = part(f, F.zoom[1] - 0.02, F.zoom[1] + 0.4), gone = part(away(go), 0.35, 1.45), run = deep?.parts.car ? near * (1 - gone) * (u < 5 ? 1 : 0) : 0;
       const spin = smooth(part(f, SPIN.from - 0.1, 3.3)) * (1 - smooth(part(go, 0, 0.75))), smoking = burn(go), { heat } = h.drive;
       const pull = clamp(Math.max(smoking, heat * 0.75 * (0.4 + 0.6 * spin), part(go, 0.45, 0.7))), fade = 1 - smooth(part(rest, smoking > 0.3 ? 2.4 : 1.4, smoking > 0.3 ? 4.2 : 3.2)), swing = still ? 0 : Math.sin(time * 10.5);
       const revs = clamp(mix(0.1 + 0.42 * heat * mix(0.4, 1, spin) + 0.05 * Math.sin(f * 9) * spin, 0.8 + 0.035 * swing, smoking) + (1 - smoking) * part(go, 0.5, 1) * 0.62 * (1 - gone * 0.35));
-      out.engine(open * run * fade * (0.05 + 0.1 * pull), revs, mix(0.12, 1, pull) * mix(0.35, 1, near), swing * 0.12 * smoking);
+      // Without motion no frames follow to wind it down, so it is at idle from the start.
+      const live = still ? 0 : fade;
+      out.engine(open * run * mix(0.04, 0.05 + 0.1 * pull, live), mix(0.08, revs, live), mix(0.12, mix(0.12, 1, pull), live) * mix(0.35, 1, near), swing * 0.12 * smoking * live, live === 0);
       bed("squeal", run * Math.max(spin * part(heat, 0.25, 0.9) * 0.2, smoking * (0.24 + 0.06 * swing)) * (smoking > 0.3 ? fade * open : awake), mix(0.86 + 0.16 * heat, 1.12 + 0.03 * swing, smoking), 0.06);
       bed("rush", part(go, 0.55, 0.8) * (1 - gone) * clamp(speed / 1.5) * awake * 0.4, mix(0.8, 1.5, go), 0.12);
 
-      // Figures: the same single note for every one, as it starts to appear.
+      // Figures: the same single note for every one, once its first digit can be read (at the very start it was early).
       h.figures.forEach((o, i) => {
-        if (turned(`figure${i}`, o.k > 0 ? 1 : 0) && o.k < 1) hit("count", { gain: 0.2, take: 0, every: 0.12, room: 0.6 });
+        if (turned(`figure${i}`, o.k >= 0.2 ? 1 : 0) && o.k < 1) hit("count", { gain: 0.2, take: 0, every: 0.12, room: 0.6 });
       });
 
       // Ice: only knocks that really happened, the hardest one of each frame. A crowd of them gets quieter, not louder.
@@ -140,10 +145,10 @@ export function createHearing(s: Stage, h: Heard, signal: AbortSignal) {
       bed("pour", pouring * clamp(Math.abs(liquid.v) / 1.6) * last * mix(0.4, 0.13, under) * open, mix(0.82 + 0.3 * clamp(liquid.amount), 0.62, under), 0.14);
       bed("fizz", pouring * under * last * awake * 0.34, 0.9, 0.3);
 
-      // The candle: catches, crackles, and is blown out.
-      const [k0] = tl.hold.candle, leave = part(u, ...Z.stream), lit = pass("lit", r, k0 - 0.03), blown = pass("out", leave, 0.16), side = wide ? 0.4 : 0;
-      if (lit > 0 || blown < 0) hit("light", { gain: lit > 0 ? 0.28 : 0.16, x: side });
-      if (blown > 0 || lit < 0) hit("puff", { gain: 0.27, x: side });
+      // The candle: catches and crackles. Going out is silent.
+      const [k0] = tl.hold.candle, leave = part(u, ...Z.stream), lit = pass("lit", r, k0 - 0.03), snuffed = pass("out", leave, 0.16), side = wide ? 0.4 : 0;
+      // Scrolling back lights it again.
+      if (lit > 0 || snuffed < 0) hit("light", { gain: lit > 0 ? 0.28 : 0.16, x: side });
       bed("crackle", easeOut(part(r, k0 - 0.03, k0 + 0.38)) * (1 - smooth(part(leave, 0.02, 0.3))) * open * (u < 13 ? 1 : 0) * 0.35, 1, 0.25);
 
       // The car screen: a soft tone as the button presses itself. On the wall, the one test that fails and then passes.

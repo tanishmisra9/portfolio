@@ -72,7 +72,12 @@ const cases = {
     await wheel(page, 40, 10);
     await sleep(6000);
     const rest = await ear(page);
-    check("silent at rest", rest.now < 0.003, rest.now.toFixed(4));
+    check("the car idles at rest", rest.now > 0.003 && rest.now < running, `${rest.now.toFixed(4)}, running ${running.toFixed(4)}`);
+    await page.evaluate((y) => scrollTo(0, y), at.telogify);
+    await wheel(page, 40, 5);
+    await sleep(6000);
+    const still = await ear(page);
+    check("silent at rest away from the car", still.now < 0.003, still.now.toFixed(4));
     await page.evaluate((y) => scrollTo(0, y), at.candle);
     await sleep(8000);
     await page.evaluate(() => (window.__ear.log.length = 0));
@@ -88,6 +93,23 @@ const cases = {
     await sleep(2500);
     check("still there after a change of motion setting", (await ear(page)).state === "running");
     check("no console errors", !errors.length, errors.join(" | "));
+    await browser.close();
+  },
+  async "poking the pool is heard"() {
+    const { browser, page } = await open(wide);
+    await ready(page);
+    await page.mouse.click(5, 500);
+    await heard(page);
+    await page.evaluate(() => scrollTo(0, 0.42 * innerHeight));
+    await sleep(5000);
+    const before = await ear(page);
+    await page.evaluate(() => (window.__ear.log.length = 0));
+    for (let i = 0; i < 30; i++) { await page.mouse.move(520 + (i % 10) * 40, 440); await sleep(40); }
+    await page.mouse.down();
+    await page.mouse.up();
+    await sleep(600);
+    const after = await ear(page), peak = Math.max(...(await page.evaluate(() => window.__ear.log.map((o) => o[1]))));
+    check("poking the pool is heard", before.now < 0.003 && peak > 0.02 && after.hits - before.hits >= 2, `before ${before.now.toFixed(4)}, peak ${peak.toFixed(3)}, ${after.hits - before.hits} knocks`);
     await browser.close();
   },
   async "a tap and a key"() {

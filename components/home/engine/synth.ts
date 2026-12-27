@@ -128,13 +128,6 @@ const SHOTS = {
     }
     return peak(low(o, sr, 1800), 0.55);
   }),
-  thud: takes(2, (sr, i) => {
-    const o = silence(sr, 0.6);
-    struck(o, sr, [[74 + i * 3, 1, 0.12], [148, 0.6, 0.08], [262, 0.3, 0.05]]);
-    add(o, shape(low(noise(sr, 0.2), sr, 420), sr, (t) => Math.exp(-t / 0.03)), 1.2);
-    return peak(o, 0.8);
-  }),
-  /** Ice on ice: a dull knock with a short glassy top. */
   ice: takes(8, (sr, i) => {
     const o = silence(sr, 0.5), k = 0.82 + i * 0.05;
     const modes: Mode[] = [[410, 0.55, 0.016], [930, 0.8, 0.03], [1510, 0.62, 0.034], [2390, 0.5, 0.028], [3340, 0.34, 0.022], [4720, 0.2, 0.016], [6350, 0.1, 0.011]];
@@ -150,7 +143,6 @@ const SHOTS = {
     add(o, shape(band(noise(sr, 0.4), sr, 2600, 0.7), sr, (t) => Math.min(1, t / 0.03) * Math.exp(-t / 0.07)), 0.25);
     return peak(o, 0.7);
   }),
-  puff: takes(1, (sr) => peak(shape(band(noise(sr, 0.7), sr, (t) => 900 - 620 * clamp(t / 0.4), 0.7), sr, (t) => Math.min(1, t / 0.03) * Math.exp(-t / 0.11)), 0.6)),
   /** The car screen: soft tones, all from one chord. */
   press: takes(3, (sr, i) => peak(add(chime(sr, [[587.3], [659.3], [880]][i], 0.075, 0.1), shape(low(noise(sr, 0.02), sr, 1800), sr, (t) => Math.exp(-t / 0.003)), 0.6), 0.55)),
   fail: takes(1, (sr) => peak(low(chime(sr, [293.7, 277.2], 0.07, 0.12), sr, 1500), 0.5)),

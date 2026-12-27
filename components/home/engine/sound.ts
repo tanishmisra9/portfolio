@@ -110,7 +110,7 @@ export async function createSound(ac: AudioContext, signal: AbortSignal) {
   pan.connect(gain(0.5, room));
   motor.start();
   whine.start();
-  let running = 0;
+  let running = 0, idling = false;
 
   const me = {
     /** All of it, in or out. */
@@ -139,11 +139,12 @@ export async function createSound(ac: AudioContext, signal: AbortSignal) {
       b.gain.gain.setTargetAtTime(to, ac.currentTime, ease);
       if (to) b.source.playbackRate.setTargetAtTime(rate, ac.currentTime, 0.08);
     },
-    /** `revs` from 0 to 1, and how hard it pulls. */
-    engine(loud: number, revs = 0, pull = 0, x = 0) {
+    /** `revs` from 0 to 1, and how hard it pulls. `idle`: it has settled, and needs no more frames. */
+    engine(loud: number, revs = 0, pull = 0, x = 0, idle = false) {
       const to = loud < 0.002 ? 0 : loud, t = ac.currentTime;
       if (!to && !running) return;
       running = to;
+      idling = idle && to > 0;
       volume.gain.setTargetAtTime(to, t, 0.07);
       if (!to) return;
       motor.playbackRate.setTargetAtTime(mix(0.32, 1.95, revs), t, 0.05);
@@ -154,12 +155,12 @@ export async function createSound(ac: AudioContext, signal: AbortSignal) {
     },
     /** Whether anything that lasts can be heard. */
     get sounding() {
-      return running > 0 || [...beds.values()].some((b) => b.level > 0);
+      return (running > 0 && !idling) || [...beds.values()].some((b) => b.level > 0);
     },
-    /** Everything that lasts dies away. */
+    /** Everything that lasts dies away, but an engine that has settled to idle goes on. */
     hush() {
       for (const k of beds.keys()) me.bed(k, 0, 1, 0.15);
-      me.engine(0);
+      if (!idling) me.engine(0);
     },
   };
   return me;

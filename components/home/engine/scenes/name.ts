@@ -64,6 +64,10 @@ export function createName(s: Stage) {
   const melt: Melt = { boxes: letters.map(() => ({ x: 0, y: 0, kx: 1, ky: 1 })), neck: 0, grow: 0, moat: 0, pooled: 0, phase: 0, pool: { x: 0, y: 0, w: 1, h: 1 }, skin: skin.a, amp: 0 };
 
   const rest = () => (s.wide ? 0.22 : 0.27);
+  /** What a finger or mouse is doing to the pool, for the sound: a knock not yet heard, and how much it is being stirred. */
+  const touch = { knock: 0, stir: 0 };
+  let under = { x: 0, y: 0, in: false };
+
   const reach = (o: Letter, i: number) => {
     const held = rest() + (Math.round(seeded(beats[i] * 11 + i + 3) * 4) / 4 - 0.5) * 0.13;
     if (!s.pointer) return held;
@@ -81,6 +85,7 @@ export function createName(s: Stage) {
   return {
     letters,
     skin,
+    touch,
     layout() {
       const { W, H, col } = s;
       for (const row of [0, 1] as const) {
@@ -124,6 +129,7 @@ export function createName(s: Stage) {
         o.v = (o.v - w * push) * gone;
       });
       if (s.still) return;
+      touch.stir *= Math.exp(-dt / 0.15);
       const { W, H, wide, time, pointer } = s, { a, v } = skin;
       const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n, melted = smooth(part(s.r, 0.14, 0.4));
       skin.vy += clamp(s.dr * H, -60, 60) * 9;
@@ -148,11 +154,21 @@ export function createName(s: Stage) {
         for (let i = 0; i < SKIN_POINTS; i++) a[i] -= sum;
       }
     },
-    /** A finger or mouse pushes the skin in. */
+    /** A finger or mouse pushes the skin in, and the pool gives way a little. */
     dent(x: number, y: number) {
       if (s.still || s.r < 0.2 || s.r > HEAD) return;
       const p = melt.pool, dx = (x - p.x) / p.w, dy = (y - p.y) / p.h, g = Math.atan2(dy, dx);
-      const k = 1 - part(Math.abs(Math.hypot(dx, dy) - 1), 0, 0.7);
+      const far = Math.hypot(dx, dy), inside = far < 1.15;
+      if (inside) {
+        const mx = under.in ? clamp(x - under.x, -40, 40) : 0, my = under.in ? clamp(y - under.y, -40, 40) : 0;
+        // Coming in, it shies away; after that it is carried along with the hand.
+        if (!under.in) touch.knock = Math.max(touch.knock, 0.5);
+        touch.stir = Math.min(1, touch.stir + Math.hypot(mx, my) / 60);
+        skin.vx = clamp(skin.vx + (under.in ? mx * 5 : -dx * s.W * 0.08), -s.W * 0.18, s.W * 0.18);
+        skin.vy = clamp(skin.vy + (under.in ? my * 5 : -dy * s.H * 0.1), -s.H * 0.25, s.H * 0.25);
+      }
+      under = { x, y, in: inside };
+      const k = 1 - part(Math.abs(far - 1), 0, 0.7);
       if (k <= 0) return;
       for (let i = 0; i < SKIN_POINTS; i++) {
         const near = Math.cos((i / SKIN_POINTS) * TAU - g);
@@ -168,6 +184,7 @@ export function createName(s: Stage) {
         return;
       }
       const p = melt.pool, dx = (x - p.x) / p.w, dy = (y - p.y) / p.h, far = Math.hypot(dx, dy), g = Math.atan2(dy, dx);
+      if (far < 1.15) touch.knock = 1;
       const hit = 1 - part(far, 1.1, 1.6), side = smooth(part(far, 0.15, 0.6));
       for (let i = 0; i < SKIN_POINTS; i++) {
         const at = (i / SKIN_POINTS) * TAU - g;
