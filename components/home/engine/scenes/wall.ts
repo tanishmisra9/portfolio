@@ -87,15 +87,17 @@ export function createWall(s: Stage) {
       all.forEach((ch, i) => (ch.order = i / all.length));
       // One long column: the sentence starts mid-screen, then enough rows that it passes at the speed of the scroll.
       const k = wide ? 7 : 4;
-      size = fit(Array(k).fill("really").join(" "));
+      // The first line is "I" and as many "really"s as the rows below have, so it reaches the same right edge.
+      size = fit(["I", ...Array(k).fill("really")].join(" "));
       const dy = size * 0.94, top = (H + nav) / 2 + size * 0.25, left = measure("really", size).actualBoundingBoxLeft, step = measure("really ", size).width;
+      const column = (room - left - measure("really", size).actualBoundingBoxRight) / (k - 1);
       const rows = Math.max(2, Math.round(step / dy)), n = 1 + rows * Math.round((H * 1.3 + baseline - big * cap - top - 2 * dy) / dy / rows), lines = n + 1;
       const start = edge + measure("I", size).actualBoundingBoxLeft, gap = measure("I ", size).width;
       words = [{ whole: true, text: "I", x: start, y: top, row: 0, dark: false, at: 0, from: 0.5, seed: 0.3 }];
-      for (let i = 0; i < k - 1; i++) words.push({ whole: true, text: "really", x: start + gap + i * step, y: top, row: 0, dark: false, at: 0, from: 0.6 + i * 0.05, seed: seeded(i + 77) });
+      for (let i = 0; i < k; i++) words.push({ whole: true, text: "really", x: start + gap + i * step, y: top, row: 0, dark: false, at: 0, from: 0.6 + i * 0.05, seed: seeded(i + 77) });
       for (let i = k; i < lines * k; i++) {
         const line = Math.floor(i / k), row = Math.floor((line - 1) / rows);
-        words.push({ whole: line === n, text: "really", x: edge + left + (i % k) * step, y: top + line * dy, row, dark: (row + (i % k)) % 2 === 1, at: seeded(i + 11), from: 0.72 + line * 0.03 + seeded(i + 31) * 0.1, seed: seeded(i + 77) });
+        words.push({ whole: line === n, text: "really", x: edge + left + (i % k) * column, y: top + line * dy, row, dark: (row + (i % k)) % 2 === 1, at: seeded(i + 11), from: 0.72 + line * 0.03 + seeded(i + 31) * 0.1, seed: seeded(i + 77) });
       }
       square = rows * dy;
       y0 = top + dy - size * 0.8;

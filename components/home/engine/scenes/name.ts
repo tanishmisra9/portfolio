@@ -63,7 +63,7 @@ export function createName(s: Stage) {
   const skin = { a: new Float32Array(SKIN_POINTS), v: new Float32Array(SKIN_POINTS), x: 0, y: 0, vx: 0, vy: 0 };
   const melt: Melt = { boxes: letters.map(() => ({ x: 0, y: 0, kx: 1, ky: 1 })), neck: 0, grow: 0, moat: 0, pooled: 0, phase: 0, pool: { x: 0, y: 0, w: 1, h: 1 }, skin: skin.a, amp: 0 };
 
-  const rest = () => (s.wide ? 0.25 : 0.3);
+  const rest = () => (s.wide ? 0.22 : 0.27);
   const reach = (o: Letter, i: number) => {
     const held = rest() + (Math.round(seeded(beats[i] * 11 + i + 3) * 4) / 4 - 0.5) * 0.13;
     if (!s.pointer) return held;
@@ -95,7 +95,7 @@ export function createName(s: Stage) {
         }
       }
       top = s.nav + 28;
-      const h = text.offsetHeight, gap = Math.max(8, H * 0.012), y = text.offsetTop - h / 2;
+      const h = text.offsetHeight, gap = Math.max(16, H * 0.035), y = text.offsetTop - h / 2;
       rooms = [y - gap - top, H * 0.975 - (y + h + gap)];
     },
     /** Take over from the letters in the HTML, at the length they have reached. */

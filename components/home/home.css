@@ -137,17 +137,17 @@ html:has(.home) { overscroll-behavior-y: none; }
   right: var(--col);
   top: calc(var(--nav) + 28px);
   display: flex;
-  height: calc((100svh - var(--nav)) * 0.3 - 22px);
+  height: calc((100svh - var(--nav)) * 0.27 - 22px);
   transform-origin: top;
   animation: home-letters 0.9s cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
 }
-.home [data-el="name"] > div + div { transform-origin: bottom; top: auto; bottom: calc(2.5svh + var(--under)); height: calc((100svh - var(--nav)) * 0.3); }
+.home [data-el="name"] > div + div { transform-origin: bottom; top: auto; bottom: calc(2.5svh + var(--under)); height: calc((100svh - var(--nav)) * 0.27); }
 .home [data-el="name"] svg { flex: 1 1 0; min-width: 0; height: 100%; fill: currentColor; overflow: visible; }
 @keyframes home-letters { from { transform: scaleY(0); } }
 @media (min-aspect-ratio: 105/100) {
   .home [data-el="hero-text"] { font-size: min(4.1vw, 6.6svh); }
-  .home [data-el="name"] > div { height: calc((100svh - var(--nav)) * 0.26 - 22px); }
-  .home [data-el="name"] > div + div { height: calc((100svh - var(--nav)) * 0.26); }
+  .home [data-el="name"] > div { height: calc((100svh - var(--nav)) * 0.23 - 22px); }
+  .home [data-el="name"] > div + div { height: calc((100svh - var(--nav)) * 0.23); }
 }
 @media (prefers-reduced-motion: reduce) {
   .home [data-el="name"] > div { animation: none; }
