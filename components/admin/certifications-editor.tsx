@@ -4,6 +4,8 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/admin/ui/button";
 import { DeleteButton } from "@/components/admin/ui/delete-button";
+import { Tooltip } from "@/components/ui/tooltip";
+import { useCardReorder } from "./card-reorder";
 import { FieldInput, type FieldDef, type Item } from "./array-editor";
 import { EntryList } from "./entry-list";
 
@@ -42,6 +44,8 @@ export function CertificationsEditor({
   // Every card defaults collapsed (existing cards can be long, especially a series with
   // several courses); a newly added one opens immediately so there's something to fill in.
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+
+  const reorder = useCardReorder(items, onChange);
 
   function toggle(id: string) {
     setExpanded((prev) => {
@@ -83,21 +87,26 @@ export function CertificationsEditor({
           const name = (item.title as string) || "Untitled";
           const label = isSeries && courseCount ? `${name} (${courseCount})` : name;
 
+          const card = reorder.card(item.id);
+
           return (
-            <div key={item.id} className="space-y-2 border border-border bg-surface p-4 backdrop-blur-md md:p-6">
+            <div key={item.id} {...card} className={`space-y-2 border border-border bg-surface p-4 backdrop-blur-md md:p-6 ${card.className}`}>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => toggle(item.id)}
-                  aria-expanded={isOpen}
-                  className="flex min-h-9 flex-1 items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/70"
-                >
-                  <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-muted transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
-                    aria-hidden
-                  />
-                  <span className="text-base text-fg">{label}</span>
-                </button>
+                {reorder.controls(item.id, name)}
+                <Tooltip label={isOpen ? "Close its fields" : "Open its fields to edit"} className="flex-1">
+                  <button
+                    type="button"
+                    onClick={() => toggle(item.id)}
+                    aria-expanded={isOpen}
+                    className="flex min-h-9 flex-1 items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/70"
+                  >
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-muted transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                      aria-hidden
+                    />
+                    <span className="text-base text-fg">{label}</span>
+                  </button>
+                </Tooltip>
                 <DeleteButton label={`Remove ${name}`} onConfirm={() => remove(item.id)} />
               </div>
 
@@ -131,8 +140,12 @@ export function CertificationsEditor({
         })}
       </div>
       <div className="flex gap-2">
-        <Button onClick={addSingle}>+ Add certification</Button>
-        <Button onClick={addSeries}>+ Add course series</Button>
+        <Tooltip label="Adds one certificate at the end of the list">
+          <Button onClick={addSingle}>+ Add certification</Button>
+        </Tooltip>
+        <Tooltip label="Adds a program with its own list of courses">
+          <Button onClick={addSeries}>+ Add course series</Button>
+        </Tooltip>
       </div>
     </div>
   );

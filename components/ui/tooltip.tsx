@@ -130,9 +130,17 @@ export function Tooltip({
       if (Math.abs(window.scrollX - sx) <= 2 && Math.abs(window.scrollY - sy) <= 2) return;
       hide();
     };
+    // A reordered list can move the trigger out from under a still pointer, and no mouseleave follows.
+    const onMove = (e: PointerEvent) => {
+      const w = wrapperRef.current;
+      // One opened from the keyboard stays with its focused control.
+      if (e.pointerType === "mouse" && !w?.contains(e.target as Node) && !w?.querySelector(":focus-visible")) hide();
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
     return () => {
+      window.removeEventListener("pointermove", onMove);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
     };
@@ -153,6 +161,7 @@ export function Tooltip({
       onFocusCapture={() => show(0)}
       onBlurCapture={hide}
       onClick={tap}
+      onDragStart={hide}
     >
       {trigger}
       {mounted &&

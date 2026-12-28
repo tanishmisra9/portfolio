@@ -207,7 +207,7 @@ Sign in at `/admin/login`. Sessions last 12 hours and are enforced both by middl
 
 | Section | What you can do |
 | --- | --- |
-| **Portfolio** | Hero (two-line subtitle), bio (rich text), experience, education, skills, certifications (including course series), projects (reorder by drag or arrow keys; hide/show with the eye toggle), and social links. Upload a resume PDF here. |
+| **Portfolio** | Hero (two-line subtitle), bio (rich text), experience, education, skills, certifications (including course series; reorder by drag or arrow keys), projects (reorder the same way; hide/show with the eye toggle), and social links. Upload a resume PDF here. |
 | **Photos** | Create and reorder collections; per collection edit the title/description, upload photos (with upload progress), reorder, and edit alt text and captions. |
 | **Quotes** | Add and edit quotes, set each one's size (Standard / Large / Featured), and filter by author. |
 | **Blog** | Write posts in markdown, upload images into a post, or drop in an existing `.md` file (its frontmatter and image references are matched against uploaded images). |

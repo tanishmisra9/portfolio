@@ -1,14 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronDown, Eye, EyeOff, GripVertical } from "lucide-react";
+import { ChevronDown, Eye, EyeOff } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/admin/ui/button";
 import { DeleteButton } from "@/components/admin/ui/delete-button";
 import { Field, Input, Select, Textarea } from "@/components/admin/ui/field";
-import { MoveButtons } from "@/components/admin/ui/move-buttons";
 import { Tag } from "@/components/admin/ui/panel";
-import { useExpandedSet, moveItem } from "./use-expanded-set";
+import { useExpandedSet } from "./use-expanded-set";
+import { useCardReorder } from "./card-reorder";
 
 export interface FieldDef {
   key: string;
@@ -55,12 +54,7 @@ export function ArrayEditor({
   nested = false,
 }: ArrayEditorProps) {
   const { expanded, toggle, expand } = useExpandedSet();
-  const [dragId, setDragId] = useState<string | null>(null);
-  const [overId, setOverId] = useState<string | null>(null);
-
-  function move(id: string, toIndex: number) {
-    onChange(moveItem(items, id, toIndex));
-  }
+  const reorder = useCardReorder(items, onChange);
 
   function addItem() {
     if (!newItem) return;
@@ -84,58 +78,14 @@ export function ArrayEditor({
   return (
     <div className={layout === "cards" ? "space-y-4" : "space-y-3"}>
       <div className={layout === "cards" ? "grid items-start gap-5 sm:grid-cols-2" : "space-y-3"}>
-        {items.map((item, index) => {
+        {items.map((item) => {
           if (cardLabel) {
             const isOpen = expanded.has(item.id);
+            const card = reorder.card(item.id);
             return (
-              <div
-                key={item.id}
-                data-reorder-card
-                className={`${itemClassName} ${overId === item.id && dragId !== item.id ? "ring-2 ring-fg/60" : ""} ${dragId === item.id ? "opacity-50" : ""}`}
-                onDragOver={(e) => {
-                  if (!reorderable || dragId === null) return;
-                  e.preventDefault();
-                  setOverId(item.id);
-                }}
-                onDrop={() => {
-                  if (dragId !== null) move(dragId, items.findIndex((i) => i.id === item.id));
-                }}
-              >
+              <div key={item.id} {...card} className={`${itemClassName} ${card.className}`}>
                 <div className="flex items-center gap-2">
-                  {reorderable && <MoveButtons index={index} count={items.length} label={cardLabel(item) || "item"} onMove={(d) => move(item.id, index + d)} />}
-                  {reorderable && (
-                    // Only the grip is draggable (not the whole card) so text selection inside inputs still works.
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      draggable
-                      aria-label={`Reorder ${cardLabel(item) || "item"}. Drag, or use arrow keys.`}
-                      onDragStart={(e) => {
-                        setDragId(item.id);
-                        e.dataTransfer.effectAllowed = "move";
-                        e.dataTransfer.setData("text/plain", item.id);
-                        const card = e.currentTarget.closest("[data-reorder-card]");
-                        if (card) e.dataTransfer.setDragImage(card, 16, 16);
-                      }}
-                      onDragEnd={() => {
-                        setDragId(null);
-                        setOverId(null);
-                      }}
-                      onKeyDown={(e) => {
-                        const index = items.findIndex((i) => i.id === item.id);
-                        if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
-                          e.preventDefault();
-                          move(item.id, index - 1);
-                        } else if (e.key === "ArrowDown" || e.key === "ArrowRight") {
-                          e.preventDefault();
-                          move(item.id, index + 1);
-                        }
-                      }}
-                      className="flex h-11 w-7 shrink-0 cursor-grab items-center justify-center text-dim hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/70"
-                    >
-                      <GripVertical className="h-5 w-5" aria-hidden />
-                    </div>
-                  )}
+                  {reorderable && reorder.controls(item.id, cardLabel(item) || "item")}
                   <button
                     type="button"
                     aria-expanded={isOpen}

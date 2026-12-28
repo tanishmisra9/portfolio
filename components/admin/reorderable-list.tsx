@@ -92,7 +92,7 @@ export function ReorderableList<T extends { id: ItemId }>({
         const item = itemsById.get(id);
         if (!item) return null;
         return (
-          <div key={id} onDragOver={(e) => e.preventDefault()} onDrop={() => handleDrop(id)}>
+          <div key={id} onDragOver={(e) => e.preventDefault()} onDrop={() => handleDrop(id)} onDragEnd={() => setDraggingId(null)}>
             {renderItem(item, {
               draggable: true,
               // Firefox refuses to start a drag unless dataTransfer.setData is called.
