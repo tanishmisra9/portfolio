@@ -32,7 +32,9 @@ CHANGELOG.forEach((release, i) => {
   const older = CHANGELOG[i + 1];
   if (!older) return;
   if (num(release.version) <= num(older.version)) errors.push(`${release.version} must be higher than ${older.version}.`);
-  if (release.date < older.date) errors.push(`${release.version} is dated before ${older.version}.`);
+  // Dates rise within one major version only: 2.x is still released from main while 3.x is being built.
+  const major = (v) => v.split(".")[0], same = CHANGELOG.slice(i + 1).find((o) => major(o.version) === major(release.version));
+  if (same && release.date < same.date) errors.push(`${release.version} is dated before ${same.version}.`);
 });
 
 const base = process.argv[2] || "origin/main";

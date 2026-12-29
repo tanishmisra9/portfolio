@@ -33,7 +33,9 @@ export interface Palette {
   lane: string;
   headlights: boolean;
   screen: { bg: string; edge: string; text: string; button: string; icon: string; on: string; onIcon: string; tick: string };
-  sheets: { projects: string; experience: string; education: string; certifications: string };
+  projects: string;
+  /** "How I got here", one color per period. */
+  sky: readonly [string, string, string];
   land: { sky: string; sun: string; hills: string[] };
 }
 
@@ -64,7 +66,8 @@ export const DAY: Palette = {
   lane: "92,112,130",
   headlights: false,
   screen: { bg: "#f6f8fa", edge: "#8d9aa8", text: "#16202c", button: "#dbe3ea", icon: "#4b5c6c", on: "#16202c", onIcon: "#ffffff", tick: "#6d8092" },
-  sheets: { projects: "#f2c3ae", experience: "#a8c5dc", education: "#e3c583", certifications: "#cfc0e4" },
+  projects: "#f2c3ae",
+  sky: ["#a8c5dc", "#e0cfa3", "#bcc8cc"],
   land: { sky: "243,205,160", sun: "#fff8e6", hills: ["#dcae8a", "#94756f", "#1d2c29"] },
 };
 
@@ -95,6 +98,7 @@ export const NIGHT: Palette = {
   lane: "255,236,206",
   headlights: true,
   screen: { bg: "#141b33", edge: "#39415c", text: "#ffffff", button: "#2a3454", icon: "#9fb0d4", on: "#ffffff", onIcon: "#0b1020", tick: "#5b6b92" },
-  sheets: { projects: "#2b1613", experience: "#0f2034", education: "#2e220c", certifications: "#21183a" },
+  projects: "#2b1613",
+  sky: ["#0f2034", "#2a2213", "#152528"],
   land: { sky: "62,84,130", sun: "#f1ecdc", hills: ["#22314f", "#141d34", "#070b15"] },
 };

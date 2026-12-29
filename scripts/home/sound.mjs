@@ -57,6 +57,8 @@ const cases = {
     // The bell of the contact lines rings a little before their stop.
     check("heard: contact", Math.max(...log.filter(([y]) => y > end - 430).map((o) => o[1])) > 0.01);
     for (const [i, [name, from]] of names.entries()) {
+      // The sheets slide over in silence.
+      if (name === "projects" || name === "journey") continue;
       const part = log.filter(([y]) => y >= from && y < (names[i + 1]?.[1] ?? Infinity)), peak = Math.max(0, ...part.map((o) => o[1]));
       check(`heard: ${name}`, peak > 0.01, peak.toFixed(3));
     }

@@ -3,9 +3,11 @@ import type { Drive } from "../drive";
 import type { Letter } from "../scenes/name";
 import type { LiquidLook } from "../scenes/liquid";
 import type { SkillGroup } from "../../content";
+import type { Shot } from "../scenes/memory";
 import type { Stage } from "../stage";
 import { buildBrew } from "./brew";
 import { buildCar } from "./car";
+import { buildGlass } from "./glass";
 import { buildKeys } from "./keys";
 import { buildMelt } from "./melt";
 
@@ -68,10 +70,11 @@ interface Parts {
   car?: Awaited<ReturnType<typeof buildCar>>;
   brew?: Awaited<ReturnType<typeof buildBrew>>;
   keys?: Awaited<ReturnType<typeof buildKeys>>;
+  glass?: Awaited<ReturnType<typeof buildGlass>>;
 }
 
 /**
- * The four 3D scenes: the melting name, the car, the coffee, the keyboard. No two are ever on screen together, so they take
+ * The five 3D scenes: the melting name, the car, the coffee, the keyboard, the lens. No two are ever on screen together, so they take
  * turns in one canvas and one WebGL context. Loaded after the first view; until a part is ready the page draws without it.
  */
 export async function createDeep(s: Stage, context: WebGL2RenderingContext, letters: Letter[], drive: Drive, skills: SkillGroup[]) {
@@ -96,6 +99,7 @@ export async function createDeep(s: Stage, context: WebGL2RenderingContext, lett
 
   return {
     parts,
+    canvas: context.canvas as HTMLCanvasElement,
     async build(pause: Pause) {
       await pause();
       take(s.dpr);
@@ -110,6 +114,9 @@ export async function createDeep(s: Stage, context: WebGL2RenderingContext, lett
       parts.brew = await buildBrew(s, renderer, pause);
       await pause();
       parts.keys = await buildKeys(s, renderer, env.texture, skills, pause);
+      s.kick();
+      await pause();
+      parts.glass = await buildGlass(s, renderer, pause);
       s.kick();
     },
     /** Everything that depends on the size of the window and is slow to make. */
@@ -136,10 +143,16 @@ export async function createDeep(s: Stage, context: WebGL2RenderingContext, lett
         take(s.dpr);
         parts.keys?.draw();
       },
+      // Nothing in it is sharp but its edge.
+      glass(shot: Shot) {
+        take(Math.min(s.dpr, 1.25));
+        parts.glass?.draw(shot);
+      },
     },
     dispose(lost = false) {
       parts.car?.dispose();
       parts.keys?.dispose();
+      parts.glass?.dispose();
       if (parts.melt) disposeScene(parts.melt.scene);
       if (parts.brew) disposeScene(parts.brew.scene);
       env?.dispose();

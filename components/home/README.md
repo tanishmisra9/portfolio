@@ -1,6 +1,6 @@
 # The home page
 
-One long scroll, drawn as you go: the name melts into a ball, then a wall of "really", F1, Telogify, ice, coffee, Candle, Toyota, a keyboard, four colored sheets (projects, experience, education, certifications), photos, footer.
+One long scroll, drawn as you go: the name melts into a ball, then a wall of "really", F1, Telogify, ice, coffee, Candle, Toyota, a keyboard, two colored sheets (projects, then "How I got here": jobs, schools and certificates, written in content.ts), photos, footer.
 
 | Part | What it does |
 |---|---|
@@ -11,7 +11,7 @@ One long scroll, drawn as you go: the name melts into a ball, then a wall of "re
 | `engine/timeline.ts` | Where everything happens. **Pacing is changed here, and only here.** |
 | `engine/index.ts` | The loop: measures, listens, draws a frame while something moves, stops when nothing does. |
 | `engine/synth.ts`, `sound.ts`, `hear.ts` | The sounds, made in code in a worker; playing them; and when each one plays. No button: they start with the first click, tap or key press. |
-| `engine/scenes/`, `engine/gl/` | One file per scene. `gl/` is the four that need three.js, loaded after the first view. |
+| `engine/scenes/`, `engine/gl/` | One file per scene. `gl/` is the five that need three.js, loaded after the first view. |
 
 ## Rules it depends on
 

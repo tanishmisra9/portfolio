@@ -1,4 +1,4 @@
-import { clamp, TAU } from "./math";
+import { TAU } from "./math";
 
 /**
  * Every sound of the home page, made in code after the first click, tap or key press: no recordings, no downloads. SHOTS are
@@ -113,6 +113,17 @@ const SHOTS = {
     bubble(o, sr, 0.17, 240 + i * 20, 0.16, 0.028, 1.2);
     return peak(low(o, sr, 900), 0.8);
   }),
+  /** A pulse sent through the names: a low note that sags as it goes, over in a third of a second. */
+  pulse: takes(2, (sr, i) => {
+    const o = silence(sr, 0.38);
+    let phase = 0;
+    for (let j = 0; j < o.length; j++) {
+      const t = j / sr;
+      phase += (TAU * (92 + 70 * Math.exp(-t / 0.06) + i * 6)) / sr;
+      o[j] = (Math.sin(phase) + 0.22 * Math.sin(2 * phase)) * (1 - Math.exp(-t / 0.006)) * Math.exp(-t / 0.085);
+    }
+    return peak(o, 0.6);
+  }),
   drop: takes(2, (sr, i) => {
     const o = silence(sr, 0.5);
     bubble(o, sr, 0, 330 + i * 40, 1, 0.04, 1.3);
@@ -153,12 +164,6 @@ const SHOTS = {
     struck(o, sr, [[176 * k, 0.8, 0.03], [312 * k, 1, 0.02], [505 * k, 0.5, 0.013], [790 * k, 0.2, 0.008]]);
     add(o, shape(low(noise(sr, 0.08), sr, 800), sr, (t) => (1 - Math.exp(-t / 0.0015)) * Math.exp(-t / 0.011)), 0.9);
     return peak(low(low(o, sr, 1500), sr, 2200), 0.75);
-  }),
-  /** A sheet of paper laid over another. */
-  sheet: takes(4, (sr, i) => {
-    const length = 0.62, x = noise(sr, length), a = band(x, sr, (t) => 700 + 1500 * Math.sin(Math.PI * clamp(t / length)) + i * 120, 0.6), g = low(noise(sr, length), sr, 38), m = loudest(g);
-    for (let j = 0; j < a.length; j++) a[j] *= 0.55 + (0.45 * g[j]) / m;
-    return peak(shape(a, sr, (t) => Math.sin(Math.PI * clamp(t / length)) ** 1.7), 0.5);
   }),
   /** A shutter: first curtain, second curtain, and the little spring after them. */
   shutter: takes(2, (sr, i) => {

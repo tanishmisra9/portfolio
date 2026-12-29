@@ -8,7 +8,7 @@ All content lives in a database and is edited through a built-in, password-prote
 
 ## Overview
 
-- **Home (`/`)** — Hero, experience, education, skills, certifications, projects, and about/contact
+- **Home (`/`)** — Hero, projects, skills, "How I got here" (jobs, schools and certificates, written in `components/home/content.ts`), photos and contact
 - **Photos (`/photos`)** — Collection grid and interactive header
 - **Album pages (`/photos/[slug]`)** — One page per collection, each with its own title interaction
 - **Thoughts (`/thoughts`, `/thoughts/[slug]`)** — Markdown posts with images, rendered with a scroll-reveal

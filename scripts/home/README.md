@@ -14,6 +14,7 @@ What `npm run check:home` cannot see. Only the scroll grading runs in CI.
 | `nav.mjs` (`npm run check:nav`) | A word or icon of the menu that cannot be read against what is behind it, over the whole page and on the others. `BREAK=1` must fail. |
 | `effect.mjs` (`npm run check:scroll`) | Any 50 px of scroll that show nothing, or 150 px that show hardly anything. See below. |
 | `sound.mjs` | Sound before the first press, or none after it; a silent scene; a sound that lasts at rest (only the candle may, softly); a burst after a jump; a car engine without a car; a stall on the first press. `VERBOSE=1` prints how loud each half screen is. |
+| `story.mjs` | "How I got here": a moment that is not square, sharp or whole while it is read; a next one that can be read too early; earlier ones that are gone, or that go on moving about; a stop on the way without a readable headline; a moment that shows before the heading; a camera that stops, rushes, jolts, goes on moving at rest or comes back another way; a LinkedIn link that takes no click; a list that is not under the last moment; a rearrangement before the lens; words that can still be read once there is a camera; no red in the glass; photos that wait until the camera has left, or take no clicks; a heading that touches the camera; anything left behind after a jump. A size after the name (`390x760`) runs only that one. `BREAK=1` must fail. |
 | `leave.mjs` | Anything still alive after leaving and returning ten times: listeners, frames, timers, observers, WebGL contexts, audio. |
 
 ## No scroll without an effect

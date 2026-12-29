@@ -123,33 +123,35 @@ html:has(.home) { overscroll-behavior-y: none; }
   position: absolute;
   left: var(--col);
   right: var(--col);
-  /* The middle between the two names at rest, not of the room under the menu: TANISH ends a little short of MISRA. The
-     last few pixels are the ink, which sits low in its box. */
-  top: calc(48.75svh + var(--nav) / 2);
+  /* The middle of the room under the menu, between the two names. */
+  top: calc(50svh + var(--nav) / 2);
   transform: translateY(-50%);
+  text-align: center;
   font: 300 clamp(calc(1.5 * var(--rem)), 6.6vw, calc(2.125 * var(--rem)))/1.3 var(--font-poppins), sans-serif;
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
 .home [data-el="hero-text"] small { display: block; margin-top: 8px; font-size: 0.72em; line-height: 1.4; color: var(--muted); }
-.home [data-el="name"] { position: absolute; inset: 0; color: var(--ink); }
+/* One font unit of the name, in pixels. engine/scenes/name.ts works it out the same way. 3995 is how wide "TANISH" is. */
+.home [data-el="name"] { position: absolute; inset: 0; color: var(--ink); --em: min((100vw - 2 * var(--col)) * 0.92 / 3995, (100svh - var(--nav)) * 0.22 / 705); }
 .home [data-el="name"] > div {
   position: absolute;
-  left: var(--col);
-  right: var(--col);
-  top: calc(var(--nav) + 28px);
+  left: 0;
+  right: 0;
+  top: calc(37svh + var(--nav) / 2 - var(--em) * 705);
+  height: calc(var(--em) * 705);
   display: flex;
-  height: calc((100svh - var(--nav)) * 0.27 - 22px);
-  transform-origin: top;
-  animation: home-letters 0.9s cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
+  justify-content: center;
+  align-items: flex-end;
+  animation: home-letters 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
 }
-.home [data-el="name"] > div + div { transform-origin: bottom; top: auto; bottom: calc(2.5svh + var(--under)); height: calc((100svh - var(--nav)) * 0.27); }
-.home [data-el="name"] svg { flex: 1 1 0; min-width: 0; height: 100%; fill: currentColor; overflow: visible; }
-@keyframes home-letters { from { transform: scaleY(0); } }
+.home [data-el="name"] > div + div { top: calc(63svh + var(--nav) / 2); }
+.home [data-el="name"] svg { flex: none; width: calc(var(--em) * var(--w)); height: calc(var(--em) * var(--h)); margin: 0 calc(var(--em) * var(--r)) 0 calc(var(--em) * var(--x)); fill: currentColor; overflow: visible; }
+@keyframes home-letters { from { opacity: 0; transform: translateY(14px); } }
 @media (min-aspect-ratio: 105/100) {
-  .home [data-el="hero-text"] { font-size: min(4.1vw, 6.6svh); }
-  .home [data-el="name"] > div { height: calc((100svh - var(--nav)) * 0.23 - 22px); }
-  .home [data-el="name"] > div + div { height: calc((100svh - var(--nav)) * 0.23); }
+  /* Small enough to stay on one line. */
+  .home [data-el="hero-text"] { font-size: min(3.2vw, 5.4svh, calc(3 * var(--rem))); }
+  .home [data-el="name"] { --em: min((100vw - 2 * var(--col)) * 0.8 / 3995, (100svh - var(--nav)) * 0.22 / 705); }
 }
 @media (prefers-reduced-motion: reduce) {
   .home [data-el="name"] > div { animation: none; }
@@ -246,26 +248,56 @@ html:has(.home) { overscroll-behavior-y: none; }
   .home [data-el="skills"] .rest { display: inline; }
 }
 
-/* ---------- projects, jobs, schools, certificates: sheets of color, each rising over the last ---------- */
-.home [data-el="index"] { position: absolute; left: 0; right: 0; top: 3900svh; z-index: 3; }
+/* ---------- projects, then "How I got here": sheets of color, each rising over the last ---------- */
+.home [data-el="index"] { position: absolute; left: 0; right: 0; top: 3900svh; z-index: 3; pointer-events: none; }
+/* The photos are under its last screen, and have to take clicks there. */
+.home [data-sheet] { pointer-events: auto; }
 .home :is([data-sheet], [data-tone]) { --quiet: #34383d; color: var(--fg); }
 .dark .home :is([data-sheet], [data-tone]) { --quiet: #bcc3cb; }
 .home :is([data-sheet="projects"], [data-tone="projects"]) { --sheet: #f2c3ae; --quiet: #3d3b38; }
-.home :is([data-sheet="experience"], [data-tone="experience"]) { --sheet: #a8c5dc; }
-.home :is([data-sheet="education"], [data-tone="education"]) { --sheet: #e3c583; }
-.home :is([data-sheet="certifications"], [data-tone="certifications"]) { --sheet: #cfc0e4; }
+/* One color per period of the story (first jobs, school, now). */
+.home :is([data-sheet="journey"], [data-tone="journey"]) { --e1: #a8c5dc; --e2: #e0cfa3; --e3: #bcc8cc; }
 .dark .home :is([data-sheet="projects"], [data-tone="projects"]) { --sheet: #2b1613; --quiet: #c3b5af; }
-.dark .home :is([data-sheet="experience"], [data-tone="experience"]) { --sheet: #0f2034; }
-.dark .home :is([data-sheet="education"], [data-tone="education"]) { --sheet: #2e220c; }
-.dark .home :is([data-sheet="certifications"], [data-tone="certifications"]) { --sheet: #21183a; }
+.dark .home :is([data-sheet="journey"], [data-tone="journey"]) { --e1: #0f2034; --e2: #2a2213; --e3: #152528; }
 .home [data-sheet] { position: relative; min-height: calc(88svh + var(--lip)); padding: calc(var(--nav) + 2.2svh) var(--col) calc(7svh + var(--lip)); background: var(--sheet); }
 .home [data-sheet] + [data-sheet] { margin-top: calc(-1 * var(--lip)); }
 .home [data-sheet="projects"] { min-height: calc(100svh + var(--lip)); padding-bottom: calc(12svh + var(--lip)); }
 .home [data-sheet]:last-of-type { padding-bottom: 7svh; }
+.home [data-sheet="journey"] { background: var(--e1); }
+.home [data-sheet="journey"]:last-of-type { padding-bottom: 0; }
 .home [data-sheet] .inner { will-change: transform; }
 .home :is([data-sheet] h2, [data-el="photos-heading"]) { font: 800 var(--say)/1.08 var(--font-poppins), sans-serif; letter-spacing: -0.02em; }
 /* The last sheet ends in the same curve, cut out, so the photos show through it. */
 .home [data-el="index-lip"] { display: block; height: var(--lip); background: var(--sheet); -webkit-mask: radial-gradient(50% 100% at 50% 100%, #0000 99.4%, #000); mask: radial-gradient(50% 100% at 50% 100%, #0000 99.4%, #000); }
+/* "How I got here": every step starts on the same edge, dated like a diary entry. On wide windows the date has its own
+   column. The date of the step being read is lit; it never moves apart from its step. */
+.home [data-sheet="journey"] h2 { margin-bottom: 8svh; }
+.home :is(.era, .aside) { margin: 0 calc(-1 * var(--col)); padding: clamp(22px, 3.8svh, 44px) var(--col) 0; list-style: none; background: linear-gradient(var(--from), var(--to) 120px); }
+.home .step + .step { margin-top: clamp(20px, 3.2svh, 36px); }
+.home .step .date { font-weight: 300; font-size: calc(1 * var(--rem)); line-height: 1.3; color: var(--quiet); }
+.home .step[data-here] .date { color: var(--fg); }
+.home .step h3 { margin-top: 2px; font-weight: 300; font-size: max(calc(1.375 * var(--rem)), calc(var(--say) * 0.52)); line-height: 1.16; letter-spacing: -0.02em; text-wrap: balance; }
+.home :is(.step, .aside) h3 .bold { font-weight: 800; }
+.home .step div p { margin-top: 6px; max-width: 36em; font-weight: 400; font-size: calc(1.0625 * var(--rem)); line-height: 1.42; text-wrap: pretty; }
+.home .step div p.quiet { margin-top: 4px; font-size: calc(0.9375 * var(--rem)); color: var(--quiet); }
+/* Space by padding, never margin: a margin would show the sheet's first color as a stripe between two bands. */
+.home .aside { margin-top: 0; padding-top: clamp(52px, 9svh, 104px); padding-bottom: 7svh; }
+.home .aside h3 { font-weight: 300; font-size: calc(1.3125 * var(--rem)); line-height: 1.2; }
+/* The name of each, and how far it is under it. As many beside each other as there is room for, two at most. */
+.home .aside ul { margin: clamp(20px, 3.4svh, 34px) 0 0; padding: 0; list-style: none; font-size: calc(1.1875 * var(--rem)); line-height: 1.4; }
+.home .aside li { font-weight: 600; line-height: 1.3; text-wrap: pretty; }
+.home .aside li + li { margin-top: 0.9em; }
+.home .aside li .quiet { display: block; color: var(--fg); opacity: 0.82; margin-top: 0.2em; font-size: 0.86em; font-weight: 300; }
+.home .aside li a { text-decoration: underline transparent; text-underline-offset: 4px; transition: text-decoration-color 0.2s; }
+.home .aside li a:focus-visible { text-decoration-color: currentColor; }
+@media (hover: hover) { .home .aside li a:hover { text-decoration-color: currentColor; } }
+@media (min-width: 761px) {
+  .home .aside ul { display: grid; grid-template-columns: repeat(2, fit-content(20em)); column-gap: clamp(48px, 7vw, 130px); row-gap: 1.15em; }
+  .home .aside li + li { margin-top: 0; }
+}
+.home .aside .links { margin-top: clamp(20px, 3.2svh, 32px); font-size: calc(1.0625 * var(--rem)); }
+/* Underlined at rest, so it is plainly a link. */
+.home .aside .links a { font-size: inherit; text-decoration: underline; text-underline-offset: 4px; }
 .home .rows { margin: clamp(20px, 3.6svh, 44px) 0 0; padding: 0; list-style: none; }
 .home [data-entry] + [data-entry] { margin-top: clamp(22px, 3.7svh, 46px); }
 .home .entry { display: block; }
@@ -285,17 +317,26 @@ html:has(.home) { overscroll-behavior-y: none; }
   .home .entry p { font-size: clamp(calc(1.0625 * var(--rem)), 1.4vw, calc(1.6875 * var(--rem))); }
   .home .entry .quiet { font-size: clamp(calc(0.9375 * var(--rem)), 1.15vw, calc(1.375 * var(--rem))); }
   .home .entry > div + div > p:first-child { margin-top: 0; }
+  .home :is(.step, .aside) { --dates: clamp(160px, 15vw, 290px); }
+  .home .step { display: grid; grid-template-columns: var(--dates) minmax(0, 56rem); align-items: start; }
+  .home .step .date { padding-top: 0.25em; font-size: clamp(calc(1.0625 * var(--rem)), 1.5vw, calc(1.75 * var(--rem))); }
+  .home .step h3 { margin-top: 0; }
+  .home .step div p { font-size: clamp(calc(1.0625 * var(--rem)), 1.15vw, calc(1.3125 * var(--rem))); }
+  .home .step div p.quiet { font-size: clamp(calc(0.9375 * var(--rem)), 0.95vw, calc(1.0625 * var(--rem))); }
+  .home .aside { padding-left: calc(var(--col) + var(--dates)); }
+  .home .aside h3 { font-size: clamp(calc(1.3125 * var(--rem)), 1.8vw, calc(2 * var(--rem))); }
+  .home .aside ul { font-size: clamp(calc(1.1875 * var(--rem)), 1.66vw, calc(1.75 * var(--rem))); }
 }
 
 /* ---------- photos and the footer ---------- */
 .home [data-el="photos"] { color: var(--ink); will-change: transform; }
-.home h2[data-el="photos-heading"] { position: absolute; inset: 0 0 auto; z-index: 3; padding: calc(var(--nav) + 2.2svh) var(--pad) 12px; font-size: min(var(--say), 8.2vw); white-space: nowrap; }
+.home h2[data-el="photos-heading"] { position: absolute; inset: 0 0 auto; z-index: 5; padding: calc(var(--nav) + 2.2svh) var(--pad) 12px; font-size: min(var(--say), 8.2vw); white-space: nowrap; }
 .home [data-el="wall"] { position: absolute; left: 0; right: 0; }
 .home [data-ratio] { position: absolute; overflow: hidden; will-change: transform, opacity; }
 .home [data-ratio] > span { position: absolute; inset: 0; will-change: transform; }
 /* Its description is for screen readers, not to be seen in the frame while the photo loads. */
 .home [data-ratio] img { color: transparent !important; object-fit: cover; -webkit-user-drag: none; }
-.home [data-ratio]:focus-visible { z-index: 1; outline-offset: -3px; }
+.home [data-ratio]:focus-visible { z-index: 5 !important; outline-offset: -3px; }
 .home [data-el="photos-all"] { position: absolute; left: var(--pad); padding: 16px 0; }
 /* The site's footer. On wide windows its arrow stands above it, so that has to fit on the hill too. */
 .home [data-el="contact"] > div { position: absolute; left: var(--col); right: var(--col); bottom: calc(max(14px, 2.5svh) + var(--under)); max-width: none; }
@@ -338,7 +379,7 @@ html:has(.home) { overscroll-behavior-y: none; }
 
 /* ---------- the plain page: no script, or the engine did not start ---------- */
 .home[data-plain] { margin-top: 0; background: var(--paper); color: var(--ink); }
-.home[data-plain] :is(canvas, [data-el="deep"], [data-el="name"], [data-el="index-lip"], [data-el="small"], [data-el="large"]) { display: none; }
+.home[data-plain] :is(canvas, [data-el="deep"], [data-el="name"], [data-el="index-lip"], [data-el="small"], [data-el="large"], [data-el="ripples"]) { display: none; }
 .home[data-plain] :is([data-el="track"], [data-el="stage"], [data-el="last"], [data-el="index"]) { position: static; height: auto !important; margin: 0; overflow: visible; background: none; pointer-events: auto; user-select: auto; -webkit-user-select: auto; }
 .home[data-plain] [data-stop] { position: static; }
 .home[data-plain] .scene { position: static !important; height: auto; padding: 3svh var(--pad); color: var(--ink); pointer-events: auto; transform: none !important; -webkit-mask: none !important; mask: none !important; }
@@ -361,3 +402,49 @@ html:has(.home) { overscroll-behavior-y: none; }
 .home[data-plain] [data-el="wall"] { display: flex; flex-wrap: wrap; gap: 8px; max-width: none; }
 .home[data-plain] [data-ratio] { position: relative !important; display: block !important; width: calc(160px * var(--ratio)) !important; max-width: 100%; height: 160px !important; }
 .home[data-plain] [data-ratio] > span { transform: none !important; }
+
+/* "How I got here" seen through a camera (engine/scenes/memory.ts sets `data-camera` and moves each moment). The view
+   holds still; every moment sits at the same place in it, and is seen from where the camera is. */
+/* flow-root keeps the margin below inside the sheet. Without it the sheet painted over its own curved edge. */
+/* The sheet itself takes no clicks: the photos come up under its last screen. */
+.home [data-camera][data-sheet="journey"] { display: flow-root; padding-bottom: 0; pointer-events: none; }
+.home [data-camera] h2 { margin-bottom: 2svh; pointer-events: auto; }
+.home [data-camera] .view { position: sticky; top: 0; height: 100lvh; margin: 0 calc(-1 * var(--col)); overflow: clip; pointer-events: none; }
+/* No height, in the middle of the window: everything in it is placed from there, and it is made smaller around that point. */
+.home [data-camera] .world { position: absolute; left: 0; right: 0; top: 50svh; height: 0; }
+.home [data-camera] .era { position: static; margin: 0; padding: 0; background: none; }
+.home [data-camera] .step { display: block; position: absolute; left: 0; right: 0; top: 0; width: 82%; margin: 0 auto; padding: 0; transform: translateY(-50%); pointer-events: auto; }
+.home [data-camera] .step .date { padding: 0; font-size: clamp(calc(1.25 * var(--rem)), min(1.62vw, 3svh), calc(2.125 * var(--rem))); }
+.home [data-camera] .step h3 { margin-top: 0.22em; font-size: clamp(calc(2.25 * var(--rem)), min(4.6vw, 8.6svh), calc(6 * var(--rem))); line-height: 1.1; }
+.home [data-camera] .step div p { max-width: 34em; margin-top: 0.8em; font-size: clamp(calc(1.25 * var(--rem)), min(1.95vw, 3.5svh), calc(2.4375 * var(--rem))); line-height: 1.38; }
+.home [data-camera] .step div p.quiet { margin-top: 0.9em; font-size: clamp(calc(1.0625 * var(--rem)), min(1.36vw, 2.5svh), calc(1.75 * var(--rem))); }
+/* On the edge the moments are read at. One line each: what it is, then how far. */
+.home [data-camera] .aside { position: absolute; left: 0; right: 0; top: 0; width: 82%; margin: 0 auto; padding: 0; background: none; transform: translateY(-50%); pointer-events: auto; }
+.home [data-camera] .aside h3 { font-size: clamp(calc(1.5 * var(--rem)), min(2.5vw, 4.4svh), calc(2.5 * var(--rem))); }
+.home [data-camera] .aside ul { font-size: clamp(calc(1.125 * var(--rem)), min(1.5vw, 2.7svh), calc(1.75 * var(--rem))); margin-top: clamp(16px, 2.6svh, 30px); }
+.home [data-camera] .aside .links { margin-top: clamp(16px, 2.6svh, 30px); }
+@media (min-width: 761px) {
+  .home [data-camera] .aside ul { grid-template-columns: max-content 1fr; column-gap: clamp(32px, 5vw, 90px); row-gap: 0.7em; }
+  .home [data-camera] .aside li { display: grid; grid-column: span 2; grid-template-columns: subgrid; align-items: baseline; }
+  .home [data-camera] .aside li .quiet { margin-top: 0; }
+}
+@media (max-width: 760px) { .home [data-camera] :is(.step, .aside) { width: calc(100% - 2 * var(--col)); } }
+.home [data-camera] ~ [data-el="index-lip"] { display: none; }
+
+/* Its light (engine/scenes/light.ts): behind the whole sheet, heading included, and always as large as the window. */
+.home .sky { position: absolute; inset: 0; overflow: clip; border-radius: inherit; pointer-events: none; }
+.home .sky > div { position: sticky; top: 0; height: 100lvh; overflow: clip; }
+.home .sky > div canvas { position: absolute; left: 0; top: 0; right: auto; bottom: auto; width: max(150vw, 150svh); height: max(110vw, 135svh); max-width: none; }
+.home .sky i { position: absolute; inset: 0; }
+.home .sky > div::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 78% 82% at 50% 50%, transparent 45%, rgb(0 0 0 / 0.5) 130%); }
+.home:where(:not(.dark *)) .sky > div::after { opacity: 0.12; }
+/* The camera at the end: layers of a drawing, with the glass between them, among the photos. Without 3D the glass is this round picture. */
+.home .rig { display: none; }
+.home[data-live] .rig { display: block; position: absolute; inset: 0; z-index: 2; visibility: hidden; pointer-events: none; }
+.home .rig .part { will-change: transform; }
+.home .glass { position: absolute; inset: 0; }
+.home .shade { position: absolute; left: 0; right: 0; top: 0; background: linear-gradient(rgb(9 9 10 / 0.9) 0, rgb(9 9 10 / 0.84) 38%, transparent); --in: linear-gradient(90deg, transparent calc(var(--side) + 6px), #000 calc(var(--side) + 90px), #000 calc(var(--end) - 90px), transparent calc(var(--end) - 6px)); -webkit-mask-image: var(--in); mask-image: var(--in); }
+.home[data-flat] .glass { inset: auto; left: calc(var(--x) - var(--r)); top: calc(var(--y) - var(--r)); width: calc(2 * var(--r)); height: calc(2 * var(--r)); border-radius: 50%; background: radial-gradient(circle at 30% 24%, rgb(205 220 235 / 0.4), transparent 17%), radial-gradient(circle at 70% 76%, rgb(120 60 70 / 0.42), transparent 26%), radial-gradient(closest-side, #020308 26%, #0c1322 44%, #070a12 46%, #0a1020 68%, #04050a 72%, #020204 94%, #46505e 97.5%, #000 100%); }
+
+/* The rings of the pulses sent through the names (engine/scenes/name.ts). */
+.home [data-el="ripples"] { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; fill: none; stroke: var(--ink); stroke-width: 1.5px; pointer-events: none; }

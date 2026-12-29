@@ -1,5 +1,5 @@
 import { clamp, easeInOut, mix, part, seeded, smooth, TAU } from "../math";
-import { LETTER_GAP, LETTERS, NAME } from "../letters";
+import { LETTERS, NAME, TRACK } from "../letters";
 import { HEAD } from "../timeline";
 import { show, type Stage } from "../stage";
 
@@ -7,29 +7,39 @@ import { show, type Stage } from "../stage";
 export const EM = 0.2;
 /** Points on the skin of the pool. */
 export const SKIN_POINTS = 24;
-/** One beat: the letters step to new lengths this often, in seconds. */
-const HOLD = 1.5;
 
 export interface Letter {
   char: string;
   row: 0 | 1;
+  /** Where it is now, top left. */
   x: number;
+  y: number;
   /** Width on the page, and size at 200px. */
   w: number;
   w0: number;
   h0: number;
-  /** Stretch: across, and down. */
+  /** Scale: across, and down. */
   kx: number;
   ky: number;
-  y: number;
-  /** Length of the letter as a share of the page, on a spring. */
-  len: number;
-  v: number;
+  /** Turn, in radians, about its middle. */
+  a: number;
+  /** Where it belongs, and how far the pointer (or the way in) has carried it from there, on a spring. */
+  hx: number;
+  hy: number;
+  px: number;
+  py: number;
+  pa: number;
+  vx: number;
+  vy: number;
+  va: number;
+  /** How much bigger than itself a pulse has made it, on a spring of its own. */
+  swell: number;
+  vs: number;
 }
 
 /** Everything the melting shader needs for one frame, in pixels. */
 export interface Melt {
-  boxes: { x: number; y: number; kx: number; ky: number }[];
+  boxes: { x: number; y: number; kx: number; ky: number; a: number }[];
   /** How far apart two shapes still grow a neck. */
   neck: number;
   grow: number;
@@ -44,45 +54,41 @@ export interface Melt {
 }
 
 /**
- * TANISH hangs from the top, MISRA stands on the bottom. At rest they are solid type: on a steady beat they spring to new
- * lengths in a ripple, and reach toward your finger. On scroll they turn to
- * liquid: the strokes run toward each other over the subtitle, neck together where they touch, and slump until only one
- * smooth pool is left. The pool pulls together and leaves with the scroll. One color throughout.
+ * "TANISH" floats above the subtitle and "MISRA" below it, as if there were no gravity: each letter drifts and turns a
+ * little on its own, and leans toward a finger or mouse. On scroll they turn to liquid: the strokes run toward each other
+ * over the subtitle, neck together where they touch, and slump until only one smooth pool is left. The pool pulls together
+ * and leaves with the scroll. One color throughout.
  */
 export function createName(s: Stage) {
   const hero = s.el("hero"), text = s.el("hero-text"), drawn = s.el("name");
   const paths = new Map(Object.entries(LETTERS).map(([c, l]) => [c, new Path2D(l.d)]));
   const letters: Letter[] = NAME.flatMap((word, row) =>
-    [...word].map((char) => ({ char, row: row as 0 | 1, x: 0, w: 0, w0: LETTERS[char].w * EM, h0: LETTERS[char].h * EM, kx: 1, ky: 1, y: 0, len: 0, v: 0 })),
+    [...word].map((char) => ({ char, row: row as 0 | 1, x: 0, y: 0, w: 0, w0: LETTERS[char].w * EM, h0: LETTERS[char].h * EM, kx: 1, ky: 1, a: 0, hx: 0, hy: 0, px: 0, py: 0, pa: 0, vx: 0, vy: 0, va: 0, swell: 0, vs: 0 })),
   );
-  let top = 0, rooms: [number, number] = [1, 1], started = false;
-  let beats = letters.map(() => 0);
+  /** Pixels to one font unit, the middle of the subtitle, and half the width of the longer name. */
+  let em = 0.2, centre = 0, half = 0, words = 0, started = false;
 
   /* Melted, the name is a liquid with a skin: a ring of points joined by springs. Scrolling throws it, a finger dents it, and
      slow currents keep it from ever lying still. The body hangs on a spring too, so it lags the scroll and swings past. */
   const skin = { a: new Float32Array(SKIN_POINTS), v: new Float32Array(SKIN_POINTS), x: 0, y: 0, vx: 0, vy: 0 };
-  const melt: Melt = { boxes: letters.map(() => ({ x: 0, y: 0, kx: 1, ky: 1 })), neck: 0, grow: 0, moat: 0, pooled: 0, phase: 0, pool: { x: 0, y: 0, w: 1, h: 1 }, skin: skin.a, amp: 0 };
+  const melt: Melt = { boxes: letters.map(() => ({ x: 0, y: 0, kx: 1, ky: 1, a: 0 })), neck: 0, grow: 0, moat: 0, pooled: 0, phase: 0, pool: { x: 0, y: 0, w: 1, h: 1 }, skin: skin.a, amp: 0 };
 
-  const rest = () => (s.wide ? 0.22 : 0.27);
-  /** What a finger or mouse is doing to the pool, for the sound: a knock not yet heard, and how much it is being stirred. */
-  const touch = { knock: 0, stir: 0 };
+  /** What a finger or mouse is doing, for the sound: a knock or a pulse not yet heard (`pulse`: where, -1 to 1), and how
+      much the pool is being stirred. */
+  const touch = { knock: 0, stir: 0, pulse: null as number | null };
+  /** Rings on their way out from where the reader clicked, and which letters each has reached. */
+  let pulses: { x: number; y: number; at: number; reached: boolean[]; ring: SVGCircleElement }[] = [];
+  /** One drawing for all the rings. A layer each, at this size, and the browser gave up painting the menu. */
+  const ripples = s.el("ripples");
+  // The engine before this one may have left rings on it.
+  ripples.replaceChildren();
   let under = { x: 0, y: 0, in: false };
 
-  const reach = (o: Letter, i: number) => {
-    // The same for both names at one place across the page, so they are mirror images: the room between them opens and
-    // closes, and its middle, where the subtitle is, stays put.
-    const u = (o.x + o.w / 2) / s.W, a = seeded(beats[i] * 11 + 3) * TAU, b = seeded(beats[i] * 17 + 5) * TAU;
-    const held = rest() + 0.055 * Math.sin(u * 9 + a) + 0.032 * Math.sin(u * 23 + b);
-    if (!s.pointer) return held;
-    // They follow a finger or mouse on their own half, and stop short of the subtitle.
-    const d = (s.pointer.x - o.x - o.w / 2) / s.W, y = (o.row ? s.H - s.pointer.y : s.pointer.y) / s.H;
-    return mix(held, clamp(y, 0.13, 0.47), Math.exp(-d * d * 20) * (1 - smooth(part(y, 0.48, 0.62))));
-  };
-  const lengthOf = (o: Letter) => o.len * (s.H - s.nav) * 1.03 - (o.row ? 0 : 22);
-  /** They never reach the lines between them: the last stretch gets shorter and shorter. */
-  const short = (l: number, row: 0 | 1) => {
-    const room = rooms[row], from = room * 0.88;
-    return l < from ? l : room - (room - from) * Math.exp((from - l) / (room - from));
+  /** The slow weightless drift of one letter: every one has its own periods, and each name also rises and sinks as a body. */
+  const drift = (i: number, row: 0 | 1) => {
+    if (s.still) return { x: 0, y: 0, a: 0 };
+    const wave = (k: number) => Math.sin((s.time * TAU) / (5 + 3 * seeded(i * 7 + k)) + seeded(i * 13 + k) * TAU), far = em * 80;
+    return { x: far * 0.35 * wave(1), y: far * wave(2) + far * 0.6 * Math.sin(s.time * 0.55 + row * 2.6), a: 0.13 * wave(3) };
   };
 
   return {
@@ -90,46 +96,112 @@ export function createName(s: Stage) {
     skin,
     touch,
     layout() {
-      const { W, H, col } = s;
-      for (const row of [0, 1] as const) {
-        const line = letters.filter((o) => o.row === row);
-        const k = (W - 2 * col - LETTER_GAP * (line.length - 1)) / line.reduce((a, o) => a + o.w0, 0);
-        let x = col;
-        for (const o of line) {
-          o.kx = k;
-          o.w = o.w0 * k;
-          o.x = x;
-          x += o.w + LETTER_GAP;
+      const { W, H, col, nav, wide } = s;
+      const units = NAME.map((word) => [...word].reduce((a, c) => a + LETTERS[c].adv, TRACK * (word.length - 1)));
+      // The same two limits as in home.css, so nothing jumps when this takes over.
+      em = Math.min(((W - 2 * col) * (wide ? 0.8 : 0.92)) / units[0], ((H - nav) * 0.22) / 705);
+      half = (units[0] * em) / 2;
+      centre = text.offsetTop;
+      words = text.offsetHeight / 2;
+      const gap = H * 0.08, above = centre - text.offsetHeight / 2 - gap, below = centre + text.offsetHeight / 2 + gap + 705 * em;
+      let i = 0;
+      NAME.forEach((word, row) => {
+        let pen = W / 2 - (units[row] * em) / 2;
+        for (const c of word) {
+          const o = letters[i++], l = LETTERS[c];
+          o.kx = o.ky = em / EM;
+          o.w = l.w * em;
+          o.hx = pen + l.x * em;
+          o.hy = (row ? below : above) - l.top * em;
+          pen += (l.adv + TRACK) * em;
         }
-      }
-      top = s.nav + 28;
-      const h = text.offsetHeight, gap = Math.max(16, H * 0.035), y = text.offsetTop - h / 2;
-      rooms = [y - gap - top, H * 0.975 - (y + h + gap)];
+      });
     },
-    /** Take over from the letters in the HTML, at the length they have reached. */
+    /** Take over from the letters in the HTML, from wherever they are. */
     start() {
       if (started) return;
       started = true;
-      const svg = [...drawn.querySelectorAll("svg")];
-      letters.forEach((o, i) => {
-        const h = svg[i]?.getBoundingClientRect().height || 0;
-        o.len = (h + (o.row ? 0 : 22)) / ((s.H - s.nav) * 1.03);
+      const origin = drawn.getBoundingClientRect();
+      [...drawn.querySelectorAll("svg")].forEach((svg, i) => {
+        const o = letters[i], box = svg.getBoundingClientRect();
+        // Less the drift, which the first step adds on top: otherwise they would jump by it.
+        const d = drift(i, o.row);
+        o.px = box.left - origin.left - o.hx - d.x;
+        o.py = box.top - origin.top - o.hy - d.y;
+        o.pa = -d.a;
       });
       show(drawn, false);
     },
     step(dt: number) {
-      // The step runs through the letters from left to right.
-      beats = letters.map((o) => Math.floor((s.time - (o.x / s.W) * 0.55) / HOLD));
+      /* How hard each name, as one body, is drawn to the pointer: most of the pull, so its letters don't pile up. */
+      const body = [0, 1].map((row) => {
+        const line = letters.filter((o) => o.row === row), first = line[0], last = line[line.length - 1];
+        if (!s.pointer || s.still) return { x: 0, y: 0 };
+        const dx = s.pointer.x - (first.hx + last.hx + last.w) / 2, dy = s.pointer.y - first.hy - (first.h0 * first.ky) / 2;
+        const far = Math.hypot(dx, dy) || 1, pull = Math.min(em * 230, far * 0.35) * Math.exp(-far * far / (s.H * s.H * 0.3));
+        return { x: (dx / far) * pull, y: (dy / far) * pull };
+      });
+      // A pulse kicks each letter as its ring arrives: away from the click, with a tip and a swell, weaker the farther off.
+      const speed = Math.max(s.W, s.H) * 1.15;
+      for (const wave of pulses) {
+        const ring = (s.time - wave.at) * speed;
+        letters.forEach((o, i) => {
+          if (wave.reached[i]) return;
+          const dx = o.x + o.w / 2 - wave.x, dy = o.y + (o.h0 * o.ky) / 2 - wave.y, far = Math.hypot(dx, dy);
+          if (far > ring) return;
+          wave.reached[i] = true;
+          const force = Math.exp(-far / (s.W * 0.55));
+          o.vx += (dx / (far || 1)) * em * 2600 * force;
+          o.vy += (dy / (far || 1)) * em * 2600 * force;
+          o.va += clamp(dx / (em * 700), -1, 1) * 3.4 * force;
+          o.vs += 4.2 * force;
+          // Many pulses at once do not add up past this: the names stay names.
+          const top = em * 3600;
+          o.vx = clamp(o.vx, -top, top);
+          o.vy = clamp(o.vy, -top, top);
+          o.va = clamp(o.va, -4, 4);
+          o.vs = clamp(o.vs, -4.2, 4.2);
+        });
+      }
+      // Neither name may be carried onto the subtitle.
+      const most = s.H * 0.045;
       letters.forEach((o, i) => {
-        const to = s.still ? rest() : reach(o, i);
-        if (s.still) {
-          o.len = to;
-          return;
+        let tx = body[o.row].x, ty = body[o.row].y, ta = 0;
+        const d = drift(i, o.row);
+        if (s.pointer && !s.still) {
+          // On top of that, the letters closest to it lean in and tip.
+          const dx = s.pointer.x - o.hx - o.w / 2, dy = s.pointer.y - o.hy - (o.h0 * o.ky) / 2;
+          const reach = em * 900, near = Math.exp(-(dx * dx + dy * dy) / (reach * reach)), far = Math.hypot(dx, dy) || 1;
+          const pull = Math.min(em * 110, far * 0.3) * near;
+          tx += (dx / far) * pull;
+          ty += (dy / far) * pull;
+          ta = clamp(dx / reach, -1, 1) * 0.28 * near;
         }
-        // Springy, not liquid: it overshoots once and settles before the next beat.
-        const w = 13;
-        o.v += ((to - o.len) * w * w - o.v * 2 * 0.55 * w) * dt;
-        o.len += o.v * dt;
+        ty = o.row ? Math.max(ty, -most) : Math.min(ty, most);
+        if (s.still) {
+          o.px = o.py = o.pa = o.swell = o.vs = 0;
+        } else {
+          // Loose, as with nothing to stop it: it swings a little past and comes back.
+          const w = 5.5, n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n;
+          for (let q = 0; q < n; q++) {
+            o.vx += ((tx - o.px) * w * w - o.vx * 1.1 * w) * h;
+            o.vy += ((ty - o.py) * w * w - o.vy * 1.1 * w) * h;
+            o.va += ((ta - o.pa) * w * w - o.va * 1.1 * w) * h;
+            o.vs += (-o.swell * 196 - o.vs * 9) * h;
+            o.swell = clamp(o.swell + o.vs * h, -0.18, 0.18);
+            o.px += o.vx * h;
+            o.py += o.vy * h;
+            o.pa += o.va * h;
+          }
+        }
+        o.x = o.hx + o.px + d.x;
+        o.y = o.hy + o.py + d.y;
+        o.a = o.pa + d.a;
+        /* The words push back: the nearer a letter comes, the harder, so it slows and turns away and never lands on them. */
+        const h = o.h0 * o.ky, tipped = (o.w * Math.abs(Math.sin(o.a))) / 2, soft = s.H * 0.045;
+        const edge = centre + (o.row ? 1 : -1) * (words + s.H * 0.016);
+        const room = o.row ? o.y - tipped - edge : edge - (o.y + h + tipped);
+        if (room < soft) o.y += (o.row ? 1 : -1) * (soft * Math.exp((room - soft) / soft) - room);
       });
       if (s.still) return;
       touch.stir *= Math.exp(-dt / 0.15);
@@ -157,6 +229,17 @@ export function createName(s: Stage) {
         for (let i = 0; i < SKIN_POINTS; i++) a[i] -= sum;
       }
     },
+    /** While the names float, a click anywhere sends a ring out from it, and every letter it crosses answers. */
+    pulse(x: number, y: number) {
+      if (s.still || s.r > 0.1 || s.time - (pulses.at(-1)?.at ?? -1) < 0.15) return;
+      const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      ring.setAttribute("cx", x.toFixed(1));
+      ring.setAttribute("cy", y.toFixed(1));
+      ring.setAttribute("r", "0");
+      ripples.append(ring);
+      pulses.push({ x, y, at: s.time, reached: [], ring });
+      touch.pulse = (x / s.W) * 2 - 1;
+    },
     /** A finger or mouse pushes the skin in, and the pool gives way a little. */
     dent(x: number, y: number) {
       if (s.still || s.r < 0.2 || s.r > HEAD) return;
@@ -178,14 +261,9 @@ export function createName(s: Stage) {
         if (near > 0.7) skin.v[i] -= k * (near - 0.7) * 3.2;
       }
     },
-    /** A click knocks a letter back. Once melted it punches the pool: a deep dent on that side, and the body jumps away. In the middle it bursts into lobes instead. */
+    /** Once melted, a click punches the pool: a deep dent on that side, and the body jumps away. In the middle it bursts into lobes instead. */
     poke(x: number, y: number) {
-      if (s.still || s.r > HEAD) return;
-      if (s.r < 0.2) {
-        const o = letters.find((l) => l.row === (y > s.H / 2 ? 1 : 0) && x >= l.x && x <= l.x + l.w);
-        if (o) o.v = -4.5;
-        return;
-      }
+      if (s.still || s.r < 0.2 || s.r > HEAD) return;
       const p = melt.pool, dx = (x - p.x) / p.w, dy = (y - p.y) / p.h, far = Math.hypot(dx, dy), g = Math.atan2(dy, dx);
       if (far < 1.15) touch.knock = 1;
       const hit = 1 - part(far, 1.1, 1.6), side = smooth(part(far, 0.15, 0.6));
@@ -202,45 +280,59 @@ export function createName(s: Stage) {
     draw(shader: boolean): Melt | null {
       const { r, W, H, unit, wide, still, time } = s;
       const on = show(hero, r < 0.7);
+      pulses = pulses.filter((wave) => {
+        const age = s.time - wave.at, keep = !still && r <= 0.15 && age < 0.9;
+        if (keep) {
+          wave.ring.setAttribute("r", (age * Math.max(W, H) * 1.15).toFixed(1));
+          wave.ring.style.opacity = (0.45 * (1 - age / 0.9)).toFixed(3);
+        } else wave.ring.remove();
+        return keep;
+      });
       if (on) hero.style.opacity = String(1 - smooth(part(r, 0.05, 0.15)));
       if (r >= HEAD) return null;
-      const bottom = H * 0.975, full = bottom - top, middle = (top + bottom) / 2, pooled = H * (wide ? 0.2 : 0.18), sag = easeInOut(part(r, 0.2, 0.5));
-      letters.forEach((o, j) => {
-        // Every stroke grows toward the other name until the two just touch, along one slow wave.
-        const meet = full * ((wide ? 0.512 : 0.5) + (o.row ? -1 : 1) * (wide ? 0.03 : 0.02) * Math.sin((o.x / W) * 5.2 + 0.6 + (still ? 0 : time * 1.1)));
-        const l = mix(short(lengthOf(o), o.row), meet, easeInOut(part(r, 0.02, 0.28)));
+      // They stop floating as the scroll begins, then every stroke runs toward the other name until the two just touch.
+      const settle = 1 - smooth(part(r, 0, 0.1)), pooled = H * (wide ? 0.2 : 0.18), sag = easeInOut(part(r, 0.2, 0.5)), pull = easeInOut(part(r, 0.02, 0.28));
+      /* What the shader and the canvas draw this frame: the floating letters themselves are left alone. */
+      const now = letters.map((o, j) => {
+        // A swell grows it about its own middle.
+        const k = 1 + o.swell * settle, h0 = o.h0 * o.ky * k, x = mix(o.hx, o.x, settle) - (o.w * (k - 1)) / 2, y = mix(o.hy, o.y, settle) - (o.h0 * o.ky * (k - 1)) / 2, base = y + h0;
+        const tip = centre + (o.row ? -1 : 1) * H * (0.012 + 0.02 * Math.sin((o.hx / W) * 5.2 + 0.6 + (still ? 0 : time * 1.1)));
+        const l = mix(h0, o.row ? base - tip : tip - y, pull);
         const h = mix(l, pooled * (1.02 + 0.12 * Math.sin(j * 2.1 + (still ? 0 : time * 0.9))), sag);
-        o.y = o.row ? mix(bottom, middle + pooled, sag) - h : mix(top, middle - pooled, sag);
-        o.ky = h / o.h0;
+        const top = o.row ? mix(base, centre + pooled, sag) - h : mix(y, centre - pooled, sag);
+        return { x, y: top, kx: o.kx * k, ky: h / o.h0, a: o.a * settle };
       });
       if (!shader) {
         const c = s.back;
         c.fillStyle = s.look.ink;
         c.globalAlpha = 1 - smooth(part(r, 0.5, HEAD + 0.02));
-        for (const o of letters) {
+        letters.forEach((o, j) => {
+          const n = now[j], w = o.w0 * n.kx, h = o.h0 * n.ky;
           c.save();
-          c.translate(o.x, o.y);
-          c.scale(o.kx * EM, o.ky * EM);
+          c.translate(n.x + w / 2, n.y + h / 2);
+          c.rotate(n.a);
+          c.translate(-w / 2, -h / 2);
+          c.scale(n.kx * EM, n.ky * EM);
           c.fill(paths.get(o.char)!);
           c.restore();
-        }
+        });
         c.globalAlpha = 1;
         return null;
       }
       // What is left of the letters draws together, so it is inside the pool before it goes.
       const g = (1 - 0.08 * smooth(part(r, 0.26, 0.38))) * (1 - 0.42 * smooth(part(r, 0.405, 0.485)));
-      letters.forEach((o, i) => Object.assign(melt.boxes[i], { x: W / 2 + (o.x - W / 2) * g, y: middle + (o.y - middle) * g, kx: o.kx * g, ky: o.ky * g }));
+      now.forEach((n, i) => Object.assign(melt.boxes[i], { x: W / 2 + (n.x - W / 2) * g, y: centre + (n.y - centre) * g, kx: n.kx * g, ky: n.ky * g, a: n.a }));
       melt.neck = unit * mix(wide ? 0.12 : 0.06, wide ? 0.34 : 0.24, sag) * smooth(part(r, 0.1, 0.32));
       melt.grow = unit * (wide ? 0.05 : 0.035) * smooth(part(r, 0.24, 0.48));
       const drop = easeInOut(part(r, 0.5, 0.76)), fall = part(r, 0.62, HEAD + 0.02) ** 1.6, size = unit * (wide ? 0.12 : 0.11);
       const loose = smooth(part(r, 0.27, 0.46)), ph = mix(pooled * 1.12, size * (1 + 0.5 * fall), drop);
       const give = still ? 0 : ph * (wide ? 0.34 : 0.3) + melt.grow;
-      const pw = mix(W / 2 - s.col - give * smooth(part(r, 0.34, 0.5)), size, drop);
+      const pw = mix(half - give * smooth(part(r, 0.34, 0.5)), size, drop);
       // It stretches along its own movement, and thins to make up for it.
       const stretch = clamp(skin.vy / (H * 2.2), -0.2, 0.2) * (1 - fall);
       melt.pooled = smooth(part(r, 0.33, 0.52));
       melt.phase = still ? 0 : time * 0.9;
-      melt.pool = { x: W / 2 + skin.x * loose, y: middle - (middle + size * 2.2) * fall + skin.y * loose, w: pw * (1 - Math.abs(stretch) * 0.6 * drop), h: ph * (1 + Math.abs(stretch)) };
+      melt.pool = { x: W / 2 + skin.x * loose, y: centre - (centre + size * 2.2) * fall + skin.y * loose, w: pw * (1 - Math.abs(stretch) * 0.6 * drop), h: ph * (1 + Math.abs(stretch)) };
       melt.amp = still ? 0 : loose * Math.min(pw, ph) * mix(wide ? 0.5 : 0.32, 0.42, drop) * (1 - 0.5 * fall);
       melt.moat = 10 * part(r, 0.05, 0.1);
       return melt;

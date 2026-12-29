@@ -6,10 +6,9 @@ import { FooterContent } from "@/components/site-footer";
 import { SOFT_BRIGHTEN, SOFT_FILL_GROUP, SoftFill } from "@/components/ui/soft-fill";
 import { Tooltip } from "@/components/ui/tooltip";
 import { HOVER_FILL_LINK, HoverFill } from "@/components/ui/hover-fill";
-import { homeContent, STORY, wallPhotos, type Row, type WallPhoto } from "./content";
-import { LETTER_GAP, LETTERS, NAME } from "./engine/letters";
+import { credentialNote, homeContent, STORY, wallPhotos, type Row, type WallPhoto } from "./content";
+import { LETTERS, NAME, TRACK } from "./engine/letters";
 import { HomeClient } from "./home-client";
-import { ToEnd } from "./to-end";
 import { Digits, Words } from "./text";
 import "./home.css";
 
@@ -34,17 +33,20 @@ function Go({ href, tip, children }: { href: string; tip: string; children: stri
   );
 }
 
-/** The opening name before any script runs. The engine takes over from these letters, at the length they have reached. */
+/** The opening name before any script runs. The engine takes over from these letters, from wherever they are. */
 function Name() {
   return (
     <div data-el="name" aria-hidden>
       {NAME.map((word) => (
-        <div key={word} style={{ gap: LETTER_GAP }}>
-          {[...word].map((char, i) => (
-            <svg key={i} viewBox={`0 0 ${LETTERS[char].w} ${LETTERS[char].h}`} preserveAspectRatio="none" style={{ flexGrow: LETTERS[char].w }}>
-              <path d={LETTERS[char].d} />
-            </svg>
-          ))}
+        <div key={word}>
+          {[...word].map((char, i) => {
+            const { w, h, x, adv, d } = LETTERS[char];
+            return (
+              <svg key={i} viewBox={`0 0 ${w} ${h}`} style={{ "--w": w, "--h": h, "--x": x, "--r": adv - w - x + TRACK } as React.CSSProperties}>
+                <path d={d} />
+              </svg>
+            );
+          })}
         </div>
       ))}
     </div>
@@ -95,18 +97,86 @@ function Entry({ row, as }: { row: Row; as: "li" | "div" }) {
   );
 }
 
-function Sheet({ id, rows }: { id: keyof typeof STORY.index; rows: Row[] }) {
+function Projects({ rows }: { rows: Row[] }) {
   return (
-    <section id={id} data-sheet={id}>
+    <section id="projects" data-sheet="projects">
       <div className="inner">
         <h2>
-          <Words text={STORY.index[id]} />
+          <Words text={STORY.projects.title} />
         </h2>
         <ol className="rows">
           {rows.map((row) => (
             <Entry key={row.id} row={row} as="li" />
           ))}
         </ol>
+      </div>
+    </section>
+  );
+}
+
+function Journey({ linkedin }: { linkedin?: string }) {
+  const { title, eras, aside } = STORY.journey;
+  // Three colors take turns, so any number of periods works. Each band fades in from the one before it.
+  const tint = (i: number) => `var(--e${(Math.max(0, i) % 3) + 1})`;
+  return (
+    <section id="journey" data-sheet="journey">
+      <div className="inner">
+        <h2>
+          <Words text={title} />
+        </h2>
+        {/* The camera's room: engine/scenes/memory.ts holds the view still and moves through these. */}
+        <div className="moments">
+          <div className="view">
+            <div className="world">
+              {eras.map((steps, i) => (
+                  <ol key={i} className="era" data-era={i % 3} style={{ "--from": tint(i - 1), "--to": tint(i) } as CSSProperties}>
+                    {steps.map((x) => (
+                      <li key={x.head} data-entry className="step">
+                        <p className="date">
+                          <Words text={x.date} />
+                        </p>
+                        <div>
+                          <h3>
+                            <Words text={x.head} />
+                          </h3>
+                          <p>{x.line}</p>
+                          <p className="quiet">{x.meta}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+              ))}
+              <div className="aside" style={{ "--from": tint(eras.length - 1), "--to": tint(eras.length - 1) } as CSSProperties} data-entry>
+                <h3>
+                  <Words text={aside.title} />
+                </h3>
+                <ul>
+                  {aside.credentials.map((x) => (
+                    <li key={x.title}>
+                      {x.href ? (
+                        <Tooltip label="See the certificate, in a new tab">
+                          <a href={x.href} {...external}>
+                            {x.title}
+                          </a>
+                        </Tooltip>
+                      ) : (
+                        <span>{x.title}</span>
+                      )}
+                      <span className="quiet">{credentialNote(x)}</span>
+                    </li>
+                  ))}
+                </ul>
+                {linkedin && (
+                  <p className="links">
+                    <Go href={linkedin} tip="My LinkedIn profile, in a new tab">
+                      {aside.link}
+                    </Go>
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -136,7 +206,6 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
     const post = data.posts.find((p) => p.slug === slug);
     return post && <Go href={`/thoughts/${slug}`} tip={`My post: ${post.title}`}>{label}</Go>;
   };
-  const sheets = (["projects", "experience", "education", "certifications"] as const).filter((id) => home[id].length > 0);
 
   return (
     <HomeClient className="home" skills={home.skills} steps={toyota.steps}>
@@ -159,7 +228,6 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
                   {home.hero.small}
                 </small>
               )}
-              <ToEnd />
             </p>
           </section>
           <Name />
@@ -308,17 +376,24 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
         </div>
 
         <div data-el="index">
-          {sheets.map((id) => (
-            <Sheet key={id} id={id} rows={home[id]} />
-          ))}
-          <i data-el="index-lip" data-tone={sheets.at(-1) ?? "projects"} aria-hidden />
+          {home.projects.length > 0 && <Projects rows={home.projects} />}
+          <Journey linkedin={home.linkedin} />
+          <i data-el="index-lip" data-tone="journey" aria-hidden style={{ background: `var(--e${((STORY.journey.eras.length - 1) % 3) + 1})` }} />
         </div>
+
+        {/* The rings of the pulses sent through the names: engine/scenes/name.ts. */}
+        <svg data-el="ripples" aria-hidden />
 
         <div data-el="last">
           <section className="scene" data-el="photos" data-off hidden={photos.length === 0}>
             <h2 data-el="photos-heading">
               <Words text={STORY.photos.title} />
             </h2>
+            {/* The camera "How I got here" was seen through (engine/scenes/camera.ts). The photos come up around it. */}
+            <div className="rig" aria-hidden>
+              <div className="glass" />
+              <i className="shade" />
+            </div>
             <div data-el="wall" hidden>
               {photos.map((p) => (
                 <Photo key={p.src} photo={p} />

@@ -5,6 +5,21 @@ export type Release = { version: string; date: string; changes: string[] };
 
 export const CHANGELOG: Release[] = [
   {
+    version: "3.6.0",
+    date: "2026-12-27",
+    changes: [
+      "The name on the home page floats around the line in the middle, drifting gently and leaning toward the pointer.",
+      "The line under the name is centred again.",
+      "The arrow to the end on the home page's opening screen is gone.",
+      "The home page tells jobs, schools and certificates as one short story, “How I got here”, in place of three lists.",
+      "That story hangs in one dark space that you move through as you scroll. What you have read settles in the distance, smaller and out of focus.",
+      "At its end the view turns out to be the glass of a camera, an illustration that the photos then gather around and cover.",
+      "Certificates and courses are a short list again, with how far each one is.",
+      "Clicking or tapping around the name sends a pulse through its letters.",
+      "A new section sliding over no longer makes a sound.",
+    ],
+  },
+  {
     version: "3.5.1",
     date: "2026-12-27",
     changes: ["On the home page the two names move more while you wait: quicker, springier steps that ripple across."],
@@ -135,6 +150,11 @@ export const CHANGELOG: Release[] = [
       "Projects, experience, education and certifications are now full-width sheets you scroll through, and the page ends in a wall of photos.",
       "The name on the home page stretches toward your cursor, melts as you scroll, and wobbles when you click it.",
     ],
+  },
+  {
+    version: "2.4.0",
+    date: "2026-12-27",
+    changes: ["Certifications can now be put in order in the admin, with arrows or by dragging."],
   },
   {
     version: "2.3.0.1",

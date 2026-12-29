@@ -83,6 +83,7 @@ export async function buildMelt(s: Stage, renderer: THREE.WebGLRenderer, letters
     box: { value: letters.map(() => new THREE.Vector4()) },
     H: { value: 1 },
     px: { value: 1 },
+    turn: { value: new Float32Array(n) },
     k: { value: 0 },
     grow: { value: 0 },
     moat: { value: 0 },
@@ -102,12 +103,13 @@ export async function buildMelt(s: Stage, renderer: THREE.WebGLRenderer, letters
     blending: THREE.NoBlending,
     vertexShader: "void main(){gl_Position=vec4(position.xy,0.,1.);}",
     fragmentShader: `precision highp float;
-uniform sampler2D T;uniform vec2 cell,sz[${n}];uniform vec4 box[${n}];uniform float H,px,k,grow,moat,m0,t0;uniform vec4 pool;uniform vec3 ink,paper;uniform float skin[${SKIN_POINTS}],amp;
+uniform sampler2D T;uniform vec2 cell,sz[${n}];uniform vec4 box[${n}];uniform float H,px,k,grow,moat,m0,t0,turn[${n}];uniform vec4 pool;uniform vec3 ink,paper;uniform float skin[${SKIN_POINTS}],amp;
 float rim(float g){float x=mod(g/6.2831853*${SKIN_POINTS}.+${SKIN_POINTS}.,${SKIN_POINTS}.),i=floor(x+.5),f=x-i;int b=int(mod(i,${SKIN_POINTS}.)),a=int(mod(i+${SKIN_POINTS - 1}.,${SKIN_POINTS}.)),c=int(mod(i+1.,${SKIN_POINTS}.));return skin[a]*.5*(.5-f)*(.5-f)+skin[b]*(.75-f*f)+skin[c]*.5*(.5+f)*(.5+f);}
 void main(){
  vec2 p=vec2(gl_FragCoord.x/px,H-gl_FragCoord.y/px);float d=1e4,top=1e4;
  for(int i=0;i<${n};i++){
-  vec4 b=box[i];vec2 q=(p-b.xy)/b.zw,c=clamp(q,vec2(-${PAD - 1}.),sz[i]+${PAD - 1}.);
+  /* the letter is turned about its middle: look the point up turned back the other way */
+  vec4 b=box[i];vec2 mid=sz[i]*b.zw*.5,o=p-b.xy-mid;float cs=cos(turn[i]),sn=sin(turn[i]);vec2 q=(vec2(cs*o.x+sn*o.y,cs*o.y-sn*o.x)+mid)/b.zw,c=clamp(q,vec2(-${PAD - 1}.),sz[i]+${PAD - 1}.);
   float e=(texture2D(T,vec2((c.x+${PAD}.)/cell.x,(c.y+${PAD}.+float(i)*cell.y)/(cell.y*${n}.))).r+length(q-c))*b.z,s=k*.16,h=max(s-abs(d-e),0.)/max(s,.001);
   if(i==${second}){top=d;d=e;}else d=min(d,e)-h*h*s*.25;
  }
@@ -135,7 +137,10 @@ void main(){
   return {
     scene,
     draw(m: Melt) {
-      m.boxes.forEach((b, i) => u.box.value[i].set(b.x, b.y, b.kx, b.ky));
+      m.boxes.forEach((b, i) => {
+        u.box.value[i].set(b.x, b.y, b.kx, b.ky);
+        u.turn.value[i] = b.a;
+      });
       u.H.value = s.V;
       u.px.value = renderer.getPixelRatio();
       u.k.value = m.neck;

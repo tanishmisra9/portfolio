@@ -50,7 +50,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
   const night = () => document.documentElement.classList.contains("dark");
   const s: Stage = {
     root, el, W: 0, H: 0, V: 0, dpr: 1, wide: false, nav: 81, unit: 1, edge: 24, col: 24, look: night() ? NIGHT : DAY, still, time: 0, r: 0, u: 0, f: 0, dr: 0,
-    tl: buildTimeline({ season: 1.36, index: 4, sheets: { projects: 0, experience: 1, education: 2, certifications: 3 }, photos: 1.4, kinds: groups.length }),
+    tl: buildTimeline({ season: 1.36, index: 4, sheets: { projects: 0, journey: 1 }, shot: 0, photos: 1.4, kinds: groups.length }),
     pointer: null, sans: getComputedStyle(root).fontFamily, back: paper("back"), mid: paper("mid"), front: paper("front"), deep: false, kick,
   };
 
@@ -65,9 +65,9 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
 
   const drive = createDrive(s), name = createName(s), wall = createWall(s), liquid = createLiquid(s), pile = createPile(s, liquid);
   const telogify = createTelogify(s, drive, liquid), coffee = createCoffee(s, liquid, pile), candle = createCandle(s, ground), toyota = createToyota(s, ground, steps);
-  const skills = createSkills(s, groups), sheets = createSheets(s), photos = createPhotos(s), footer = createFooter(s, land);
+  const skills = createSkills(s, groups), sheets = createSheets(s, () => photos.hero()), photos = createPhotos(s), footer = createFooter(s, land);
   const menu = createNav(s, wall, liquid, pile, sheets), figures = [...telogify.figures, ...coffee.figures];
-  const hearing = createHearing(s, { drive, name, liquid, pile, figures, skills, sheets, photosTitle: photos.title, footerText: footer.text }, signal);
+  const hearing = createHearing(s, { drive, name, liquid, pile, figures, skills, photosTitle: photos.title, footerText: footer.text }, signal);
   const top = () => root.getBoundingClientRect().top + scrollY;
   const guide = createGuide(s, { signal, top });
 
@@ -126,7 +126,11 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     if (sharpness() !== s.dpr) resized();
     let busy = guide.step(now, dt);
     const goal = wanted(), before = s.r, was = s.u;
-    let r = Math.abs(goal - before) > 2 || still ? goal : before + (goal - before) * follow(dt, goal > 3.1 && goal < 5.3 ? 9 : 16);
+    // The sheets are part of the page and move with it, so what is drawn on them must not lag behind. In the story the view
+    // stands still and only the camera moves: it has some weight, like the rest of the page.
+    const story = s.tl.index.full + sheets.from;
+    const direct = part(goal, s.tl.index.full - 0.5, s.tl.index.full) * (1 - part(goal, story, story + 0.3)) * (1 - part(goal, s.tl.index.end + 1, s.tl.index.end + 1.4));
+    let r = Math.abs(goal - before) > 2 || still ? goal : before + (goal - before) * Math.max(direct, follow(dt, goal > 3.1 && goal < 5.3 ? 9 : 16));
     if (Math.abs(goal - r) < 0.0006) r = goal;
     seat(r);
     if (r !== goal) busy = true;
@@ -235,7 +239,11 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     // Things that are fun to tap quickly. Three taps anywhere else play a team radio clip.
     stage.toggleAttribute("data-taps", skills.on() || r < HEAD || inLiquid);
     sheets.draw();
-    photos.draw();
+    // The glass is one layer of the camera. The canvas moves in there for as long as that lasts.
+    const inGlass = !!parts?.glass && !!sheets.shot && !!sheets.view, home = inGlass ? sheets.view! : slot, picture = deep?.canvas;
+    if (picture && picture.parentElement !== home) home.append(picture);
+    if (inGlass) deep!.draw.glass(sheets.shot!);
+    photos.draw(!!sheets.shot);
     footer.draw();
     menu.draw();
     return moves && !rest;
@@ -289,8 +297,8 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
       c.canvas.width = s.W * s.dpr;
       c.canvas.height = s.V * s.dpr;
     }
-    const season = telogify.layout(), index = sheets.layout(), height = photos.layout();
-    s.tl = buildTimeline({ season, index: index.length, sheets: index.at, photos: height, kinds: groups.length });
+    const season = telogify.layout(), index = sheets.layout(), height = photos.layout(index.shot > 0);
+    s.tl = buildTimeline({ season, index: index.length, sheets: index.at, shot: index.shot, photos: height, kinds: groups.length });
     const { tl, H } = s;
     track.style.height = `${tl.length * H + s.V}px`;
     sheets.place(tl.index.full * H);
@@ -410,6 +418,12 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     if (!onControl(e)) name.poke(x, y);
     coffee.poke(x, y);
   });
+  // A click or tap, not the start of a swipe: a pulse runs out from it through the names.
+  listen(["click"], (e) => {
+    if (onControl(e)) return;
+    name.pulse(...local(e));
+    s.kick();
+  });
   listen(["pointermove"], (e) => {
     const [x, y] = local(e);
     if (press) {
@@ -456,6 +470,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     if (home === "retry") return tl.hold.grid[0] + 0.9;
     if (home === "photos-all") return tl.index.end + 1 + tl.photos;
     if (home === "wall") return photos.stopAt(e);
+    if (e.closest('[data-sheet="journey"]')) return sheets.stopAt(e);
     if (e.closest('[data-el="contact"]')) return tl.stop.contact;
     return null;
   };

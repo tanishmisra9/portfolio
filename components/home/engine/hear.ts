@@ -4,7 +4,6 @@ import type { Arrival } from "./reveal";
 import type { Liquid } from "./scenes/liquid";
 import { unrest, type NameScene } from "./scenes/name";
 import type { Pile } from "./scenes/pile";
-import type { SheetsScene } from "./scenes/sheets";
 import type { SkillsScene } from "./scenes/skills";
 import type { Figure } from "./scenes/telogify";
 import { loop, retry, wallTime } from "./scenes/toyota";
@@ -20,7 +19,6 @@ export interface Heard {
   pile: Pile;
   figures: Figure[];
   skills: SkillsScene;
-  sheets: SheetsScene;
   photosTitle: Arrival;
   footerText: Arrival;
 }
@@ -94,8 +92,9 @@ export function createHearing(s: Stage, h: Heard, signal: AbortSignal) {
       seen = s.r;
       knock.v = 0;
       knock.silent = false;
-      const { touch: pool } = h.name, poked = pool.knock;
+      const { touch: pool } = h.name, poked = pool.knock, pulse = pool.pulse;
       pool.knock = 0;
+      pool.pulse = null;
       if (!out) {
         quiet = true;
         rest = 9;
@@ -114,6 +113,8 @@ export function createHearing(s: Stage, h: Heard, signal: AbortSignal) {
       const touch = pass("touch", r, 0.27), fall = pass("fall", r, 0.66);
       if (touch) hit("blup", { gain: touch > 0 ? 0.42 : 0.24, rate: touch > 0 ? 1 : 1.25 });
       if (fall) hit(fall > 0 ? "blup" : "drop", { gain: fall > 0 ? 0.36 : 0.16, rate: fall > 0 ? 0.8 : 1 });
+      // A pulse through the names: one low, short swell, from where it was sent.
+      if (pulse !== null) hit("pulse", { gain: 0.3, x: pulse, every: 0.12, room: 0.5 });
       // A click is a deep one, a touch of the surface a small one. The wall that follows is silent.
       if (poked) hit(poked > 0.7 ? "blup" : "drop", { gain: poked > 0.7 ? 0.45 : 0.22, every: 0.12 });
 
@@ -163,11 +164,7 @@ export function createHearing(s: Stage, h: Heard, signal: AbortSignal) {
       const key = finger !== null && finger >= 0 ? keys?.states[finger] : undefined;
       if (key && keys) hit("key", { gain: 0.36, x: clamp(key.x / (keys.width / 2), -1, 1) * 0.4, room: 0.4 });
 
-      // Each new sheet slides over the last, the photos open with a shutter, and the contact lines land on one low chord.
-      h.sheets.sheets.forEach((o, i) => {
-        const first = h.sheets.entries.find((e) => e.sheet === o);
-        if (first && pass(`sheet${i}`, first.arrival.t, 0.12) > 0) hit("sheet", { gain: 0.2, rate: 0.9 + 0.06 * i });
-      });
+      // The photos open with a shutter, and the contact lines land on one low chord. A sheet sliding over is silent.
       if (pass("photo", h.photosTitle.t, 0.5) > 0) hit("shutter", { gain: 0.3 });
       if (pass("footer", h.footerText.t, 0.35) > 0 && time - lastBell > 15) {
         lastBell = time;

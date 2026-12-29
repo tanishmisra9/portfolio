@@ -52,16 +52,18 @@ export type Hold = "wall" | "candle" | "toyota" | "grid" | "keys" | "index";
 export interface Measured {
   /** How far the season's figures scroll. */
   season: number;
-  /** Projects, jobs, schools and certificates, together. */
+  /** Projects and "How I got here", together. */
   index: number;
   /** Where each sheet starts inside the index. */
   sheets: Record<SheetId, number>;
+  /** The last move of the story, in screens: from its last moment to where the photos begin to come up. 0: there is none. */
+  shot: number;
   /** How far the photo wall travels. */
   photos: number;
   /** Groups of skills. */
   kinds: number;
 }
-export type SheetId = "projects" | "experience" | "education" | "certifications";
+export type SheetId = "projects" | "journey";
 export type StopId = "top" | "f1" | "telogify" | "coffee" | "candle" | "toyota" | "skills" | SheetId | "photos" | "contact";
 
 export interface Timeline {
@@ -73,6 +75,7 @@ export interface Timeline {
   coffeeLine: number;
   index: { from: number; full: number; end: number };
   season: number;
+  shot: number;
   photos: number;
   /** Where a link to a section lands. */
   stop: Record<StopId, number>;
@@ -139,9 +142,7 @@ export function buildTimeline(m: Measured): Timeline {
     toyota: hold.toyota[0] + 0.7,
     skills: hold.keys[0] + (m.kinds ? 0.4 : 0),
     projects: index.full + m.sheets.projects,
-    experience: index.full + m.sheets.experience,
-    education: index.full + m.sheets.education,
-    certifications: index.full + m.sheets.certifications,
+    journey: index.full + m.sheets.journey,
     photos: index.end + 1,
     contact: footer,
   };
@@ -167,16 +168,17 @@ export function buildTimeline(m: Measured): Timeline {
     // Where the last of its paragraphs and the link have arrived.
     [hold.toyota[1] + 0.05, hold.grid[0] + 0.72],
     ...(m.kinds ? ([[hold.grid[1] + 0.03, hold.keys[0] + 0.38], [hold.keys[1] + 0.03, index.full]] as const) : ([[hold.grid[1] + 0.03, index.full]] as const)),
-    [index.end + 0.3, index.end + 1],
+    // The move at the end of the story is all the reader's own.
+    ...(m.shot ? [] : ([[index.end + 0.3, index.end + 1]] as const)),
     [toR(Z.rise[0]) + 0.02, toR(Z.contact[1])],
   ] as const;
   const readable = rests.filter((v) => v < 0.3 || v > 1 + WALL).sort((a, b) => a - b);
   const before = (v: number) => readable.filter((x) => x <= v + 0.03).pop() ?? 0;
   const zonesUp = [[0, 0.96 + WALL] as const, ...zones.slice(1).map(([a, b]) => [before(a), b] as const)];
 
-  const marks = [...map.map(([v]) => v), index.full, stop.experience, stop.education, stop.certifications, index.end].sort((a, b) => a - b);
+  const marks = [...map.map(([v]) => v), index.full, stop.journey, index.end].sort((a, b) => a - b);
 
-  return { toU, toR, marks, hold, coffeeLine, index, season: m.season, photos: m.photos, stop, rests, zones: [...zones], zonesUp, length: r, kindAt };
+  return { toU, toR, marks, hold, coffeeLine, index, season: m.season, shot: m.shot, photos: m.photos, stop, rests, zones: [...zones], zonesUp, length: r, kindAt };
 }
 
 /** Where a reader who was at `r` in one layout is in another. */

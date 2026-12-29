@@ -36,13 +36,14 @@ export function createNav(s: Stage, wall: WallScene, liquid: Liquid, pile: Pile,
     }
     if (u < Z.coffee[1]) return [look.room, look.day ? 0 : SHADE * part(u, Z.lean[0], Z.lean[0] + 0.2) * (1 - part(u, Z.coffee[1] - 0.15, Z.coffee[1])), true];
     if (u < Z.fall[1]) return [look.road, VEIL * part(u, Z.grid[0], Z.grid[0] + 0.2) * (1 - part(u, Z.fall[0], Z.fall[0] + 0.15)), true];
-    if (r > index.full - (high * 0.6) / H && r < index.end + 1 - sheets.lip - high / H) return [sheets.behind(high * 0.6), 1, false];
+    if (r > index.full - (high * 0.6) / H && r < index.end + 1 - sheets.lip - high / H) return [sheets.behind(high * 0.6), sheets.veil, false];
     if (r < index.end + 0.5) return [look.skills, 1, false];
     return [look.paper, VEIL * (1 - part(u, ...Z.contact)), true];
   };
-  /** By day: whether white is what can be read here. */
+  /** By day: whether white is what can be read here: over the red, and over the camera. */
   const red = (x: number, y: number) => {
     const { r, f, u } = s;
+    if (sheets.dark(x, y)) return true;
     if (r < HEAD || u >= Z.coffee[1]) return false;
     if (f < F.zoom[1]) return wall.onRed(x, y);
     // Dark can be read on ice and on red, so ice that only touches the word is enough.

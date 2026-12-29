@@ -1,9 +1,8 @@
-import type { CertificationEntry, EducationEntry, PhotoCollection, PortfolioContent } from "@/types/content";
-import { formatDateRange } from "../../lib/format-date-range.ts";
+import type { PhotoCollection, PortfolioContent } from "@/types/content";
 
 /**
  * What the home page says. Lists come from the published snapshot, so /admin stays in control; the lines of the story
- * itself (F1, Telogify, coffee, Candle, Toyota) have no field there and live in STORY.
+ * itself (F1, Telogify, coffee, Candle, Toyota, "How I got here") have no field there and live in STORY.
  *
  * Pure, so `npm run check:home` can run it on made-up data.
  */
@@ -56,8 +55,38 @@ export const STORY = {
     steps: ["Play some music.", "Skip this song.", "Go back home."],
   },
   skills: ["What", "I build with"],
-  index: { projects: "What else I’ve built.", experience: "Where I’ve been.", education: "Where I’ve studied.", certifications: "What I’ve learned." },
-  photos: { title: "And, I take pictures.", all: "All photos" },
+  projects: { title: "What else I’ve built." },
+  // Jobs, schools and certificates, told as one story. Written here, not read from /admin, until the admin has fields for it.
+  journey: {
+    title: "How I got here.",
+    // In the order they happened. Add a step to the last group, or a new group for a new period: the colors take turns. A date is when it began.
+    // *Stars* mark what changed.
+    eras: [
+      [
+        { date: "June 2023", head: "I got my *first* *part-time* *job.*", line: "I welcomed students, helped customers and did office work at a college prep center.", meta: "Student Worker, Karen Dillard’s College Prep" },
+        { date: "March 2024", head: "I interned in *AI* *before* *college.*", line: "I trained a model to help flag sensitive data, and retraining it on its own mistakes helped lift accuracy from 22% to 90%.", meta: "Data, Analytics, and AI Intern, Q Spark Group" },
+      ],
+      [
+        { date: "May 2025", head: "I graduated from *Plano* *West.*", line: "I played clarinet in the marching band and helped lead the AI Club.", meta: "Plano West Senior High School" },
+        { date: "August 2025", head: "I committed to being a *Boilermaker.*", line: "I’m studying computer science with concentrations in machine intelligence and security, plus a statistics minor.", meta: "Purdue University" },
+      ],
+      [
+        { date: "May 2026", head: "I spent the summer at *Toyota.*", line: "Back in Plano, I built an AI pipeline that turns written tests for car infotainment screens into automation scripts.", meta: "Software Engineering Co-op, Toyota Motor North America" },
+        { date: "Now", head: "I’m working with *The* *Data* *Mine.*", line: "My team is working with Cummins to help technicians capture clearer images of engine parts.", meta: "Corporate Partners · Purdue University" },
+      ],
+    ],
+    aside: {
+      title: "Beyond *the* *classroom.*",
+      // One line each, in this order. `courses` is how many are finished, `href` a page that proves it. The issuer only when the title does not say it.
+      credentials: [
+        { title: "Google AI Professional Certificate", done: true },
+        { title: "Anthropic Academy", done: true, courses: 7 },
+        { title: "Google Cybersecurity Certificate", done: false, courses: 3 },
+      ] as Credential[],
+      link: "Full credentials on LinkedIn",
+    },
+  },
+  photos: { title: "I take pictures, too.", all: "All photos" },
 } as const;
 
 /**
@@ -98,16 +127,25 @@ const ORDER = {
     stored: ["project-01", "project-02", "project-portfolio", "project-securify"],
     shown: ["project-securify", "project-01", "project-02", "project-portfolio"],
   },
-  certifications: {
-    stored: ["cert-google-cyber", "cert-anthropic-academy", "cert-umich-c", "cert-aws-dlai", "cert-certiport-java"],
-    shown: ["cert-google-cyber", "cert-anthropic-academy", "cert-aws-dlai", "cert-umich-c", "cert-certiport-java"],
-  },
 };
 export function inOrder<T extends { id: string }>(list: T[], { stored, shown }: { stored: string[]; shown: string[] }): T[] {
   const known = list.filter((e) => stored.includes(e.id));
   if (known.map((e) => e.id).join() !== stored.filter((id) => known.some((e) => e.id === id)).join()) return list;
   const next = shown.flatMap((id) => known.filter((e) => e.id === id));
   return list.map((e) => (stored.includes(e.id) ? next.shift()! : e));
+}
+
+/** Something learned outside school. */
+export interface Credential {
+  title: string;
+  issuer?: string;
+  done: boolean;
+  courses?: number;
+  href?: string;
+}
+export function credentialNote({ issuer, done, courses }: Credential): string {
+  const count = courses ? `${courses} ${courses === 1 ? "course" : "courses"}` : undefined;
+  return [issuer, ...(done ? [count ? `${count} completed` : "Completed"] : ["In progress", count])].filter(Boolean).join(" · ");
 }
 
 /** One line of the index: on the left a name and a note on it, on the right what it was and what it took. */
@@ -131,44 +169,13 @@ export interface HomeContent {
   candle: { press: string; site: string; stack?: string };
   telogify: { stack?: string };
   projects: Row[];
-  experience: Row[];
-  education: Row[];
-  certifications: Row[];
+  /** Where the certificates are listed in full. */
+  linkedin?: string;
   skills: SkillGroup[];
 }
 
 /** These two have scenes of their own. */
 const OWN_SCENE = ["project-candle", "project-telogify"];
-
-const sameDates = (a: EducationEntry, b: EducationEntry) => a.institution === b.institution && a.startDate === b.startDate && a.endDate === b.endDate;
-
-function schools(entries: EducationEntry[]): Row[] {
-  const groups: EducationEntry[][] = [];
-  for (const e of entries) {
-    const last = groups.at(-1);
-    // A minor is stored as its own entry with the same school and dates. It is one school here.
-    if (last && sameDates(last[0], e)) last.push(e);
-    else groups.push([e]);
-  }
-  return groups.map((g) => ({
-    id: g[0].id,
-    name: plain(g[0].institution),
-    note: formatDateRange(g[0]),
-    line: g.map((e) => plain(e.credential)).join(". "),
-    small: plain(g.flatMap((e) => e.activities ?? []).join(", ")) || undefined,
-  }));
-}
-
-/** A program links to one of its certificates: the one named here, or else its latest. */
-const PROGRAM_COURSE = ["course-anthropic-code-action"];
-/** Some of its courses are finished, the certificate itself is not. Take it out of here when it is. */
-const IN_PROGRESS = ["cert-google-cyber"];
-function certificate(c: CertificationEntry): Row {
-  const course = c.courses?.find((x) => PROGRAM_COURSE.includes(x.id)) ?? c.courses?.at(-1);
-  const n = c.courses?.length ?? 0, done = n > 0 ? `${n} ${n === 1 ? "course" : "courses"} finished` : undefined;
-  const note = done && IN_PROGRESS.includes(c.id) ? `In progress, ${done}` : done;
-  return { id: c.id, name: plain(c.title), note, line: plain(c.issuer) || undefined, small: listed(c.skills), href: c.credentialUrl || course?.credentialUrl };
-}
 
 /** The stored names of the skill groups are headings. These read well in the middle of a sentence. */
 const GROUP_NAME: Record<string, string> = {
@@ -244,9 +251,7 @@ export function homeContent(p: PortfolioContent): HomeContent {
       small: listed(x.techStack),
       href: x.githubUrl || x.links?.[0]?.url,
     })),
-    experience: p.experience.map((e) => ({ id: e.id, name: plain(e.org), note: formatDateRange(e), line: plain(e.role) || undefined, small: listed(e.tags) })),
-    education: schools(p.education),
-    certifications: inOrder(p.certifications, ORDER.certifications).map(certificate),
+    linkedin: p.social.find((x) => /linkedin/i.test(x.label))?.href,
     skills: keyboard(p.skills),
   };
 }

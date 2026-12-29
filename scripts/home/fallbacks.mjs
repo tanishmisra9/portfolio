@@ -76,7 +76,7 @@ const scroll = async (page, screens) => {
   const { browser, page, errors } = await open();
   await page.waitForSelector(".home[data-live]");
   await sleep(3000);
-  for (const id of ["experience", "education"]) {
+  for (const id of ["projects", "journey"]) {
     await page.evaluate((id) => document.getElementById(id).scrollIntoView(), id);
     await sleep(2500);
     const n = await frames(page);

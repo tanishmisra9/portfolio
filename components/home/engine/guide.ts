@@ -25,7 +25,7 @@ export function createGuide(s: Stage, { signal, top }: GuideOptions) {
     armed = 0;
     push = null;
   };
-  const overSheets = () => at() > s.tl.index.from + 0.3 && at() < s.tl.index.end + 0.7;
+  const overSheets = () => at() > s.tl.index.from + 0.3 && at() < s.tl.index.end + (s.tl.shot ? 1 : 0.7);
 
   addEventListener("wheel", (e) => {
     lastInput = performance.now();

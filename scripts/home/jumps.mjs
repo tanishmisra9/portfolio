@@ -28,7 +28,7 @@ const cases = {
   },
   async "Tab goes on from the section a link leads to"() {
     const off = [];
-    for (const id of ["projects", "candle", "contact", "certifications"]) {
+    for (const id of ["projects", "candle", "contact", "journey"]) {
       const { browser, page, engine } = await open({ ...wide, url: `${URL_}#${id}` });
       await ready(page);
       const landed = await topOf(page, id);
@@ -76,7 +76,7 @@ const cases = {
     const { browser, page } = await open(wide);
     await ready(page);
     const ends = [];
-    for (const id of ["experience", "candle"]) {
+    for (const id of ["journey", "candle"]) {
       await to(page, id);
       await page.locator(LOGO).click();
       await sleep(1500);
@@ -113,10 +113,10 @@ const cases = {
       window.setTimeout = (f, ms, ...a) => wait(f, ms === 3000 ? 12000 : ms, ...a);
     } });
     await page.waitForSelector(".home[data-plain]", { timeout: 11000 });
-    await page.evaluate(() => document.getElementById("experience").scrollIntoView());
-    const before = await topOf(page, "experience");
+    await page.evaluate(() => document.getElementById("journey").scrollIntoView());
+    const before = await topOf(page, "journey");
     await sleep(7000);
-    const after = await topOf(page, "experience");
+    const after = await topOf(page, "journey");
     await browser.close();
     return [Math.abs(after - before) < 5, `${before} -> ${after}`];
   },
@@ -294,7 +294,7 @@ const cases = {
     const { browser, page } = await open(wide);
     await ready(page);
     const faded = () => page.evaluate(() => [...document.querySelectorAll("[data-sheet] > :first-child")].filter((e) => getComputedStyle(e).opacity < 0.5).length);
-    await to(page, "certifications");
+    await to(page, "journey");
     const before = await faded();
     await page.emulateMedia({ reducedMotion: "reduce" });
     await sleep(2500);
