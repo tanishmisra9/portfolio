@@ -32,7 +32,7 @@ export interface Letter {
   vx: number;
   vy: number;
   va: number;
-  /** How much bigger than itself a pulse has made it, on a spring of its own. */
+  /** How much bigger than itself, or smaller, a press has made it, on a spring of its own. */
   swell: number;
   vs: number;
 }
@@ -138,8 +138,9 @@ export function createName(s: Stage) {
         const far = Math.hypot(dx, dy) || 1, pull = Math.min(em * 230, far * 0.35) * Math.exp(-far * far / (s.H * s.H * 0.3));
         return { x: (dx / far) * pull, y: (dy / far) * pull };
       });
-      // A pulse nudges each letter as it arrives: away from the click, with a slight tip and swell, weaker the farther off.
-      const speed = Math.max(s.W, s.H) * 1.15;
+      // A press gives way like something heavy: the letters by it are pushed in and aside at once, and take their time coming
+      // back. Farther off it is only felt, a moment later.
+      const speed = Math.max(s.W, s.H) * 2.6;
       for (const wave of pulses) {
         const ring = (s.time - wave.at) * speed;
         letters.forEach((o, i) => {
@@ -147,17 +148,17 @@ export function createName(s: Stage) {
           const dx = o.x + o.w / 2 - wave.x, dy = o.y + (o.h0 * o.ky) / 2 - wave.y, far = Math.hypot(dx, dy);
           if (far > ring) return;
           wave.reached[i] = true;
-          const force = Math.exp(-far / (s.W * 0.55));
-          o.vx += (dx / (far || 1)) * em * 650 * force;
-          o.vy += (dy / (far || 1)) * em * 650 * force;
+          const force = Math.exp(-far / (s.W * 0.24));
+          o.vx += (dx / (far || 1)) * em * 1000 * force;
+          o.vy += (dy / (far || 1)) * em * 1000 * force;
           o.va += clamp(dx / (em * 700), -1, 1) * 0.7 * force;
-          o.vs += 0.8 * force;
+          o.vs -= 2 * force;
           // Many pulses at once do not add up past this: the names stay names.
-          const top = em * 900;
+          const top = em * 1200;
           o.vx = clamp(o.vx, -top, top);
           o.vy = clamp(o.vy, -top, top);
           o.va = clamp(o.va, -1, 1);
-          o.vs = clamp(o.vs, -0.8, 0.8);
+          o.vs = clamp(o.vs, -2, 2);
         });
       }
       // Neither name may be carried onto the subtitle.
@@ -226,7 +227,7 @@ export function createName(s: Stage) {
         for (let i = 0; i < SKIN_POINTS; i++) a[i] -= sum;
       }
     },
-    /** While the names float, a click anywhere sends a soft pulse out from it, and the letters give a little as it passes. */
+    /** While the names float, a click anywhere is a press on them: the letters by it give, and the rest feel it pass. */
     pulse(x: number, y: number): boolean {
       if (s.still || s.r > 0.1 || s.time - (pulses.at(-1)?.at ?? -1) < 0.15) return false;
       pulses.push({ x, y, at: s.time, reached: [] });

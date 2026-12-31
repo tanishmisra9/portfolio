@@ -105,7 +105,7 @@ export function picture(el: HTMLElement, scale: number, room: number, radius = 0
       words.selectNodeContents(a);
       const b = words.getBoundingClientRect(), size = parseFloat(style.fontSize);
       c.fillStyle = style.textDecorationColor;
-      c.fillRect(b.left - base.left, b.top - base.top + b.height / 2 + size * 0.5, b.width, Math.max(1, parseFloat(style.textDecorationThickness) || size / 16));
+      c.fillRect(b.left - base.left, b.top - base.top + b.height / 2 + size * 0.5 + 0.6, b.width, Math.max(1, parseFloat(style.textDecorationThickness) || size / 16));
     }
     if (!radius) return;
     const { width: W, height: H } = c.canvas, d = c.getImageData(0, 0, W, H), r = radius * scale;

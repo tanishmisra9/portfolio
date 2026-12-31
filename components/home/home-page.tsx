@@ -116,7 +116,7 @@ function Projects({ rows }: { rows: Row[] }) {
 }
 
 function Journey({ linkedin }: { linkedin?: string }) {
-  const { title, eras, aside } = STORY.journey;
+  const { title, sub, eras, aside } = STORY.journey;
   // Three colors take turns, so any number of periods works. Each band fades in from the one before it.
   const tint = (i: number) => `var(--e${(Math.max(0, i) % 3) + 1})`;
   return (
@@ -125,6 +125,7 @@ function Journey({ linkedin }: { linkedin?: string }) {
         <h2>
           <Words text={title} />
         </h2>
+        <p className="under">{sub}</p>
         {/* The camera's room: engine/scenes/memory.ts holds the view still and moves through these. */}
         <div className="moments">
           <div className="view">
@@ -393,6 +394,8 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
               <div className="glass" />
             </div>
             <div data-el="wall" hidden>
+              {/* The strips of film the photos are on, one a row. */}
+              {Array.from({ length: 8 }, (_, i) => <i key={i} aria-hidden hidden />)}
               {photos.map((p) => (
                 <Photo key={p.src} photo={p} />
               ))}

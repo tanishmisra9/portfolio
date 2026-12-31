@@ -1,4 +1,5 @@
 import { away, burn, leaving, SPIN, type Drive } from "./drive";
+import { GLIDE, gliding } from "@/lib/glide";
 import { clamp, easeInOut, easeOut, mix, part, smooth } from "./math";
 import type { Arrival } from "./reveal";
 import type { Liquid } from "./scenes/liquid";
@@ -31,7 +32,7 @@ export interface Heard {
 export function createHearing(s: Stage, h: Heard, signal: AbortSignal) {
   let ac: AudioContext | null = null, sound: Sound | null = null, building = false, closed = false;
   const was = new Map<string, number>();
-  let quiet = true, seen = 0, rest = 9, lastBell = -99, crowd = 0;
+  let quiet = true, seen = 0, rest = 9, lastBell = -99, crowd = 0, ride = 0;
 
   /** 1 when `v` has just risen past `at`, -1 when it has just dropped back below it. */
   const pass = (id: string, v: number, at: number) => {
@@ -105,7 +106,11 @@ export function createHearing(s: Stage, h: Heard, signal: AbortSignal) {
       }
       const { u, r, f, dr, still, wide, time, tl, H, W } = s, { hit, bed } = out, { liquid } = h, speed = Math.abs(dr) / dt;
       // Not by `dr`: a jump places the page before the next frame, and leaves nothing of it there.
-      quiet = moved > 0.4;
+      // A glide (back to the top, or to the section above) passes everything too fast to be heard one by one: that was a
+      // smear of cut-off sounds. All of it is still, and one long breath, as long as the way, stands for it.
+      quiet = moved > 0.4 || !!gliding;
+      if (gliding && !ride) hit("glide", { gain: 0.13, rate: GLIDE / gliding, room: 0.8 });
+      ride = gliding;
       rest = Math.abs(dr) > 0.0006 ? 0 : rest + dt;
       const awake = quiet ? 0 : 1 - smooth(part(rest, 1.1, 2.6)), go = leaving(f), open = quiet ? 0 : 1;
 
@@ -116,7 +121,7 @@ export function createHearing(s: Stage, h: Heard, signal: AbortSignal) {
       const touch = pass("touch", r, 0.27), fall = pass("fall", r, 0.66);
       if (touch) hit("blup", { gain: touch > 0 ? 0.42 : 0.24, rate: touch > 0 ? 1 : 1.25 });
       if (fall) hit(fall > 0 ? "blup" : "drop", { gain: fall > 0 ? 0.36 : 0.16, rate: fall > 0 ? 0.8 : 1 });
-      // A pulse through the names: one low, short swell, from where it was sent.
+      // A press on the names: one low, short swell, from where it was.
       if (pulse !== null) hit("pulse", { gain: 0.3, x: pulse, every: 0.12, room: 0.5 });
       // A click is a deep one, a touch of the surface a small one. The wall that follows is silent.
       if (poked) hit(poked > 0.7 ? "blup" : "drop", { gain: poked > 0.7 ? 0.45 : 0.22, every: 0.12 });

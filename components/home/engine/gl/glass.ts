@@ -165,8 +165,30 @@ export async function buildGlass(s: Stage, renderer: THREE.WebGLRenderer, pause:
     }
     return t;
   };
-  // A small copy of what is behind the menu, a quarter of the size.
-  const strip = document.createElement("canvas"), seen = strip.getContext("2d", { willReadFrequently: true })!;
+  // What is behind the menu, by day. The graphics card hands it over when it is done, a frame or two later: waiting for it
+  // took longer than all of the drawing.
+  const gl = renderer.getContext() as WebGL2RenderingContext, buffer = gl.createBuffer();
+  let read: { sync: WebGLSync; w: number; h: number } | null = null, behind: Shot["behind"], pixels = new Uint8Array(0), known = "";
+  const collect = (ratio: number) => {
+    if (!read || gl.getSyncParameter(read.sync, gl.SYNC_STATUS) !== gl.SIGNALED) return;
+    const { w, h } = read;
+    if (pixels.length !== w * h * 4) pixels = new Uint8Array(w * h * 4);
+    gl.deleteSync(read.sync);
+    read = null;
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+    gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, pixels);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    behind = (x, y) => {
+      // Around the point, not at it: the leather glints. From the bottom row up.
+      let light = 0, solid = 0;
+      for (let dy = -6; dy <= 6; dy += 3) for (let dx = -6; dx <= 6; dx += 3) {
+        const i = ((h - 1 - clamp(Math.floor((y + dy) * ratio), 0, h - 1)) * w + clamp(Math.floor((x + dx) * ratio), 0, w - 1)) * 4;
+        solid += pixels[i + 3];
+        light += pixels[i] * 0.21 + pixels[i + 1] * 0.72 + pixels[i + 2] * 0.07;
+      }
+      return solid / 25 > 128 && light / 25 < 115;
+    };
+  };
   return {
     draw(shot: Shot) {
       const { W, V } = s, ratio = renderer.getPixelRatio();
@@ -212,16 +234,22 @@ export async function buildGlass(s: Stage, renderer: THREE.WebGLRenderer, pause:
       renderer.render(glass, eye);
       body.draw(renderer, shot.body, W, V);
       if (!s.look.day) return;
-      // Read now, while the picture is still there. Through the screen's hole there is nothing, which is not dark.
-      const sw = Math.ceil(W / 4), sh = Math.ceil(s.nav / 4);
-      strip.width = sw;
-      strip.height = sh;
-      seen.drawImage(renderer.domElement, 0, 0, W * ratio, s.nav * ratio, 0, 0, sw, sh);
-      const d = seen.getImageData(0, 0, sw, sh).data;
-      shot.behind = (x, y) => {
-        const i = (clamp(Math.floor(y / 4), 0, sh - 1) * sw + clamp(Math.floor(x / 4), 0, sw - 1)) * 4;
-        return d[i + 3] > 128 && d[i] * 0.21 + d[i + 1] * 0.72 + d[i + 2] * 0.07 < 115;
-      };
+      // Through the screen's hole there is nothing, which is not dark.
+      collect(ratio);
+      shot.behind = behind;
+      // At rest too, until the last picture has been read. The same one is not read twice.
+      const key = [shot.R, shot.x, shot.y, shot.bend, shot.body.angle, W, V].join();
+      if (read) return s.kick();
+      if (key === known) return;
+      known = key;
+      const w1 = cw, h1 = Math.floor(s.nav * ratio);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+      gl.bufferData(gl.PIXEL_PACK_BUFFER, w1 * h1 * 4, gl.STREAM_READ);
+      gl.readPixels(0, ch - h1, w1, h1, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (sync) read = { sync, w: w1, h: h1 };
+      s.kick();
     },
     dispose() {
       disposeScene(words);

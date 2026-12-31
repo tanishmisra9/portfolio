@@ -73,6 +73,11 @@ export async function buildBody(renderer: THREE.WebGLRenderer) {
     file.scene.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       const m = o.material as THREE.MeshStandardMaterial;
+      // Its real glass would have the whole camera drawn a second time each frame, to be seen through it.
+      if (m instanceof THREE.MeshPhysicalMaterial) {
+        m.transmission = 0;
+        m.color.set(0x050608);
+      }
       m.envMap = env;
       // Polished: the lamps are sharp in it.
       m.roughness = 0.6;

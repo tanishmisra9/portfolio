@@ -5,38 +5,102 @@ export type Release = { version: string; date: string; changes: string[] };
 
 export const CHANGELOG: Release[] = [
   {
-    version: "3.6.4",
+    version: "3.7.3",
     date: "2026-12-31",
     changes: [
-      "On the home page, Candle has a more lifelike flame and candle, and it lights with the strike of a match.",
+      "Text in the changelog no longer shows behind the menu after it has scrolled past the version heading.",
+      "The camera is lighter to draw, above all by day, and keeps up with a quick scroll.",
+    ],
+  },
+  {
+    version: "3.7.2",
+    date: "2026-12-31",
+    changes: [
+      "A click on the opening letters has more weight: they give under it, the moment the button goes down.",
+      "Gliding back to the top makes one soft sound instead of pieces of every sound on the way.",
+      "“Back to top” in the footer glides like the logo does.",
+      "“How I got here” has a subtitle.",
+    ],
+  },
+  {
+    version: "3.7.1",
+    date: "2026-12-31",
+    changes: [
+      "The way out of the lens is shorter: straight back first, then one sweep over the camera, closer than before.",
+      "The metal of the camera no longer shows square patches in its shine.",
+    ],
+  },
+  {
+    version: "3.7.0",
+    date: "2026-12-31",
+    changes: [
+      "The photos on the home page are on strips of film now.",
+      "Every strip keeps sliding sideways for as long as you scroll past it.",
+    ],
+  },
+  {
+    version: "3.6.9",
+    date: "2026-12-31",
+    changes: [
+      "The home page no longer freezes partway down on a phone held sideways.",
+      "The rest of the 3D no longer waits for the camera to download on a slow connection.",
+      "Shared links now preview the home page as it looks today.",
+      "Old links to the experience, education and certifications sections land on “How I got here”.",
+      "A click beside the melted name is heard too.",
+    ],
+  },
+  {
+    version: "3.6.8",
+    date: "2026-12-31",
+    changes: [
+      "Scrolling back up shows the section above at the top; press it to glide there.",
+      "A click on the opening screen now just nudges the letters of the name, with no rings.",
+      "The letters of the name turn a little more as they float.",
+      "The menu has no shading behind it on any page.",
+      "The holiday snow falls faster.",
+    ],
+  },
+  {
+    version: "3.6.7",
+    date: "2026-12-31",
+    changes: [
       "“How I got here” now ends in one pull-back: the view you were reading turns out to be the reflection in a lens.",
       "The camera around that lens is now black and three-dimensional.",
       "You fly round it up close, along the lens and over its dials, to the photos on the screen at its back.",
       "The screen looks like a live view until you are through it and in among the photos.",
-      "The letters of the name turn a little more as they float.",
       "What is out of focus in “How I got here” shows round points of light again.",
       "“I take pictures, too.” appears once you have zoomed in to the photos, with more room above it.",
       "A quick scroll plays the flight round the camera through instead of jumping over it.",
-      "The home page no longer freezes partway down on a phone held sideways.",
-      "Scrolling back up shows the section above at the top; press it to glide there.",
-      "A click on the opening screen now just nudges the letters of the name, with no rings.",
-      "The list of certificates is centred.",
-      "Shared links now preview the home page as it looks today.",
-      "Old links to the experience, education and certifications sections land on “How I got here”.",
-      "The rest of the 3D no longer waits for the camera to download on a slow connection.",
-      "A click beside the melted name is heard too.",
-      "The candle slowly melts while you stay with it, and a little wax runs down its side.",
-      "The menu has no shading behind it on any page.",
-      "The holiday snow falls faster.",
+    ],
+  },
+  {
+    version: "3.6.6",
+    date: "2026-12-31",
+    changes: [
       "“Beyond the classroom” is now “Certifications along the way”.",
+      "The list of certificates is centred.",
+      "The lists of technologies now begin with “Built with”.",
+      "“How I got here” and the certificates separate their details with commas.",
+      "Java and C come earlier on the keyboard of skills.",
+      "The C key has its logo.",
+    ],
+  },
+  {
+    version: "3.6.5",
+    date: "2026-12-31",
+    changes: [
       "Ice now rings in a glass, and the coffee is a real recording of a drink being poured.",
       "The coffee is lighter in dark mode.",
       "My coffee order is now given with its hazelnut.",
-      "The C key has its logo.",
       "A click or tap makes a small sound all the way down the page, not only on the opening screen.",
-      "The lists of technologies now begin with “Built with”.",
-      "Java and C come earlier on the keyboard of skills.",
-      "“How I got here” and the certificates separate their details with commas.",
+    ],
+  },
+  {
+    version: "3.6.4",
+    date: "2026-12-31",
+    changes: [
+      "On the home page, Candle has a more lifelike flame and candle, and it lights with the strike of a match.",
+      "The candle slowly melts while you stay with it, and a little wax runs down its side.",
     ],
   },
   {

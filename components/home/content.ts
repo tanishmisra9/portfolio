@@ -59,6 +59,7 @@ export const STORY = {
   // Jobs, schools and certificates, told as one story. Written here, not read from /admin, until the admin has fields for it.
   journey: {
     title: "How I got here.",
+    sub: "The short version, in order.",
     // In the order they happened. Add a step to the last group, or a new group for a new period: the colors take turns. A date is when it began.
     // *Stars* mark what changed.
     eras: [

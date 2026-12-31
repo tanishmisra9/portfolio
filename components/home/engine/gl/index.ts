@@ -146,9 +146,9 @@ export async function createDeep(s: Stage, context: WebGL2RenderingContext, lett
         take(s.dpr);
         parts.keys?.draw();
       },
-      // As sharp as the page while it stands in for it; bent and soft, it needs fewer pixels.
+      // One size all the way: making the canvas anew in the middle of the flight stopped it for a moment.
       glass(shot: Shot) {
-        take(Math.min(s.dpr, shot.bend < 0.2 ? 2 : 1.5));
+        take(s.dpr);
         parts.glass?.draw(shot);
       },
     },

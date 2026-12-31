@@ -11,8 +11,8 @@ const one = async (width, height) => {
   // Snow falls over everything in the holidays.
   await page.addStyleTag({ content: ".snow { display: none !important; }" });
   // Without the camera and the lens many of the rules here have to fail.
-  if (process.env.BREAK) await page.addStyleTag({ content: ".home .step { transform: translateY(-50%) !important; visibility: visible !important; } .home .step h3 { opacity: 1 !important; } .home .rig { visibility: hidden !important; } .home .aside { pointer-events: none !important; left: 30% !important; }" });
-  const at = `${width}x${height}`, [top, lift] = await page.evaluate(() => { const e = document.querySelector(".moments"); return [e.getBoundingClientRect().top + scrollY, e.offsetHeight / innerHeight - 1]; }).then(([y, all]) => [y, all - STOPS[5] - 2.12]);
+  if (process.env.BREAK) await page.addStyleTag({ content: ".home .step { transform: translateY(-50%) !important; visibility: visible !important; } .home .step h3 { opacity: 1 !important; } .home .rig { visibility: hidden !important; } .home [data-el=\"wall\"] > i { transform: none !important; } .home .aside { pointer-events: none !important; left: 30% !important; }" });
+  const at = `${width}x${height}`, [top, lift] = await page.evaluate(() => { const e = document.querySelector(".moments"); return [e.getBoundingClientRect().top + scrollY, e.offsetHeight / innerHeight - 1]; }).then(([y, all]) => [y, all - STOPS[5] - 1.66]);
   /** Scrolls there and waits until nothing moves any more. Returns every moment: where it is, how large, how clear. */
   const look = (y) => page.evaluate(async (y) => {
     const all = [...document.querySelectorAll(".step")], now = () => all.map((e) => e.style.transform + e.style.opacity).join() + (document.querySelector(".rig")?.dataset.wide ?? "") + (document.querySelector('[data-el="wall"]')?.style.transform ?? "");
@@ -142,7 +142,7 @@ const one = async (width, height) => {
     await sleep(200);
     return (await page.screenshot({ type: "png" })).toString("base64");
   };
-  await look(after(0.24));
+  await look(after(0.198));
   await sleep(900);
   const pair = [await take("1"), await take("0")], changed = await page.evaluate(async (pair) => {
     const [a, b] = await Promise.all(pair.map(async (src) => {
@@ -167,11 +167,11 @@ const one = async (width, height) => {
 
   // Nothing is rearranged for the lens: they only go back a little.
   const ends = [];
-  for (const a of [0, 0.1, 0.2, 0.3, 0.4]) ends.push(await look(after(a)));
+  for (const a of [0, 0.08, 0.16, 0.24, 0.32]) ends.push(await look(after(a)));
   const drift = Math.max(...ends[0].flatMap((o, i) => ends.map((e) => Math.hypot(e[i].x - o.x, e[i].y - o.y) / Math.hypot(width, height))));
   check(`${at}: nothing is rearranged before the lens`, drift < 0.06, `${(drift * 100).toFixed(1)} % of the window`);
   const out = [];
-  for (let a = 0.6; a < 2.5; a += 0.1) {
+  for (let a = 0.4; a < 2; a += 0.08) {
     const now = await look(after(a));
     out.push({ a, words: Math.max(...now.map((o) => o.sharp)), ...(await page.evaluate(() => {
       const rig = document.querySelector(".rig"), title = document.querySelector('[data-el="photos-heading"]'), t = title.querySelector("span").getBoundingClientRect(), on = !title.closest("[data-off]"), wall = document.querySelector('[data-el="wall"]');
@@ -186,8 +186,17 @@ const one = async (width, height) => {
   check(`${at}: and take no click until the camera is gone`, out.every((v) => !v.camera || v.clicks === 0), out.filter((v) => v.camera).map((v) => v.clicks).join(" "));
   check(`${at}: then they are the page, with the heading whole`, out.filter((v) => !v.camera && !v.held && v.read).length >= 2, out.map((v) => (v.read ? "t" : "-")).join(""));
   check(`${at}: and then it is gone`, !out.at(-1).camera && !out.at(-1).glass);
+  // Every strip of film slides for as long as it can be seen, and reaches past both sides of the window.
+  const strips = [];
+  for (let a = 1.7; a < 3.4; a += 0.1) {
+    await look(after(a));
+    strips.push(await page.evaluate(() => [...document.querySelectorAll('[data-el="wall"] > i:not([hidden])')].map((e) => { const b = e.getBoundingClientRect(); return { x: b.left, seen: b.bottom > 0 && b.top < innerHeight, short: b.left > 0 || b.right < innerWidth }; })));
+  }
+  const slid = strips.slice(1).flatMap((now, i) => now.flatMap((o, k) => (o.seen && strips[i][k].seen ? [Math.abs(o.x - strips[i][k].x) / (height * 0.1)] : [])));
+  check(`${at}: every row of photos slides the whole time`, slid.length > 20 && Math.min(...slid) > 0.15, `${Math.min(...slid).toFixed(2)} to ${Math.max(...slid).toFixed(2)} px per px`);
+  check(`${at}: and never runs out`, strips.flat().every((o) => !o.seen || !o.short));
   for (const [where, to] of [["on to the photos", after(2.3)], ["back to the top", 0]]) {
-    await look(after(1.3));
+    await look(after(0.9));
     await look(to);
     const left = await page.evaluate(() => [document.querySelector(".glass > canvas") && "the 3D canvas", getComputedStyle(document.querySelector(".rig")).visibility === "visible" && "the camera", document.querySelector('[data-el="wall"]').style.transform && "a small wall"].filter(Boolean));
     if (to) check(`${at}: the photos take clicks there`, await page.evaluate(() => { let n = 0; for (let x = 20; x < innerWidth; x += 60) for (let y = 120; y < innerHeight; y += 60) if (document.elementFromPoint(x, y)?.closest("[data-ratio]")) n++; return n > 20; }));

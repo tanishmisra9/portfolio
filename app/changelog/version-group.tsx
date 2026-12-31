@@ -43,7 +43,13 @@ export function VersionGroup({ major, note, startOpen, children }: { major: stri
 
   return (
     <section ref={section} className="scroll-mt-20 border-b border-border">
-      <h2 className={`${SOFT_FILL_GROUP} !sticky top-20 z-10 -mx-6 bg-bg shadow-[0_-1.5rem_0_var(--bg)]`}>
+      {/* What has scrolled past the heading is gone, and does not come out above it, behind the menu. */}
+      {open && (
+        <div aria-hidden className="sticky top-0 z-[5] h-0">
+          <div className="-mx-6 h-20 bg-bg" />
+        </div>
+      )}
+      <h2 className={`${SOFT_FILL_GROUP} !sticky top-20 z-10 -mx-6 bg-bg`}>
         <SoftFill />
         <Tooltip label={`${open ? "Hide" : "Show"} every release of version ${major}`} align="start" className="w-full">
           <button

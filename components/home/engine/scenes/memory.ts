@@ -71,15 +71,15 @@ const ROOM = 44;
 /** After the list, in screens. */
 const END = {
   /** All of it goes back a little, where it is. */
-  back: [0, 0.8],
+  back: [0, 0.6],
   /** The page hands the view to the glass, which draws the same picture: nothing is seen to happen. */
-  take: [0.2, 0.28],
+  take: [0.12, 0.2],
   /** The view bends and closes in, from past the corners of the window to the size of the lens. */
-  bend: [0.28, 0.8], close: [0.34, 1.16],
+  bend: [0.2, 0.52], close: [0.2, 0.8],
   /** The camera turns its back to us, and we go in at its screen. */
-  turn: [0.3, 1.76], dive: [1.5, 2.04],
+  turn: [0.2, 1.2], dive: [1.18, 1.58],
   /** The photos begin to come, behind it. */
-  photos: 1.12,
+  photos: 0.66,
 } as const;
 
 /** A flat picture standing somewhere on the screen, for the glass. */
@@ -114,7 +114,8 @@ function path(keys: number[][], t: number): number[] {
   let i = 0;
   while (i < last - 1 && t > keys[i + 1][0]) i++;
   const from = keys[i], to = keys[i + 1], span = to[0] - from[0], p = clamp((t - from[0]) / span);
-  const slope = (j: number, n: number) => (j <= 0 || j >= last ? 0 : (keys[j + 1][n] - keys[j - 1][n]) / (keys[j + 1][0] - keys[j - 1][0]));
+  // What stood still does not lean into its next move: before that it would go the wrong way.
+  const slope = (j: number, n: number) => (j <= 0 || j >= last || keys[j][n] === keys[j - 1][n] ? 0 : (keys[j + 1][n] - keys[j - 1][n]) / (keys[j + 1][0] - keys[j - 1][0]));
   return from.slice(1).map((v, k) => {
     const n = k + 1;
     return v * (2 * p ** 3 - 3 * p ** 2 + 1) + to[n] * (3 * p ** 2 - 2 * p ** 3) + span * (slope(i, n) * (p ** 3 - 2 * p ** 2 + p) + slope(i + 1, n) * (p ** 3 - p ** 2));
@@ -124,7 +125,7 @@ export function createMemory(s: Stage, root: HTMLElement) {
   const section = root.querySelector<HTMLElement>('[data-sheet="journey"]');
   const track = section?.querySelector<HTMLElement>(".moments") ?? null;
   const rig = s.root.querySelector<HTMLElement>("[data-el=\"photos\"]:not([hidden]) .rig"), glass = rig?.querySelector<HTMLElement>(".glass") ?? null;
-  const heading = section?.querySelector<HTMLElement>("h2");
+  const headings = [...(section?.querySelectorAll<HTMLElement>("h2, .under") ?? [])];
   const items = [...(section?.querySelectorAll<HTMLElement>(".step") ?? [])].map((el, i) => ({
     el,
     /** Which color of the sky belongs to it. */
@@ -196,7 +197,7 @@ export function createMemory(s: Stage, root: HTMLElement) {
       for (const o of items) o.el.style.transform = o.el.style.opacity = o.el.style.zIndex = o.el.style.pointerEvents = "";
       if (list) list.style.transform = list.style.opacity = list.style.pointerEvents = list.style.filter = "";
       section.style.background = under = "";
-      if (heading) heading.style.opacity = "";
+      for (const el of headings) el.style.opacity = "";
       track.style.height = "";
       if (on) {
         stops = [];
@@ -249,7 +250,7 @@ export function createMemory(s: Stage, root: HTMLElement) {
       const from = y0 + top, q = -from / H, done = stops.at(-1)!, a = q - done, at = clamp(q, 0, done);
       const n = clamp(stops.findLastIndex((v) => v <= at), 0, stops.length - 2), even = part(at, stops[n], stops[n + 1]), t = part(even, HOLD / 2, 1 - HOLD / 2);
       const c = n + mix(smooth(t), even, DRIFT), focus = n + smooth(part(t, 0.24, 0.76));
-      const back = part(a, ...END.back) ** 1.4, melt = smooth(part(a, 0.1, 0.46)), soon = clamp(from / H);
+      const back = part(a, ...END.back) ** 1.4, melt = smooth(part(a, 0.05, 0.36)), soon = clamp(from / H);
       // The heading comes first. Only then is there anything to remember.
       const come = 1 - smooth(part(from / H, 0.02, 0.44));
       // While the chapter arrives, the first moment sits close under the heading and only then settles into its place.
@@ -261,7 +262,7 @@ export function createMemory(s: Stage, root: HTMLElement) {
       const shade = mixRgb(rgb(mixRgb(sky[items[n].tint], sky[(items[n + 1] ?? items[n]).tint], smooth(even))), hex(look.paper), mix((look.day ? 0.5 : 0.75) * melt, 1, smooth(part(a, ...END.turn))));
       if (shade !== under) section.style.background = under = shade;
       lit(items[clamp(Math.round(c), 0, end)].el);
-      if (heading) heading.style.opacity = part(y0 + topIn(heading, root), s.nav * 0.35, s.nav * 1.1).toFixed(3);
+      for (const el of headings) el.style.opacity = part(y0 + topIn(el, root), s.nav * 0.35, s.nav * 1.1).toFixed(3);
 
       // Drawn shortly before they are needed, one picture a frame, and again in the other colors. The camera comes last.
       if (drawn !== look.ink) {
@@ -293,7 +294,7 @@ export function createMemory(s: Stage, root: HTMLElement) {
       // Sideways there is less room on a phone, and the text is as wide as the window.
       const room = W * clamp((W - 340) / 700, 0.32, 1);
       // The page goes, and under it the glass has the same picture. Without 3D there is none: the words only fade.
-      const taken = s.lens ? smooth(part(a, ...END.take)) : part(a, 0.3, 1.5);
+      const taken = s.lens ? smooth(part(a, ...END.take)) : part(a, 0.2, 1.05);
       section.style.opacity = taken ? (1 - taken).toFixed(3) : "";
       const lens = s.lens && taken > 0 && a < END.dive[1];
       const words: Quad[] = [];
@@ -336,7 +337,7 @@ export function createMemory(s: Stage, root: HTMLElement) {
           words.push({ views, m, box: [head.offsetLeft - pad - o.w / 2, head.offsetTop - pad - o.h / 2, w, h], soft, seen });
         }
         // The small print goes first and comes last.
-        const show = gone ? 0 : seen * come, print = (1 - smooth(part(Math.max(blur, part(a, 0, 0.3)), 0.1, 0.62))) * part(come, 0.4, 1), key = `${css}${soft.toFixed(3)}${show.toFixed(3)}${print.toFixed(3)}`;
+        const show = gone ? 0 : seen * come, print = (1 - smooth(part(Math.max(blur, part(a, 0, 0.22)), 0.1, 0.62))) * part(come, 0.4, 1), key = `${css}${soft.toFixed(3)}${show.toFixed(3)}${print.toFixed(3)}`;
         if (key === o.key) continue;
         o.key = key;
         const near = Math.abs(d) < 0.5 && a < 0.2 && come > 0.5 ? "" : "none";
@@ -355,7 +356,7 @@ export function createMemory(s: Stage, root: HTMLElement) {
         const enter = smooth(part(c - end, 0.35, 0.85)), size = (1 + (1 - enter) * 0.1) / (1 + 0.22 * back);
         // It goes on rising a little the whole time it is there, or a scroll at its place would show nothing.
         // Without 3D there is no lens to take it over: it leaves upwards as it fades.
-        const rise = (0.45 - part(q, done - 0.3, done + 0.4)) * H * 0.1 - (s.deep ? 0 : part(a, 0.3, 1.5) * H * 0.4);
+        const rise = (0.45 - part(q, done - 0.3, done + 0.4)) * H * 0.1 - (s.deep ? 0 : part(a, 0.2, 1.05) * H * 0.4);
         list.style.transform = `translateY(${(-list.offsetHeight / 2 + rise + (1 - enter) * H * 0.07).toFixed(1)}px) scale(${size.toFixed(4)})`;
         list.style.opacity = enter.toFixed(3);
         list.style.filter = enter < 1 ? `blur(${((1 - enter) * 6).toFixed(1)}px)` : "";
@@ -370,15 +371,16 @@ export function createMemory(s: Stage, root: HTMLElement) {
         // It starts past the corners of the window, which makes it the view itself; the edge comes in from one side first.
         const close = part(a, ...END.close), dive = part(a, ...END.dive), into = smooth(part(dive, 0, 0.5));
         const R0 = Math.hypot(W, V) * 0.62, R1 = Math.min(W * (s.wide ? 0.098 : 0.15), H * 0.19);
-        // We fly round it, close: along the lens, over the dials on its top, past its viewfinder and down to the screen. It is
-        // never all in sight until the screen is. When, how far round and how far over, the point of the camera in the middle
-        // of the window, and how near (times `R1`). It only ever goes the one way round.
+        // First straight back, until the lens and what is around it fill the window: that it was a camera all along. Then one
+        // sweep, close, along the lens and over the dials on its top to the screen. It is never all in sight until the screen
+        // is. When, how far round and how far over, the point of the camera in the middle of the window, and how near (times
+        // `R1`). It only ever goes the one way round.
         const [around, tipped, px, py, pz, nearness] = path([
-          [0.3, 0, 0, 0, 0, 0, Math.log(R0 / R1)],
-          [0.66, 0.7, 0.1, 0.2, -0.1, -0.7, Math.log(3.1)],
-          [0.98, 1.4, 0.82, -1.5, 1.4, -3.2, Math.log(2.5)],
-          [1.3, 2.35, 0.5, 1.2, 1.1, -4.3, Math.log(2.6)],
-          [1.68, Math.PI, 0, SCREEN[0], SCREEN[1], SCREEN[2], Math.log(1.55)],
+          [0.2, 0, 0, 0, 0, 0, Math.log(R0 / R1)],
+          [0.64, 0, 0, 0, 0, 0, Math.log(2.5)],
+          [0.92, 1.4, 0.72, -1.3, 1.2, -3, Math.log(2.9)],
+          [1.12, 2.4, 0.4, 0.9, 0.8, -4.4, Math.log(2.7)],
+          [1.34, Math.PI, 0, SCREEN[0], SCREEN[1], SCREEN[2], Math.log(1.9)],
         ], a);
         const rolled = 0, grown = Math.log(R1) + nearness;
         // In the end its screen is larger than the window.
@@ -413,19 +415,19 @@ export function createMemory(s: Stage, root: HTMLElement) {
         if (list && listed) {
           const w = list.offsetWidth, h = list.offsetHeight;
           // It goes out of focus as we draw away, once it is in the glass.
-          const soft = 1 + 2 * smooth(part(a, END.bend[0], 0.8));
-          const m = new DOMMatrix().translate(list.offsetLeft + w / 2, H / 2 + h / 2).multiply(new DOMMatrix(list.style.transform));
+          const soft = 1 + 2 * smooth(part(a, END.bend[0], 0.55));
+          const m = new DOMMatrix().translate(list.offsetLeft + w / 2, Math.round(H / 2) + h / 2).multiply(new DOMMatrix(list.style.transform));
           words.push({ views: listed, m, box: [-w / 2 - ROOM, -h / 2 - ROOM, w + ROOM * 2, h + ROOM * 2], soft, seen: Number(list.style.opacity || 1) });
         }
         // As we back away it melts further out of focus and into the dark of the glass, gone before the camera turns.
-        const fade = smooth(part(a, 0.55, 1));
+        const fade = smooth(part(a, 0.38, 0.74));
         for (const o of words) {
           o.seen *= 1 - fade;
           o.soft = mix(o.soft, o.views.length, fade);
         }
         shot = {
           x, y, R, x0: W * 0.5, y0: V * 0.5, R0, body, eye, lens: lensed, bend: smooth(part(a, ...END.bend)), glass: glassy,
-          rush: Math.sin(Math.PI * part(a, END.close[0], 0.95)) ** 2, sweep: part(a, 0.45, 1.05), color: rgb(shade), words,
+          rush: Math.sin(Math.PI * part(a, END.close[0], 0.66)) ** 2, sweep: part(a, 0.3, 0.8), color: rgb(shade), words,
         };
         // How large the camera is and how far in we are, for scripts/home/story.mjs.
         rig.dataset.wide = ((8 * R) / W).toFixed(2);

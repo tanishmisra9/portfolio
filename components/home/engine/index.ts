@@ -1,3 +1,4 @@
+import { gliding } from "@/lib/glide";
 import type { SkillGroup } from "../content";
 import { createDrive } from "./drive";
 import type { Deep, Pause } from "./gl";
@@ -131,9 +132,13 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     const story = s.tl.index.full + sheets.from;
     const direct = part(goal, s.tl.index.full - 0.5, s.tl.index.full) * (1 - part(goal, story, story + 0.3)) * (1 - part(goal, s.tl.index.end + 1, s.tl.index.end + 1.4));
     let r = Math.abs(goal - before) > 2 || still ? goal : before + (goal - before) * Math.max(direct, follow(dt, goal > 3.1 && goal < 5.3 ? 9 : 16));
-    // The camera's flight is something to watch: a flick plays it through, quickly, and does not jump over it.
+    // The camera's flight is something to watch: a flick plays it through and does not jump over it. The further behind, the
+    // faster: a fixed speed trailed the hand on every quick scroll, which felt like lag.
     const flight = (at: number) => at > story && at < s.tl.index.end + 1.3;
-    if (!still && flight(before) && flight(goal) && Math.abs(goal - before) < 5) r = before + clamp(r - before, -2.4 * dt, 2.4 * dt);
+    if (!still && !gliding && flight(before) && flight(goal) && Math.abs(goal - before) < 5) {
+      const most = (3 + 9 * Math.abs(goal - before)) * dt;
+      r = before + clamp(r - before, -most, most);
+    }
     if (Math.abs(goal - r) < 0.0006) r = goal;
     seat(r);
     if (r !== goal) busy = true;
@@ -365,6 +370,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
       deep = null;
       melts = 0;
       s.deep = s.lens = false;
+      photos.tabStops();
       root.removeAttribute("data-lens");
       made.dispose(true);
       canvas.remove();
@@ -407,6 +413,8 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     made.lens(slices(null)).then(() => {
       if (deep !== made) return;
       s.lens = true;
+      // The rows slide differently from here on, so other photos may be the ones to stop at.
+      photos.tabStops();
       root.toggleAttribute("data-lens", true);
       s.kick();
     }, (e) => console.warn("home: running without the camera", e));
@@ -434,19 +442,22 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
   const listen = <K extends keyof HTMLElementEventMap>(names: K[], f: (e: HTMLElementEventMap[K]) => void) => {
     for (const n of names) stage.addEventListener(n, f as EventListener, { signal, passive: true });
   };
+  let pressed = false;
   listen(["pointerdown"], (e) => {
     const [x, y] = local(e);
     press = { x: e.clientX, moved: 0 };
     if (!onControl(e)) seek(x, y);
     if (!onControl(e)) name.poke(x, y);
+    // A mouse button is felt as it goes down: on letting go it is late, and has no weight.
+    pressed = !onControl(e) && e.pointerType === "mouse" && e.button === 0 && name.pulse(x, y);
     coffee.poke(x, y);
   });
-  // A click or tap, not the start of a swipe: a pulse runs out from it through the names.
+  // A tap, not the start of a swipe, presses on the names.
   let answered = false;
   listen(["click"], (e) => {
     if (onControl(e)) return;
     const at = local(e);
-    answered = name.pulse(...at) || name.inPool(...at);
+    answered = pressed || name.pulse(...at) || name.inPool(...at);
     s.kick();
   });
   // The names and the pool below answer for themselves, and a key of the keyboard has its own press. Every other click, and

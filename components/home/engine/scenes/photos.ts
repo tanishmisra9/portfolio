@@ -1,5 +1,5 @@
 import { SCREEN_AT } from "../gl/screen";
-import { clamp, easeOut, mix, part, seeded, smooth } from "../math";
+import { clamp, easeOut, mix, part, smooth } from "../math";
 import { createArrival } from "../reveal";
 import { show, type Stage } from "../stage";
 import { Z } from "../timeline";
@@ -13,12 +13,9 @@ interface Photo {
   /** Place in its row, before the row slides. */
   x: number;
   w: number;
-  t: number;
   zoom: number;
-  slide: number;
 }
 
-/** How much of the way up is made up for later, in screens. */
 /** How far the wall has come up, in screens. It starts slower than the page, while the sheet above still uncovers it. */
 const risen = (t: number) => {
   const q = clamp(t - 0.3, 0, 0.6);
@@ -35,8 +32,7 @@ const followed = (t: number) => {
 
 /**
  * The photo wall: uncropped, shuffled, set in full rows. Scroll carries the wall up at the speed of the page while its rows
- * slide sideways, each against the next. Each photo grows from small to its place in the row, coming from the side its row
- * travels from. All of it follows the scroll, both ways.
+ * slide sideways, each against the next. Each row is a strip of film. All of it follows the scroll, both ways.
  */
 /** The CSS transform that lays the rectangle `x, y, w, h` on the four corners `q`, in true perspective. */
 function onto([x, y, w, h]: number[], [x0, y0, x1, y1, x2, y2, x3, y3]: number[]) {
@@ -52,39 +48,36 @@ export function createPhotos(s: Stage, signal: AbortSignal) {
   const lcd = s.el("lcd"), sheen = lcd.querySelector("i")!, bar = lcd.querySelector("span")!, section = s.el("photos"), heading = s.el("photos-heading"), wall = s.el("wall"), all = s.el("photos-all");
   const title = createArrival(s, [heading], []);
   const photos: Photo[] = [...wall.querySelectorAll<HTMLElement>("[data-ratio]")].map((link, i) => ({
-    i, link, frame: link.firstElementChild as HTMLElement, ratio: Number(link.dataset.ratio), row: -1, x: 0, w: 0, t: -1, zoom: -1, slide: NaN,
+    i, link, frame: link.firstElementChild as HTMLElement, ratio: Number(link.dataset.ratio), row: -1, x: 0, w: 0, zoom: -1,
   }));
+  const films = [...wall.querySelectorAll<HTMLElement>(":scope > i")];
   const rig = section.querySelector<HTMLElement>(".rig");
-  let rows: { y: number; h: number }[] = [], top = 0, height = 0, travel = 0, linkTop = 0, long = 0.6, loading = false;
+  let rows: { y: number; h: number }[] = [], top = 0, travel = 0, ahead = 0, linkTop = 0, long = 0.6, loading = false;
 
   /** Whether the camera is there to be gone through: the window has room for it and it has loaded. */
   const through = () => !!s.tl.shot && s.lens;
   const climbed = (t: number) => (through() ? followed(t) : risen(t) - risen(1)) * s.H;
-  /** Meanwhile the rows slide on, as if the wall were higher than it is. */
-  const passed = (t: number) => (through() ? 0.6 * s.H * part(t, 0.86, 1.7) : 0);
+  /**
+   * How far a row has slid when it is at height `y`. It goes on the whole time it can be seen: while the wall creeps, `passed`
+   * makes up for that, so the slide keeps the speed of the scroll, and the way is long enough (`ahead`) that it never runs out.
+   */
+  const passed = (t: number) => (through() ? Math.max(0, t - 0.3) * s.H - climbed(t) : 0);
   const slideOf = (row: number, y: number) => {
-    const p = part(s.H - y, 0, s.H + rows[row].h);
+    const p = part(s.H - y, 0, s.H + rows[row].h + ahead);
     return (row % 2 ? 1 - p : p) * travel;
   };
 
-  /** 0 to 1: how far a photo has grown into its place when its row is at height `y`. Each has its own moment. */
-  const grown = (p: Photo, y: number) => {
-    const k = seeded(p.i * 3 + p.row * 7 + 2);
-    return part((y + rows[p.row].h / 2) / s.H, 1.12 - 0.3 * k, 0.78 - 0.3 * k);
-  };
-  /** Whether a photo is its full size wherever it is: with less motion, and what the camera's screen already showed. */
-  const whole = (p: Photo) => s.still || (through() && top + rows[p.row].y < Math.max(s.H, top + (s.W * SCREEN_AT.h) / SCREEN_AT.w));
   /** The scroll position that shows a photo best, and how far off the screen it still is there. */
   const place = (p: Photo) => {
     const { y, h } = rows[p.row], base = s.tl.index.end + 1;
     let best = { r: base, off: Infinity };
-    // The last row is still growing when the wall ends, so look a little past that.
+    // The last row can still be low in the window when the wall ends, so look a little past that.
     for (let d = 0; d <= long + 0.3; d += long / 160) {
       const at = top + y - climbed(1 + d), x = p.x - slideOf(p.row, at - passed(1 + d));
-      // Its middle must be in the window, or pressing where it is does not press it; after that, it should have all but grown.
+      // Its middle must be in the window, or pressing where it is does not press it.
       const mx = x + p.w / 2, my = at + h / 2, out = mx < 8 || mx > s.W - 8 || my < s.nav + 8 || my > s.H - 8;
-      const lost = (out ? 4 : 0) * (s.W + s.H) + (!whole(p) && grown(p, at) < 0.85 ? s.W + s.H : 0);
-      const off = lost + Math.max(0, -x, x + p.w - s.W) + Math.max(0, s.nav - at, at + h - s.H) + Math.abs(at + h / 2 - s.H / 2) * 0.05 + (whole(p) ? 0 : (1 - grown(p, at)) * s.W);
+      const lost = (out ? 4 : 0) * (s.W + s.H);
+      const off = lost + Math.max(0, -x, x + p.w - s.W) + Math.max(0, s.nav - at, at + h - s.H) + Math.abs(at + h / 2 - s.H / 2) * 0.05;
       if (off < best.off) best = { r: base + d, off };
     }
     return best;
@@ -93,14 +86,16 @@ export function createPhotos(s: Stage, signal: AbortSignal) {
   return {
     /** Returns how far the wall scrolls once it has arrived, in screens. */
     layout(shot: boolean): number {
-      const { W, H, wide } = s, gap = wide ? Math.max(8, W * 0.007) : 6, goal = wide ? Math.min(H * 0.37, W * 0.23) : Math.min(H * 0.235, W * 0.46), most = wide ? 5 : 8;
-      travel = W * (wide ? 0.46 : 0.75);
+      // `edge`: the film above and below its photos.
+      const { W, H, wide } = s, gap = wide ? Math.max(8, W * 0.007) : 6, edge = wide ? Math.max(12, H * 0.018) : 10, goal = wide ? Math.min(H * 0.37, W * 0.23) : Math.min(H * 0.235, W * 0.46), most = wide ? 5 : 8;
+      travel = W * (wide ? 0.46 : 0.75) * (shot ? 1.7 : 1);
+      ahead = shot ? H * 1.1 : 0;
       // Every row is filled to the same width: the screen plus the distance it slides.
       const full = W + travel;
       if (!photos.length) return 0.02;
       top = heading.offsetHeight;
       rows = [];
-      let row: Photo[] = [], ratio = 0, y = 0;
+      let row: Photo[] = [], ratio = 0, y = edge;
       for (const p of photos) {
         p.row = -1;
         if (rows.length >= most) continue;
@@ -110,12 +105,12 @@ export function createPhotos(s: Stage, signal: AbortSignal) {
         if (h > goal * 1.06) continue;
         let x = 0;
         for (const q of row) {
-          Object.assign(q, { row: rows.length, x, w: q.ratio * h, t: -1, zoom: -1, slide: NaN });
+          Object.assign(q, { row: rows.length, x, w: q.ratio * h, t: -1, zoom: -1 });
           q.link.style.cssText = `left:${x.toFixed(2)}px;top:${y.toFixed(1)}px;width:${q.w.toFixed(2)}px;height:${h.toFixed(1)}px`;
           x += q.w + gap;
         }
         rows.push({ y, h });
-        y += h + gap;
+        y += h + 2 * edge + gap * 1.4;
         row = [];
         ratio = 0;
       }
@@ -125,16 +120,23 @@ export function createPhotos(s: Stage, signal: AbortSignal) {
         const h = Math.min(goal, (W - 2 * s.edge - gap * (row.length - 1)) / ratio);
         let x = s.edge;
         for (const q of row) {
-          Object.assign(q, { row: 0, x, w: q.ratio * h, t: -1, zoom: -1, slide: NaN });
-          q.link.style.cssText = `left:${x.toFixed(2)}px;top:0;width:${q.w.toFixed(2)}px;height:${h.toFixed(1)}px`;
+          Object.assign(q, { row: 0, x, w: q.ratio * h, t: -1, zoom: -1 });
+          q.link.style.cssText = `left:${x.toFixed(2)}px;top:${edge}px;width:${q.w.toFixed(2)}px;height:${h.toFixed(1)}px`;
           x += q.w + gap;
         }
-        rows.push({ y: 0, h });
-        y = h + gap;
+        rows.push({ y: edge, h });
+        y = h + 2 * edge + gap * 1.4;
       }
       // Photos left over after the last full row are left out.
       for (const p of photos) p.link.hidden = p.row < 0;
-      height = y;
+      // The film itself.
+      films.forEach((el, i) => {
+        el.hidden = !rows[i];
+        if (!rows[i]) return;
+        const last = photos.findLast((p) => p.row === i)!;
+        el.style.cssText = `left:${-gap}px;top:${(rows[i].y - edge).toFixed(1)}px;width:${(last.x + last.w + 2 * gap).toFixed(1)}px;height:${(rows[i].h + 2 * edge).toFixed(1)}px;--edge:${edge.toFixed(1)}px`;
+      });
+      const height = y - edge;
       wall.style.top = `${top}px`;
       linkTop = top + height + (wide ? H * 0.01 : 2);
       all.style.top = `${linkTop}px`;
@@ -233,22 +235,16 @@ export function createPhotos(s: Stage, signal: AbortSignal) {
       const seen = still ? 1 : easeOut(part(-(linkTop - up) / H, -1, -0.86));
       all.style.opacity = String(seen);
       all.style.transform = seen < 1 ? `translateY(${((1 - seen) * 18).toFixed(1)}px)` : "";
+      const slides = rows.map((row, i) => `translate3d(${(-slideOf(i, top + row.y - up - passed(t))).toFixed(2)}px,0,0)`);
+      rows.forEach((_, i) => (films[i].style.transform = slides[i]));
       for (const p of photos) {
         if (p.row < 0) continue;
         const { y: rowY, h } = rows[p.row], y = top + rowY - up;
         // The first screen of the wall is what the camera shows, so it is there as it will be.
         if (y >= (through() ? Math.max(V * 1.05, top + W / shape) : V * 1.05) || y <= -h - H * 0.1) continue;
-        const k = seeded(p.i * 3 + p.row * 7 + 2), m = (y + h / 2) / H, side = p.row % 2 ? -1 : 1, slide = Math.round(slideOf(p.row, y - passed(t)) * 100) / 100;
-        const at = whole(p) ? 1 : grown(p, y), zoom = still ? 1 : 1.02 + 0.26 * clamp(m);
-        if (p.t !== at || p.slide !== slide) {
-          p.t = at;
-          p.slide = slide;
-          const q = easeOut(at), x = side * (1 - q) * h * 0.45 - slide, down = (1 - q) * h * (0.1 + 0.3 * k), size = mix(0.42, 1, q), seen = smooth(part(at, 0, 0.3));
-          p.link.style.opacity = String(seen);
-          p.link.style.pointerEvents = seen > 0.6 ? "" : "none";
-          p.link.style.transform = `translate3d(${x.toFixed(2)}px,${down.toFixed(1)}px,0)${size !== 1 ? ` scale(${size.toFixed(4)})` : ""}`;
-        }
-        if (at && p.zoom !== zoom) {
+        const zoom = still ? 1 : 1.02 + 0.26 * clamp((y + h / 2) / H);
+        p.link.style.transform = slides[p.row];
+        if (p.zoom !== zoom) {
           p.zoom = zoom;
           p.frame.style.transform = `scale(${zoom.toFixed(4)})`;
         }

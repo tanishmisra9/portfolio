@@ -7,6 +7,7 @@ import { ChevronUp } from "lucide-react";
 import { HOVER_FILL_LINK, HoverFill } from "@/components/ui/hover-fill";
 import { Tooltip } from "@/components/ui/tooltip";
 import { copyText } from "@/lib/copy-text";
+import { glideTo } from "@/lib/glide";
 import { emailOf, footerLinks } from "@/lib/social-links";
 import type { SocialLink } from "@/types/content";
 
@@ -21,11 +22,6 @@ const linkClass = `${HOVER_FILL_LINK} inline-block px-3 py-1.5`;
 
 // Safari paints a focus ring on a mouse-clicked <a>/<button>; keep focus off on click (Tab still works).
 const noMouseFocus = { onMouseDown: (e: React.MouseEvent) => e.preventDefault() };
-
-function backToTop() {
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
-}
 
 function CopyEmail({ email, label, href }: { email: string; label: string; href: string }) {
   const [copied, setCopied] = useState(false);
@@ -96,7 +92,7 @@ export function FooterContent({ social, version }: { social: SocialLink[]; versi
           <Tooltip label="Back to top">
             <button
               type="button"
-              onClick={backToTop}
+              onClick={() => glideTo(0)}
               {...noMouseFocus}
               aria-label="Back to top"
               className={`${HOVER_FILL_LINK} -m-3 flex items-center justify-center p-3 text-muted transition-colors`}

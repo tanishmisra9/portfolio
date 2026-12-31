@@ -1,3 +1,4 @@
+import { GLIDE } from "@/lib/glide";
 import { TAU } from "./math";
 
 /**
@@ -124,6 +125,20 @@ const SHOTS = {
       o[j] = (Math.sin(phase) + 0.22 * Math.sin(2 * phase)) * (1 - Math.exp(-t / 0.006)) * Math.exp(-t / 0.085);
     }
     return peak(o, 0.6);
+  }),
+  /** The page gliding up: air that opens and closes again over two notes a fifth apart, with nothing sharp in it. */
+  glide: takes(1, (sr) => {
+    const swell = (t: number) => Math.sin(Math.PI * Math.min(1, t / GLIDE) ** 0.8) ** 2, o = silence(sr, GLIDE), air = noise(sr, GLIDE);
+    let a = 0, b = 0;
+    for (let i = 0; i < o.length; i++) {
+      const rise = 1 + 0.5 * (i / o.length);
+      a += (TAU * 110 * rise) / sr;
+      b += (TAU * 165 * rise) / sr;
+      o[i] = 0.2 * Math.sin(a) + 0.12 * Math.sin(b);
+    }
+    const open = (t: number) => 160 + 700 * swell(t);
+    add(o, low(low(air, sr, open), sr, open), 2.2);
+    return peak(shape(o, sr, swell), 0.6);
   }),
   drop: takes(2, (sr, i) => {
     const o = silence(sr, 0.5);

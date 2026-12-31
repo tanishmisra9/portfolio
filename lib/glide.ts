@@ -1,3 +1,8 @@
+/** The longest glide, in seconds. */
+export const GLIDE = 1.3;
+/** How long the glide under way takes, in seconds, or 0. The home page plays one sound for it (engine/hear.ts). */
+export let gliding = 0;
+
 /** Eases the page to a height, longer the further it is. Any touch of the page takes over; with reduced motion it jumps. */
 export function glideTo(top: number, arrived?: () => void) {
   const from = window.scrollY;
@@ -6,8 +11,10 @@ export function glideTo(top: number, arrived?: () => void) {
     arrived?.();
     return;
   }
-  const long = Math.min(1300, 500 + Math.abs(top - from) / 12), stop = new AbortController();
+  const long = Math.min(GLIDE * 1000, 500 + Math.abs(top - from) / 12), stop = new AbortController();
   let start = 0;
+  gliding = long / 1000;
+  stop.signal.addEventListener("abort", () => (gliding = 0));
   for (const n of ["wheel", "touchstart", "keydown", "mousedown"]) window.addEventListener(n, () => stop.abort(), { passive: true, signal: stop.signal });
   const step = (now: number) => {
     if (stop.signal.aborted) return;

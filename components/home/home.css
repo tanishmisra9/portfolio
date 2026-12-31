@@ -271,7 +271,8 @@ html:has(.home) { overscroll-behavior-y: none; }
 .home [data-el="index-lip"] { display: block; height: var(--lip); background: var(--sheet); -webkit-mask: radial-gradient(50% 100% at 50% 100%, #0000 99.4%, #000); mask: radial-gradient(50% 100% at 50% 100%, #0000 99.4%, #000); }
 /* "How I got here": every step starts on the same edge, dated like a diary entry. On wide windows the date has its own
    column. The date of the step being read is lit; it never moves apart from its step. */
-.home [data-sheet="journey"] h2 { margin-bottom: 8svh; }
+.home [data-sheet="journey"] h2 { margin-bottom: 0; }
+.home [data-sheet="journey"] .under { margin: 0.5em 0 7svh; font-weight: 300; font-size: clamp(calc(1.125 * var(--rem)), min(1.8vw, 3.2svh), calc(2 * var(--rem))); line-height: 1.35; color: var(--quiet); text-wrap: balance; }
 .home :is(.era, .aside) { margin: 0 calc(-1 * var(--col)); padding: clamp(22px, 3.8svh, 44px) var(--col) 0; list-style: none; background: linear-gradient(var(--from), var(--to) 120px); }
 .home .step + .step { margin-top: clamp(20px, 3.2svh, 36px); }
 .home .step .date { font-weight: 300; font-size: calc(1 * var(--rem)); line-height: 1.3; color: var(--quiet); }
@@ -334,10 +335,14 @@ html:has(.home) { overscroll-behavior-y: none; }
 .home [data-el="wall"] { position: absolute; left: 0; right: 0; }
 /* A picture in the camera's viewfinder is not to be clicked. */
 .home [data-el="wall"][data-small] * { pointer-events: none !important; }
-.home [data-ratio] { position: absolute; overflow: hidden; will-change: transform, opacity; }
+.home [data-ratio] { position: absolute; overflow: hidden; will-change: transform; }
 .home [data-ratio] > span { position: absolute; inset: 0; will-change: transform; }
 /* Its description is for screen readers, not to be seen in the frame while the photo loads. */
 .home [data-ratio] img { color: transparent !important; object-fit: cover; -webkit-user-drag: none; }
+/* The film a row is on, hardly more than a shade of the page, which its holes show. */
+.home [data-el="wall"] > i { --holes: linear-gradient(90deg, var(--paper) 36%, transparent 36%); position: absolute; background: var(--holes) 0 calc(var(--edge) * 0.32) / calc(var(--edge) * 1.5) calc(var(--edge) * 0.36) repeat-x, var(--holes) 0 calc(100% - var(--edge) * 0.32) / calc(var(--edge) * 1.5) calc(var(--edge) * 0.36) repeat-x, #e7e4df; will-change: transform; }
+.dark .home [data-el="wall"] > i { background-color: #191817; }
+.home [data-el="wall"] > i[hidden] { display: none; }
 .home [data-ratio]:focus-visible { z-index: 5 !important; outline-offset: -3px; }
 .home [data-el="photos-all"] { position: absolute; left: var(--pad); padding: 16px 0; }
 /* The site's footer. On wide windows its arrow stands above it, so that has to fit on the hill too. */
@@ -404,13 +409,15 @@ html:has(.home) { overscroll-behavior-y: none; }
 .home[data-plain] [data-el="wall"] { display: flex; flex-wrap: wrap; gap: 8px; max-width: none; }
 .home[data-plain] [data-ratio] { position: relative !important; display: block !important; width: calc(160px * var(--ratio)) !important; max-width: 100%; height: 160px !important; }
 .home[data-plain] [data-ratio] > span { transform: none !important; }
+.home[data-plain] [data-el="wall"] > i { display: none !important; }
 
 /* "How I got here" seen through a camera (engine/scenes/memory.ts sets `data-camera` and moves each moment). The view
    holds still; every moment sits at the same place in it, and is seen from where the camera is. */
 /* flow-root keeps the margin below inside the sheet. Without it the sheet painted over its own curved edge. */
 /* The sheet itself takes no clicks: the photos come up under its last screen. */
 .home [data-camera][data-sheet="journey"] { display: flow-root; padding-bottom: 0; pointer-events: none; }
-.home [data-camera] h2 { margin-bottom: 2svh; pointer-events: auto; }
+.home [data-camera] :is(h2, .under) { pointer-events: auto; }
+.home [data-camera] .under { margin-bottom: 2svh; }
 .home [data-camera] .view { position: sticky; top: 0; height: 100lvh; margin: 0 calc(-1 * var(--col)); overflow: clip; pointer-events: none; }
 /* No height, in the middle of the window: everything in it is placed from there, and it is made smaller around that point. */
 .home [data-camera] .world { position: absolute; left: 0; right: 0; top: 50svh; height: 0; }
