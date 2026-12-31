@@ -67,7 +67,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
   const telogify = createTelogify(s, drive, liquid), coffee = createCoffee(s, liquid, pile), candle = createCandle(s, ground), toyota = createToyota(s, ground, steps);
   const skills = createSkills(s, groups), sheets = createSheets(s, () => photos.hero()), photos = createPhotos(s), footer = createFooter(s, land);
   const menu = createNav(s, wall, liquid, pile, sheets), figures = [...telogify.figures, ...coffee.figures];
-  const hearing = createHearing(s, { drive, name, liquid, pile, figures, skills, photosTitle: photos.title, footerText: footer.text }, signal);
+  const hearing = createHearing(s, { drive, name, liquid, pile, figures, skills, footerText: footer.text }, signal);
   const top = () => root.getBoundingClientRect().top + scrollY;
   const guide = createGuide(s, { signal, top });
 

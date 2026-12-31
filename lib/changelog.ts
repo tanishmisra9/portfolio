@@ -6,17 +6,19 @@ export type Release = { version: string; date: string; changes: string[] };
 export const CHANGELOG: Release[] = [
   {
     version: "3.6.0",
-    date: "2026-12-27",
+    date: "2026-12-30",
     changes: [
       "The name on the home page floats around the line in the middle, drifting gently and leaning toward the pointer.",
       "The line under the name is centred again.",
       "The arrow to the end on the home page's opening screen is gone.",
       "The home page tells jobs, schools and certificates as one short story, “How I got here”, in place of three lists.",
       "That story hangs in one dark space that you move through as you scroll. What you have read settles in the distance, smaller and out of focus.",
+      "Earlier moments stay close by, with the faint color edges a camera lens gives what is out of focus, and the focus sometimes slips as a new one arrives.",
+      "The list of courses and certificates has its own turn, after the last moment has moved away.",
       "At its end the view turns out to be the glass of a camera, an illustration that the photos then gather around and cover.",
       "Certificates and courses are a short list again, with how far each one is.",
       "Clicking or tapping around the name sends a pulse through its letters.",
-      "A new section sliding over no longer makes a sound.",
+      "A new section sliding over no longer makes a sound, and neither does the arrival of the photos.",
     ],
   },
   {

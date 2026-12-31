@@ -165,18 +165,6 @@ const SHOTS = {
     add(o, shape(low(noise(sr, 0.08), sr, 800), sr, (t) => (1 - Math.exp(-t / 0.0015)) * Math.exp(-t / 0.011)), 0.9);
     return peak(low(low(o, sr, 1500), sr, 2200), 0.75);
   }),
-  /** A shutter: first curtain, second curtain, and the little spring after them. */
-  shutter: takes(2, (sr, i) => {
-    const o = silence(sr, 0.26);
-    const curtain = (from: number, g: number, f: number) => {
-      struck(o, sr, [[f * 0.5, 0.5 * g, 0.006], [f, 0.6 * g, 0.005], [f * 2.3, 0.35 * g, 0.004]], from);
-      add(o, shape(band(noise(sr, 0.04), sr, f * 1.9, 0.8), sr, (t) => Math.exp(-t / 0.004)), 0.8 * g, Math.floor(from * sr));
-    };
-    curtain(0.002, 0.8, 1150);
-    curtain(0.062 + i * 0.008, 1, 1420);
-    add(o, shape(band(noise(sr, 0.1), sr, 2600, 2), sr, (t) => Math.exp(-t / 0.02)), 0.12, Math.floor(0.07 * sr));
-    return peak(o, 0.6);
-  }),
   bell: takes(1, (sr) => peak(chime(sr, [293.7, 440, 587.3], 0.75, 0.16), 0.5)),
 };
 export type Shot = keyof typeof SHOTS;

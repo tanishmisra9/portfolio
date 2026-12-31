@@ -34,6 +34,31 @@ const one = async (width, height) => {
   await look(top);
   await sleep(2500);
 
+  // The focus that slips on arriving: now and then, each pass its own, and never while nothing is scrolled.
+  await page.evaluate(() => {
+    const was = Element.prototype.animate;
+    window.slips = [];
+    Element.prototype.animate = function (k, o) {
+      if (this.matches(".step h3")) window.slips.push({ who: this.textContent, px: parseFloat(k[1].filter.slice(5)), ms: o.duration });
+      return was.call(this, k, o);
+    };
+  });
+  const passes = [];
+  for (let pass = 0; pass < 2; pass++) {
+    for (let n = 0; n <= 5; n++) await look(spot(n));
+    passes.push(await page.evaluate(() => window.slips.splice(0)));
+    await look(top);
+    await page.evaluate(() => window.slips.splice(0));
+  }
+  await look(spot(3));
+  await page.evaluate(() => window.slips.splice(0));
+  await sleep(600);
+  const resting = await page.evaluate(() => window.slips.length), slips = passes.flat();
+  check(`${at}: the focus slips on some arrivals, not all`, passes.every((p) => p.length >= 1 && p.length <= 3), passes.map((p) => p.length).join(" "));
+  check(`${at}: differently each pass, briefly and by under a pixel`, JSON.stringify(passes[0]) !== JSON.stringify(passes[1]) && slips.every((v) => v.ms >= 100 && v.ms <= 180 && v.px > 0 && v.px < 1), slips.map((v) => `${v.px}px/${Math.round(v.ms)}ms`).join(" "));
+  check(`${at}: and not while it is being read`, resting === 0, String(resting));
+  await look(top);
+
   const square = [], early = [], over = [], kept = [];
   for (let n = 0; n <= 5; n++) {
     const now = await look(spot(n)), m = now[n];
@@ -91,7 +116,7 @@ const one = async (width, height) => {
   check(`${at}: the heading is there before any moment`, opening[0].any < 0.02 && opening[1].any < 0.02 && opening[1].title > 0.9, opening.map((o) => `${o.from}: ${o.any.toFixed(2)}/${o.title.toFixed(2)}`).join("  "));
   check(`${at}: and the first one is then revealed`, opening[2].first > 0.05 && opening[2].first < 0.95 && opening[3].first > 0.95, opening.map((o) => o.first.toFixed(2)).join(" "));
 
-  // The list: at the very end, under the last moment, all of it on the screen, and its link takes a click.
+  // The list: at the very end, after the last moment has left, all of it on the screen, and its link takes a click.
   const list = await page.evaluate(() => [...document.querySelectorAll(".step h3, .aside h3")].map((e) => e.textContent).join("|"));
   check(`${at}: the list comes last`, /Data Mine\.\|Beyond the classroom\.$/.test(list), list);
   const links = [];
@@ -102,8 +127,14 @@ const one = async (width, height) => {
   check(`${at}: its link takes a click`, links.every(Boolean), links.join(" "));
 
   await look(after(0));
-  const whole = await page.evaluate(() => { const a = document.querySelector(".step:last-child .date"), all = [...document.querySelectorAll(".date")].at(-1).getBoundingClientRect(), b = document.querySelector(".aside").getBoundingClientRect(); return !!a && all.top > 60 && b.bottom < innerHeight && b.top > document.querySelectorAll(".step")[5].getBoundingClientRect().bottom; });
-  check(`${at}: the last moment and its list are on the screen together`, whole);
+  const listed = () => page.evaluate(() => { const e = document.querySelector(".aside"), b = e.getBoundingClientRect(); return { seen: Number(e.style.opacity || 1), whole: b.top > 60 && b.bottom < innerHeight }; });
+  const there = await look(after(0)), mine = await listed();
+  check(`${at}: the list has the view to itself`, mine.seen === 1 && mine.whole && there.every((o) => o.sharp < 0.05), `list ${mine.seen}, moments ${there.map((o) => o.sharp.toFixed(2)).join(" ")}`);
+  check(`${at}: and the last moment joins the ones before it`, there[5].seen > 0.1 && there[5].size < 0.85, `${there[5].seen.toFixed(2)} at ${there[5].size.toFixed(2)}`);
+  await look(spot(5));
+  const before5 = await listed();
+  check(`${at}: the last moment has the view to itself first`, before5.seen < 0.01, `list ${before5.seen}`);
+  await look(after(0));
 
   // Nothing is rearranged for the lens: they only go back a little.
   const ends = [];

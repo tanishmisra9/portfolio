@@ -39,6 +39,18 @@ function spread(from: Float32Array, w: number, h: number, radius: number): Float
   return out;
 }
 
+/** Color fringes, as a lens has them: how much wider than the green the edge of one color is, and no more than that. */
+const FRINGE = 0.1;
+/** `from`, read this far off: between four pixels. */
+function shift(from: Float32Array, w: number, h: number, dx: number, dy: number): Float32Array {
+  const out = new Float32Array(w * h), at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : from[y * w + x]);
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+    const u = x - dx, v = y - dy, a = Math.floor(u), b = Math.floor(v), p = u - a, q = v - b;
+    out[i] = mix(mix(at(a, b), at(a + 1, b), p), mix(at(a, b + 1), at(a + 1, b + 1), p), q);
+  }
+  return out;
+}
+
 interface Letter { text: string; x: number; y: number; w: number; font: string; bold: boolean }
 
 /** Where every letter is, in the headline's own pixels. */
@@ -58,19 +70,32 @@ function read(el: HTMLElement): Letter[] {
   return out;
 }
 
-/** `el`: a moment, standing flat. */
-export function createDefocus(el: HTMLElement, day: boolean, tint: number) {
+/**
+ * `el`: a moment, standing flat. `lean`: how far red stands apart from blue where it hangs, outwards from the middle of the
+ * window, in its own pixels: on the way in (`ahead`) and afterwards (`behind`).
+ */
+export function createDefocus(el: HTMLElement, day: boolean, tint: number, lean: { ahead: [number, number]; behind: [number, number] }) {
   const head = el.querySelector<HTMLElement>("h3")!, size = parseFloat(getComputedStyle(head).fontSize), pad = Math.round(size * ROOM);
   const w = head.offsetWidth + pad * 2, h = head.offsetHeight + pad * 2, letters = read(head);
   const small = [...el.querySelectorAll<HTMLElement>("p, ul")];
   const ink = getComputedStyle(head).color.match(/\d+/g)!.map(Number), glow = day ? ink : hex(GLOW[tint % GLOW.length]);
 
-  const views: HTMLCanvasElement[] = [];
+  // Each depth twice: what is still coming has a magenta edge, what has been read a greenish one. By day there is none.
+  const ahead: HTMLCanvasElement[] = [], behind: HTMLCanvasElement[] = [], fringe = day ? 0 : FRINGE;
   const paint = (depth: number) => {
     const { r: wide, scale } = DEPTHS[depth], r = ((wide * size) / 60) * scale;
     // It takes on the light of its period little by little.
     const color = ink.slice(0, 3).map((v, i) => mix(v, glow[i], [0, 0.45, 0.9, 1][depth]));
-    const view = sheet(w * scale, h * scale, (c) => {
+    const picture = (side: HTMLCanvasElement[], paint: (c: CanvasRenderingContext2D) => void) => {
+      const view = sheet(w * scale, h * scale, paint, { willReadFrequently: true });
+      view.className = "defocus";
+      view.ariaHidden = "true";
+      view.style.cssText = `position:absolute;left:${head.offsetLeft - pad}px;top:${head.offsetTop - pad}px;width:${w}px;height:${h}px;max-width:none;pointer-events:none;opacity:0`;
+      el.append(view);
+      side.push(view);
+    };
+    let outer: Float32Array, inner: Float32Array, d: ImageData;
+    picture(ahead, (c) => {
       const { width: W, height: H } = c.canvas;
       c.scale(scale, scale);
       c.textBaseline = "middle";
@@ -80,7 +105,8 @@ export function createDefocus(el: HTMLElement, day: boolean, tint: number) {
         const m = c.measureText(l.text);
         c.fillText(l.text, l.x + pad, l.y + pad + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2);
       }
-      const d = c.getImageData(0, 0, W, H), light = new Float32Array(W * H);
+      d = c.getImageData(0, 0, W, H);
+      const light = new Float32Array(W * H);
       // Thin strokes lose their light as they spread. A little more exposure keeps them there.
       const gain = [1.05, 1.25, 1.6, 2.1][depth];
       for (let i = 0; i < light.length; i++) light[i] = (d.data[i * 4 + 3] / 255) * gain;
@@ -92,10 +118,21 @@ export function createDefocus(el: HTMLElement, day: boolean, tint: number) {
         free = x;
         light[Math.round(y * scale) * W + Math.round(x * scale)] += Math.PI * r * r * (0.07 + 0.17 * seeded(i * 11 + 4)) * [0, 1, 1, 0.4][depth];
       });
-      // Red focuses a touch behind blue, so the edge of the light has the faintest color to it.
-      const seen = day || !depth ? [spread(light, W, H, r)] : [1.03, 1, 0.97].map((k) => spread(light, W, H, r * k));
-      for (let i = 0; i < light.length; i++) {
-        const red = seen[0][i], green = seen.length > 1 ? seen[1][i] : red, blue = seen.length > 1 ? seen[2][i] : red, most = Math.max(red, green, blue);
+      outer = spread(light, W, H, r * (1 + fringe));
+      // Capped by the wider one, so the colors differ at the edge only: a smaller disc is brighter in the middle of a thin
+      // stroke, which tinted all of it.
+      inner = fringe ? spread(light, W, H, r * (1 - fringe)).map((v, i) => Math.min(v, outer[i])) : outer;
+      develop(c, outer, inner, outer, lean.ahead);
+    });
+    picture(behind, (c) => develop(c, inner, outer, outer.map((v, i) => (v + inner[i]) / 2), lean.behind));
+
+    /** The three colors of the light, red and blue set apart, in the color of its period. */
+    function develop(c: CanvasRenderingContext2D, r0: Float32Array, green0: Float32Array, b0: Float32Array, [lx, ly]: [number, number]) {
+      // Not on the nearly sharp ones: the strokes there are so thin that all of each one would change color, not its edge.
+      const { width: W, height: H } = c.canvas, apart = day || depth < 2 ? 0 : scale / 2;
+      const reds = apart ? shift(r0, W, H, lx * apart, ly * apart) : r0, blues = apart ? shift(b0, W, H, -lx * apart, -ly * apart) : b0;
+      for (let i = 0; i < green0.length; i++) {
+        const red = reds[i], green = green0[i], blue = blues[i], most = Math.max(red, green, blue);
         if (most <= 0.002) {
           d.data[i * 4 + 3] = 0;
           continue;
@@ -106,35 +143,30 @@ export function createDefocus(el: HTMLElement, day: boolean, tint: number) {
         d.data[i * 4 + 3] = Math.min(1, most) * 255;
       }
       c.putImageData(d, 0, 0);
-    }, { willReadFrequently: true });
-    view.className = "defocus";
-    view.ariaHidden = "true";
-    view.style.cssText = `position:absolute;left:${head.offsetLeft - pad}px;top:${head.offsetTop - pad}px;width:${w}px;height:${h}px;max-width:none;pointer-events:none;opacity:0`;
-    el.append(view);
-    views.push(view);
+    }
   };
 
   return {
     get ready() {
-      return views.length === DEPTHS.length;
+      return behind.length === DEPTHS.length;
     },
-    /** The pictures, and where they lie on the moment, for the glass at the end (gl/glass.ts). */
-    views,
+    /** The pictures, and where they lie on the moment, for the glass at the end (gl/glass.ts). By then all of it was read. */
+    views: behind,
     head,
     pad,
     w,
     h,
     /** Draws the next picture. All of them are too much work for a single frame. */
-    draw: () => paint(views.length),
-    /** `k`: 0 is sharp, 4 is the furthest out of focus. `print`: how much of the small print is there. */
-    to(k: number, print: number) {
+    draw: () => paint(behind.length),
+    /** `k`: 0 is sharp, 4 is the furthest out of focus. `print`: how much of the small print is there. `coming`: not read yet. */
+    to(k: number, print: number, coming: boolean) {
       for (const e of small) e.style.opacity = print < 1 ? print.toFixed(3) : "";
       // Until all of them are there the headline stays as it is.
-      if (views.length < DEPTHS.length) return;
+      if (behind.length < DEPTHS.length) return;
       // The first picture is under the headline before it goes, so nothing dims on the way.
       head.style.opacity = k ? clamp(1.6 - 1.6 * k).toFixed(3) : "";
-      views.forEach((v, i) => {
-        const on = i ? clamp(1 - Math.abs(k - i - 1)) : Math.min(1, k * 1.6) * clamp(2 - k);
+      for (const side of [ahead, behind]) side.forEach((v, i) => {
+        const on = (side === ahead) !== coming ? 0 : i ? clamp(1 - Math.abs(k - i - 1)) : Math.min(1, k * 1.6) * clamp(2 - k);
         v.style.opacity = on.toFixed(3);
         v.style.visibility = on ? "" : "hidden";
       });

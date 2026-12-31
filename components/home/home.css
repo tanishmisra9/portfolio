@@ -419,7 +419,7 @@ html:has(.home) { overscroll-behavior-y: none; }
 .home [data-camera] .step div p { max-width: 34em; margin-top: 0.8em; font-size: clamp(calc(1.25 * var(--rem)), min(1.95vw, 3.5svh), calc(2.4375 * var(--rem))); line-height: 1.38; }
 .home [data-camera] .step div p.quiet { margin-top: 0.9em; font-size: clamp(calc(1.0625 * var(--rem)), min(1.36vw, 2.5svh), calc(1.75 * var(--rem))); }
 /* On the edge the moments are read at. One line each: what it is, then how far. */
-.home [data-camera] .aside { position: absolute; left: 0; right: 0; top: 0; width: 82%; margin: 0 auto; padding: 0; background: none; transform: translateY(-50%); pointer-events: auto; }
+.home [data-camera] .aside { z-index: 101; position: absolute; left: 0; right: 0; top: 0; width: 82%; margin: 0 auto; padding: 0; background: none; transform: translateY(-50%); pointer-events: auto; }
 .home [data-camera] .aside h3 { font-size: clamp(calc(1.5 * var(--rem)), min(2.5vw, 4.4svh), calc(2.5 * var(--rem))); }
 .home [data-camera] .aside ul { font-size: clamp(calc(1.125 * var(--rem)), min(1.5vw, 2.7svh), calc(1.75 * var(--rem))); margin-top: clamp(16px, 2.6svh, 30px); }
 .home [data-camera] .aside .links { margin-top: clamp(16px, 2.6svh, 30px); }

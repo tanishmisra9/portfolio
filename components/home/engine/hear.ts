@@ -19,7 +19,6 @@ export interface Heard {
   pile: Pile;
   figures: Figure[];
   skills: SkillsScene;
-  photosTitle: Arrival;
   footerText: Arrival;
 }
 
@@ -164,8 +163,7 @@ export function createHearing(s: Stage, h: Heard, signal: AbortSignal) {
       const key = finger !== null && finger >= 0 ? keys?.states[finger] : undefined;
       if (key && keys) hit("key", { gain: 0.36, x: clamp(key.x / (keys.width / 2), -1, 1) * 0.4, room: 0.4 });
 
-      // The photos open with a shutter, and the contact lines land on one low chord. A sheet sliding over is silent.
-      if (pass("photo", h.photosTitle.t, 0.5) > 0) hit("shutter", { gain: 0.3 });
+      // The contact lines land on one low chord. A sheet sliding over is silent, and so is the arrival of the photos.
       if (pass("footer", h.footerText.t, 0.35) > 0 && time - lastBell > 15) {
         lastBell = time;
         hit("bell", { gain: 0.15, room: 0.9 });
