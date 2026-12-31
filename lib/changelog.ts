@@ -5,6 +5,16 @@ export type Release = { version: string; date: string; changes: string[] };
 
 export const CHANGELOG: Release[] = [
   {
+    version: "3.7.3.1",
+    date: "2026-12-31",
+    changes: [
+      "A click on the opening letters hits about twice as hard.",
+      "Text no longer fades out in the middle of the screen, from Telogify to the projects: it simply scrolls away.",
+      "Scrolling is more even: it no longer sticks at each coffee fact, or at Candle, Toyota and the skills.",
+      "The coffee order fits on one line on wide windows.",
+    ],
+  },
+  {
     version: "3.7.3",
     date: "2026-12-31",
     changes: [

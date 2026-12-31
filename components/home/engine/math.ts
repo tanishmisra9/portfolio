@@ -31,3 +31,5 @@ export const mixRgb = (a: RGB, b: RGB, t: number) => `rgb(${a.map((v, i) => Math
 export const rgba = (h: string, a: number) => `rgba(${hex(h).join(",")},${a})`;
 /** A hex color as the 0 to 1 numbers a shader takes. */
 export const unit = (h: string): RGB => hex(h).map((v) => v / 255) as RGB;
+/** 0 before `x` = 0 and `x` after it, without a corner: it sets off `soft` early and is up to speed `soft` late. */
+export const setOff = (x: number, soft: number) => (x <= -soft ? 0 : x < soft ? (x + soft) ** 2 / (4 * soft) : x);

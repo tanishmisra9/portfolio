@@ -23,7 +23,7 @@ One long scroll, drawn as you go: the name melts into a ball, then a wall of "re
 - **The name melts into a blob that rises away, and the owner likes that** (2026-12-27). At rest the letters are solid: they hold, step to new lengths and settle without swinging. "Goopy" was about the constant swaying and the moving subtitle, not the melt.
 - **The menu** belongs to the site and has no background. `engine/nav.ts` gives it colors that suit the scene behind it, and takes them back on leaving.
 - **No scroll without an effect.** Every step of the scroll moves something you can see, at any pace. A pause for reading slows down or keeps drifting, it never stops, and one move starts where the last one ends. `scripts/home/effect.mjs` fails on any 50 px that show nothing.
-- **The coffee facts hold.** Scene time slows around each one (`FACT_RESTS`, `FACT_HOLD` in `timeline.ts`); without it a flick went past all three.
+- **The coffee slows around its facts.** One smooth swell (`pace` in `timeline.ts`), about 0.5 to 0.7 of the speed of the scroll; without it a flick went past all three. It used to hold at 0.16 with sharp corners, and that felt sticky.
 - **Several paragraphs arrive as one**, top to bottom (`createLines` in `reveal.ts`).
 - **Two clocks.** `r` is scroll in screens; `u` is scene time. Scenes are written in `u`; `buildTimeline` decides how much scroll each stretch takes, from measured content. Never compare a scroll position with a `u` number.
 - **Two heights.** Things are laid out in `H` (100svh) and painted down to `V` (100lvh), so a phone's address bar can come and go without a jump or a gap. CSS offsets from the bottom need `--under`.

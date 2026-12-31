@@ -40,10 +40,15 @@ export const DEPTH = 3.85;
 export const FILL = 0.9;
 export const poured = (u: number) => clamp((u - Z.coffee[0]) / (Z.coffee[1] - Z.coffee[0])) * DEPTH;
 const uAt = (deep: number) => Z.coffee[0] + ((Z.coffee[1] - Z.coffee[0]) * (deep + FILL)) / DEPTH;
-/** How deep you are when each of the three facts is in the middle, and how many screens of scroll each stays there. */
+/** How deep you are when each of the three facts is in the middle. */
 const FACT_RESTS = [1.2, 1.8, 2.38];
-const FACT_HOLD = 0.75;
 export const depth = (q: number) => (q < 1 ? q * (1 - FILL) : q - FILL);
+
+/** Screens of scroll to one screen of coffee, `deep` down. It slows for the headline and each fact and gathers again, in one
+ *  smooth swell: a hold with corners felt like the page sticking there. */
+const pace = (deep: number) => 1.4 + [0.3, ...FACT_RESTS].reduce((n, d) => n + 0.5 * Math.exp(-(((deep - d) / 0.2) ** 2)), 0);
+/** From where the headline lands to the bottom of the coffee, in steps too small to feel. */
+const DIVE_FROM = 0.12, DIVE_STEP = (DEPTH - FILL - DIVE_FROM) / 60;
 
 /** One entry per kind of key on the keyboard. */
 export type Hold = "wall" | "candle" | "toyota" | "grid" | "keys" | "index";
@@ -102,10 +107,9 @@ export function buildTimeline(m: Measured): Timeline {
     // By now the page is full. The last cubes land above its top edge, where nobody sees them, so they take hardly any scroll.
     [4.35, 0.03],
     // Straight to where the surface reaches the page: below it, scroll would do nothing.
-    [6.06, 0.02], [6.53, 0.5],
-    [6.58, 0.12], [6.66, 0.6], [6.72, 0.12],
-    // The page slows down around each fact, or a flick goes past all three.
-    ...FACT_RESTS.flatMap((d, i): Step[] => [[uAt(d - 0.06), i ? 0.55 : 0.65], [uAt(d + 0.06), FACT_HOLD]]), [8, 0.5], [8.2, 1.95, "candle"], [9.7, 0.05], [10.6, 0.8], [10.8, 0.2],
+    [6.06, 0.02], [uAt(DIVE_FROM), 0.65],
+    // The page slows down a little around each fact, or a flick goes past all three.
+    ...Array.from({ length: 60 }, (_, i): Step => [uAt(DIVE_FROM + (i + 1) * DIVE_STEP), pace(DIVE_FROM + (i + 0.5) * DIVE_STEP) * DIVE_STEP]), [8.2, 1.95, "candle"], [9.7, 0.05], [10.6, 0.8], [10.8, 0.2],
     [10.85, 1.15, "toyota"], [11.55, 0.02], [12.2, 0.7], [12.28, 1.8, "grid"], [13.05, 0.8], [13.2, keys, "keys"], [15.3, 0.02],
     [15.8, 0.6], [16, sheets - 0.22, "index"], [17.9, 0.02], [18.3, 0.62], [19.7, m.photos], [Z.end, 0.8],
   ];
@@ -162,7 +166,6 @@ export function buildTimeline(m: Measured): Timeline {
     [F.go[0] + WALL + 0.06, F.go[1] + WALL + 0.06],
     [F.up[0] + WALL + 0.03, F.up[1] + WALL + 0.06],
     [toR(Z.lean[0]) + 0.2, coffeeLine],
-    [toR(6.7), deep(1.02)],
     [deep(2.7), hold.candle[0] + 0.42],
     [hold.candle[1] + 0.03, hold.toyota[0] + 0.08],
     // Where the last of its paragraphs and the link have arrived.

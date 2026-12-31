@@ -177,7 +177,7 @@ export function createCandle(s: Stage, ground: (u: number) => string) {
     },
     drawText() {
       const [a, b] = s.tl.hold.candle;
-      lines.draw(a + 0.02, b + 0.12);
+      lines.draw(a + 0.02, b - 0.1);
     },
     /** From where it starts to rise. It lights before it has quite come to rest, so the scroll always does something. */
     on: () => s.r > s.tl.hold.candle[0] - 0.4 && s.u < Z.stream[1],

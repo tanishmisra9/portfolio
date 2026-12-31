@@ -1,4 +1,4 @@
-import { clamp, part, smooth } from "../math";
+import { clamp, part } from "../math";
 import { createArrival, type Arrival } from "../reveal";
 import { topIn, type Stage } from "../stage";
 import type { SheetId } from "../timeline";
@@ -32,7 +32,7 @@ const landing = (at: number) => (at < 0.7 ? (0.3 * (0.7 - at)) / 0.6 : 0.7 - at)
  */
 export function createSheets(s: Stage) {
   const root = s.el("index");
-  // Not known yet: the engine before this one may have left a sheet faded back.
+  // Not known yet: the engine before this one may have left a sheet pushed back.
   const sheets: Sheet[] = IDS.flatMap((id) => {
     const el = root.querySelector<HTMLElement>(`[data-sheet="${id}"]`);
     return el ? [{ id, el, inner: el.querySelector<HTMLElement>(":scope > .inner")!, top: 0, curve: NaN, covered: NaN }] : [];
@@ -87,14 +87,13 @@ export function createSheets(s: Stage) {
           o.curve = curve;
           o.el.style.borderRadius = curve ? `50% 50% 0 0 / ${curve}px ${curve}px 0 0` : "";
         }
-        // What you have read slows down and fades back while the next sheet rises over it.
+        // What you have read slows down while the next sheet rises over it.
         const next = sheets[i + 1];
         if (!next) continue;
         const covered = still ? 0 : part(H - (y0 + next.top), H * 0.26, H);
         if (covered === o.covered) continue;
         o.covered = covered;
         o.inner.style.transform = covered ? `translate3d(0,${(covered * H * 0.2).toFixed(1)}px,0)` : "";
-        o.inner.style.opacity = String(1 - smooth(part(covered, 0.2, 0.62)));
       }
       for (const e of entries) {
         const at = (e.top - e.sheet.top) / H, d = (y0 + e.sheet.top) / H;

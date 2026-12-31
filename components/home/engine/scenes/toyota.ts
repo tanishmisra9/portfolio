@@ -191,8 +191,8 @@ export function createToyota(s: Stage, ground: (u: number) => string, steps: rea
     },
     drawText() {
       const { toyota, grid } = s.tl.hold;
-      first.draw(toyota[0] - 0.35, toyota[1] + 0.12);
-      second.draw(grid[0] - 0.2, grid[1] + 0.1);
+      first.draw(toyota[0] - 0.35, toyota[1] - 0.2);
+      second.draw(grid[0] - 0.2, grid[1] - 0.35);
     },
     /** Returns whether something on it moves by itself. */
     draw(): boolean {
@@ -253,7 +253,8 @@ export function createToyota(s: Stage, ground: (u: number) => string, steps: rea
         c.fillRect(0, 0, W, V);
         c.globalAlpha = 1;
       }
-      const k = part(wall, 0.6, 1) * (1 - part(fall, 0, 0.4));
+      // It stays until the words have left.
+      const k = part(wall, 0.6, 1) * (1 - part(fall, 0.3, 0.7));
       if (k > 0) {
         const g = wide ? c.createLinearGradient(0, 0, W * 0.8, 0) : c.createLinearGradient(0, 0, 0, H);
         g.addColorStop(0, rgba(look.road, k));

@@ -148,17 +148,17 @@ export function createName(s: Stage) {
           const dx = o.x + o.w / 2 - wave.x, dy = o.y + (o.h0 * o.ky) / 2 - wave.y, far = Math.hypot(dx, dy);
           if (far > ring) return;
           wave.reached[i] = true;
-          const force = Math.exp(-far / (s.W * 0.24));
-          o.vx += (dx / (far || 1)) * em * 1000 * force;
-          o.vy += (dy / (far || 1)) * em * 1000 * force;
-          o.va += clamp(dx / (em * 700), -1, 1) * 0.7 * force;
-          o.vs -= 2 * force;
+          const force = Math.exp(-far / (s.W * 0.3));
+          o.vx += (dx / (far || 1)) * em * 2200 * force;
+          o.vy += (dy / (far || 1)) * em * 2200 * force;
+          o.va += clamp(dx / (em * 700), -1, 1) * 1.6 * force;
+          o.vs -= 4.5 * force;
           // Many pulses at once do not add up past this: the names stay names.
-          const top = em * 1200;
+          const top = em * 2600;
           o.vx = clamp(o.vx, -top, top);
           o.vy = clamp(o.vy, -top, top);
-          o.va = clamp(o.va, -1, 1);
-          o.vs = clamp(o.vs, -2, 2);
+          o.va = clamp(o.va, -2, 2);
+          o.vs = clamp(o.vs, -4.5, 4.5);
         });
       }
       // Neither name may be carried onto the subtitle.
@@ -186,7 +186,7 @@ export function createName(s: Stage) {
             o.vy += ((ty - o.py) * w * w - o.vy * 1.1 * w) * h;
             o.va += ((ta - o.pa) * w * w - o.va * 1.1 * w) * h;
             o.vs += (-o.swell * 196 - o.vs * 9) * h;
-            o.swell = clamp(o.swell + o.vs * h, -0.18, 0.18);
+            o.swell = clamp(o.swell + o.vs * h, -0.24, 0.24);
             o.px += o.vx * h;
             o.py += o.vy * h;
             o.pa += o.va * h;

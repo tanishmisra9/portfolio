@@ -293,15 +293,15 @@ const cases = {
   async "sheets already read are still there after a change of motion setting"() {
     const { browser, page } = await open(wide);
     await ready(page);
-    const faded = () => page.evaluate(() => [...document.querySelectorAll("[data-sheet] > :first-child")].filter((e) => getComputedStyle(e).opacity < 0.5).length);
+    const held = () => page.evaluate(() => [...document.querySelectorAll("[data-sheet] > :first-child")].filter((e) => e.style.transform).length);
     await to(page, "journey");
-    const before = await faded();
+    const before = await held();
     await page.emulateMedia({ reducedMotion: "reduce" });
     await sleep(2500);
     await to(page, "projects", 0.3);
-    const after = await faded();
+    const after = await held();
     await browser.close();
-    return [before > 0 && after === 0, `faded back: ${before} before, ${after} after`];
+    return [before > 0 && after === 0, `held back: ${before} before, ${after} after`];
   },
   async "with reduced motion, keys come back up"() {
     const { browser, page } = await open({ ...wide, reducedMotion: "reduce", init: () => {

@@ -4,7 +4,7 @@ import { depth, DEPTH, FILL, poured, Z } from "../timeline";
 import { drawCube } from "./cube";
 import type { Liquid, LiquidLook } from "./liquid";
 import type { Pile } from "./pile";
-import { createFigure, whole } from "./telogify";
+import { createFigure, risen } from "./telogify";
 
 /** How deep each fact is, in screens. */
 const FACTS_AT = [1.5, 2.1, 2.66];
@@ -247,18 +247,18 @@ export function createCoffee(s: Stage, liquid: Liquid, pile: Pile) {
         c.stroke();
       }
     },
-    /** The headline comes up inside the drink, slows as it lands, never quite stops, and leaves as the first fact arrives. */
+    /** The headline comes up inside the drink, slows as it lands, never quite stops, and scrolls away ahead of the first fact. */
     drawLine(on: boolean) {
       const { H, u, time, wide, still } = s, q = poured(u);
-      if (!show(line, on && q > 0.45 && q < 1.64)) return;
-      const d = 1.2 - q, row = wide ? [0, 0, 0, 1, 1] : [0, 0, 1, 1, 2], rows = wide ? 1 : 2;
+      if (!show(line, on && q > 0.45 && q < 2.15)) return;
+      const d = 1.2 - q, row = wide ? [0, 0, 0, 1, 1] : [0, 0, 1, 1, 2];
       sink = d * 0.95 * H;
       lineBox.style.transform = `translateY(${sink.toFixed(1)}px) translateY(-50%)`;
-      lineBox.style.opacity = String(smooth(part(q, 0.5, 0.85)) * smooth(part(-liquid.top, -0.35, 0.1)) * (1 - smooth(part(q, 1.5, 1.62))));
+      lineBox.style.opacity = String(smooth(part(q, 0.5, 0.85)) * smooth(part(-liquid.top, -0.35, 0.1)));
       words.forEach((e, i) => {
-        // The lines come up with a gap between them that closes as they settle, and opens again as they leave.
-        const spread = d > 0 ? d * d * 0.6 * row[i] : -d * d * 0.9 * (rows - row[i]);
-        e.style.opacity = String((1 - smooth(part(-d, 0.15 + 0.07 * row[i], 0.25 + 0.07 * row[i]))) * smooth(part(H - places[i].y - places[i].h - (sink + Math.max(0, spread) * H), -H * 0.015, H * 0.05)));
+        // The lines come up with a gap between them that closes as they settle.
+        const spread = d > 0 ? d * d * 0.6 * row[i] : 0;
+        e.style.opacity = String(smooth(part(H - places[i].y - places[i].h - (sink + Math.max(0, spread) * H), -H * 0.015, H * 0.05)));
         const [pace, start, tilt] = BOB[i], t = time * pace + start;
         const x = textSize * 0.03 * Math.sin(t * 0.63 + i * 2), y = textSize * (0.085 * Math.sin(t) + 0.025 * Math.sin(t * 1.7 + i));
         e.style.transform = still ? "" : `translate(${x.toFixed(2)}px,${(spread * H + y).toFixed(2)}px) rotate(${(tilt * Math.sin(t * 0.8 + 1.1)).toFixed(3)}deg)`;
@@ -266,12 +266,12 @@ export function createCoffee(s: Stage, liquid: Liquid, pile: Pile) {
     },
     drawFacts(backwards: boolean) {
       const { u, H, still } = s;
-      if (!show(section, u > Z.coffee[0] && u < 7.98)) return;
+      if (!show(section, u > Z.coffee[0] && u < Z.coffee[1])) return;
       const deep = liquid.here();
       facts.forEach((el, i) => {
         const y = FACTS_AT[i] - deep;
-        if (!show(el, y > -0.5 && y < 1.05)) return;
-        const seen = whole(s, y * H, sizes[i].h), lag = Math.max(-0.02, y - 0.36) * H;
+        if (!show(el, y > -sizes[i].h / H && y < 1.05)) return;
+        const seen = risen(s, y * H, sizes[i].h), lag = Math.max(-0.02, y - 0.36) * H;
         figures[i].show(seen, backwards);
         el.style.opacity = String(seen);
         el.style.transform = `translateY(${y * H}px)`;

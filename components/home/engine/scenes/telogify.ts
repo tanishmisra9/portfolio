@@ -1,12 +1,14 @@
-import { easeOut, part, smooth } from "../math";
+import { easeOut, part, setOff, smooth } from "../math";
 import type { Drive } from "../drive";
 import { raise } from "../reveal";
 import { fitLine, show, type Stage } from "../stage";
 import { F, WALL, Z } from "../timeline";
 import type { Liquid } from "./liquid";
 
-/** 1 while a block, from y down to y+h, is whole between the menu bar and the bottom edge. It fades just before it would be cut. */
-export const whole = (s: Stage, y: number, h: number) => smooth(part(s.H - 8 - y - h, 0, s.H * 0.07)) * smooth(part(y - s.nav, 0, s.H * 0.05));
+/** 1 once a block, from y down to y+h, has all come up over the bottom edge. It leaves as it is, with the scroll. With reduced
+ *  motion nothing scrolls it away, so there it is gone once it reaches the menu. */
+export const risen = (s: Stage, y: number, h: number) =>
+  smooth(part(s.H - 8 - y - h, 0, s.H * 0.07)) * (s.still ? smooth(part(y - s.nav, 0, s.H * 0.05)) : 1);
 
 /**
  * Figures arrive the way sentences do: each digit fades in and rises a little, left to right. The scroll starts it and the
@@ -80,13 +82,9 @@ export function createTelogify(s: Stage, drive: Drive, liquid: Liquid) {
         // Measured from the bottom of the layout, which is above the bottom of the stage on a phone.
         const at = (v: number) => `calc(${(s.V - H).toFixed(0)}px + ${((v / 100) * H).toFixed(1)}px)`;
         intro.style.maskImage = wiped < 158 ? `linear-gradient(to top,#000 ${at(wiped - 58)},rgba(0,0,0,.5) ${at(wiped - 34)},transparent ${at(wiped - 10)})` : "";
-        // The three lines set off together and only then draw apart, the top one a little sooner.
-        const apart = up * up * (1.6 - 0.6 * up);
-        [before, name, line].forEach((el, i) => {
-          const y = (up + [0.2, 0.11, 0][i] * apart) * H;
-          el.style.transform = `translateY(${-y}px)`;
-          el.style.opacity = String(1 - smooth(part(y, Math.max(H * 0.01, introTops[i] - nav - H * 0.13), introTops[i] - nav - 2)));
-        });
+        // Without a jolt out of the rest it was read at.
+        const moved = still ? up : setOff(f - F.up[0], 0.12) / (F.up[1] - F.up[0]);
+        for (const el of [before, name, line]) el.style.transform = `translateY(${-moved * H}px)`;
         words.forEach((w, i) => raise(w, still ? 1 : easeOut(part(f, F.go[0] + 0.62 + i * 0.045, F.go[0] + 0.92 + i * 0.045)), 0.42));
       }
       /* The season in a few figures. They pass at the speed of the scroll while their digits come in, the name of each one a
@@ -99,18 +97,15 @@ export function createTelogify(s: Stage, drive: Drive, liquid: Liquid) {
       parts.forEach((el, i) => {
         const y = tops[i] + from - off, h = heights[i], fact = i > 0 && i < source;
         const lost = past <= 0 ? 0 : drains ? 1 - smooth(part(surface - (tops[i] + h - off), 0, H * 0.16)) : smooth(part(gone, 0.88, 1));
-        show(el, lost <= 0.99 && y <= 1.02 * H && y >= -0.4 * H);
-        const seen = whole(s, y, h);
-        const edges = i === source ? smooth(part(H - 8 - y - h, 0, H * 0.018)) : i < 1 ? smooth(part(H - 8 - y - h, 0, H * 0.07)) * smooth(part(y - nav, -H * 0.03, H * 0.02)) : seen;
-        el.style.opacity = String((1 - lost) * edges);
+        show(el, lost <= 0.99 && y <= 1.02 * H && y >= -h);
+        const seen = risen(s, y, h);
+        el.style.opacity = String((1 - lost) * (i === source ? smooth(part(H - 8 - y - h, 0, H * 0.018)) : seen));
         el.style.transform = still ? "" : `translateY(${(-lost * 0.045 * H).toFixed(1)}px)`;
         if (!fact || y >= 1.1 * H || y <= -0.4 * H) return;
         figures[i - 1].show(seen, backwards);
         (el.children[1] as HTMLElement).style.transform = still ? "" : `translateY(${(Math.max(-0.02 * H, y - 0.36 * H) * 0.04).toFixed(1)}px)`;
       });
       season.style.transform = `translateY(${(from - off).toFixed(1)}px)`;
-      const bar = off + nav;
-      season.style.maskImage = off > 0 ? `linear-gradient(transparent ${(bar - nav * 0.2).toFixed(1)}px,#000 ${(bar + nav * 0.1).toFixed(1)}px)` : "";
     },
     /** How long the figures are, in screens. */
     get long() {

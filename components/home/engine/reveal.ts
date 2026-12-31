@@ -1,24 +1,25 @@
-import { clamp, easeOut, part, smooth } from "./math";
+import { clamp, easeOut, part, setOff, smooth } from "./math";
 import { show, topIn, type Stage } from "./stage";
 
 /**
  * How text arrives and leaves, everywhere the same: lines come up with the scroll and settle, keep drifting slowly while
- * you read, and leave at the pace of the scroll, the top one a touch sooner. Sentences arrive word by word, and several
+ * you read, and scroll off the top as they are. Sentences arrive word by word, and several
  * paragraphs as one: top to bottom in reading order, then whatever is under them.
  */
 interface Line {
   el: HTMLElement;
   i: number;
-  /** Later start and later end than its section, in screens. */
+  /** Later start than its section, and an end before it, in screens. */
   from: number;
   to: number;
   words: HTMLElement[] | null;
-  /** Distance from the menu bar. */
-  gap: number;
+  top: number;
+  height: number;
 }
 
 export interface Lines {
   layout(): void;
+  /** From `a` it arrives, at `b` it goes. */
   draw(a: number, b: number): boolean;
 }
 
@@ -29,7 +30,8 @@ export function createLines(s: Stage, section: HTMLElement, rise?: number): Line
     from: Number(el.dataset.from ?? i * 0.05),
     to: Number(el.dataset.to ?? 0),
     words: el.hasAttribute("data-words") ? [...el.querySelectorAll<HTMLElement>("[data-word]")] : null,
-    gap: 0,
+    top: 0,
+    height: 0,
   }));
   const paragraphs = lines.filter((l) => l.words && !l.el.dataset.from && !l.el.dataset.to);
   const together = paragraphs.length > 1, pace = together ? 0.5 / paragraphs.reduce((n, l) => n + l.words!.length, 0) : 0.026, each = together ? 0.14 : 0.24;
@@ -42,24 +44,21 @@ export function createLines(s: Stage, section: HTMLElement, rise?: number): Line
   }
   return {
     layout() {
-      for (const l of lines) l.gap = topIn(l.el, section) - s.nav;
+      for (const l of lines) [l.top, l.height] = [topIn(l.el, section), l.el.offsetHeight];
     },
     draw(a, b) {
       const { r, H, still } = s;
-      if (!show(section, r > a && r < b)) return false;
-      for (const { el, i, from, to, words, gap } of lines) {
-        const A = a + from;
-        const Q = to ? a + to : b;
-        const t = part(r, A, A + 0.34), q = part(r, Q - 0.27, Q);
+      if (!show(section, r > a && r < b + (still ? 0.13 : 1.3))) return false;
+      for (const { el, i, from, to, words, top, height } of lines) {
+        const A = a + from, t = part(r, A, A + 0.34);
         const up = (1 - t) ** 2 * (words ? 0.06 : (rise ?? 0.13 + 0.02 * Math.min(i, 5)));
-        const drift = 0.036 * (part(r, A, Q - 0.27) - 0.5);
-        const leave = (to ? 0.05 : 0.26) * q ** 1.6 * (i === 0 ? 1.25 : i === 1 ? 1.12 : 1);
-        const y = still ? 0 : (up - drift - leave) * H;
-        // A line has faded out by the time its top would meet the menu bar. One that rests close to it (`rest`: where it is
-        // when it starts to leave, after the drift) fades while it slides behind, or it would blink out.
-        const rest = gap - 0.018 * H, clear = q > 0 ? smooth(part(gap + y, Math.min(0, rest - H * 0.05), Math.min(rest, H * 0.09))) : 1;
-        show(el, r >= A && r < Q);
-        el.style.opacity = String((words ? 1 : smooth(clamp(t * 1.6))) * (1 - smooth(part(q, 0.25, 0.82))) * clear);
+        // It never stands still while you read, and then goes with the scroll, off the top.
+        const gone = 0.1 * clamp((r - a) / (b - a)) - 0.018 + setOff(r - b, 0.25);
+        // One that makes room for another in the same place cannot scroll away, so it fades.
+        const q = to ? part(r, a + to - 0.4, a + to) : still ? part(r, b - 0.14, b + 0.13) : 0;
+        const y = still ? 0 : (up - gone - 0.05 * q ** 1.6) * H;
+        show(el, r >= A && q < 1 && top + y > -height);
+        el.style.opacity = String((words ? 1 : smooth(clamp(t * 1.6))) * (1 - smooth(q)));
         el.style.transform = still ? "" : `translateY(${y.toFixed(1)}px)`;
         words?.forEach((w, j) => raise(w, still ? 1 : easeOut(part(r, A + 0.12 + j * pace, A + 0.12 + each + j * pace)), 0.42));
       }

@@ -127,7 +127,7 @@ export function createSkills(s: Stage, groups: SkillGroup[]) {
     },
     draw() {
       // Without the keyboard coming up, the text is all there is to arrive, so it sets off sooner.
-      if (groups.length) lines.draw(s.tl.hold.keys[0] - (s.deep ? 0.04 : 0.16), s.tl.hold.keys[1] + 0.16);
+      if (groups.length) lines.draw(s.tl.hold.keys[0] - (s.deep ? 0.04 : 0.16), s.tl.hold.keys[1]);
     },
   };
 }

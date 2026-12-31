@@ -210,7 +210,7 @@ html:has(.home) { overscroll-behavior-y: none; }
   .home [data-fact] dt { font-size: calc(var(--txt) * 1.15); }
   .home [data-fact] dd { font-size: min(17vw, 25svh); line-height: 0.95; }
   .home [data-fact] dd.word { font-size: min(12.5vw, 19svh); }
-  .home [data-fact] dd.notes { max-width: 30ch; margin-top: 3svh; font-size: calc(var(--txt) * 1.15); }
+  .home [data-fact] dd.notes { max-width: none; margin-top: 3svh; font-size: calc(var(--txt) * 1.15); }
   .home [data-fact]:nth-child(odd) .notes { margin-left: auto; }
 }
 
