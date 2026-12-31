@@ -51,7 +51,7 @@ function shift(from: Float32Array, w: number, h: number, dx: number, dy: number)
   return out;
 }
 
-interface Letter { text: string; x: number; y: number; w: number; font: string; bold: boolean }
+interface Letter { text: string; x: number; y: number; w: number; font: string; color: string; alpha: number; bold: boolean }
 
 /** Where every letter is, in the headline's own pixels. */
 function read(el: HTMLElement): Letter[] {
@@ -59,15 +59,66 @@ function read(el: HTMLElement): Letter[] {
   const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   for (let node = walk.nextNode(); node; node = walk.nextNode()) {
     const style = getComputedStyle(node.parentElement!), bold = Number(style.fontWeight) > 600;
+    // Grey text is often see-through text.
+    let alpha = 1;
+    for (let e: HTMLElement | null = node.parentElement; e && e !== el; e = e.parentElement) alpha *= Number(getComputedStyle(e).opacity);
     // Letter by letter: they are set tighter than the font has them, and not every browser can do that on a canvas.
     for (const m of (node.textContent ?? "").matchAll(/\S/g)) {
       range.setStart(node, m.index);
       range.setEnd(node, m.index + 1);
       const b = range.getBoundingClientRect();
-      out.push({ text: m[0], x: b.left - base.left, y: b.top + b.height / 2 - base.top, w: b.width, font: `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`, bold });
+      out.push({ text: m[0], x: b.left - base.left, y: b.top + b.height / 2 - base.top, w: b.width, font: `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`, color: style.color, alpha, bold });
     }
   }
   return out;
+}
+
+/** A letter where the page has it. "middle" is the middle of the em box, the line's is a little higher in Poppins. */
+function write(c: CanvasRenderingContext2D, l: Letter, x: number, y: number) {
+  c.font = l.font;
+  const m = c.measureText(l.text);
+  c.fillText(l.text, x, y + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2);
+}
+
+/**
+ * A block of text as it looks on the page: what the lens at the end takes over from it (gl/glass.ts). With `radius`, the same
+ * out of focus, as the headlines are: each point a disc, and here and there one bright enough that the disc shows. `room`
+ * is kept around it for the light to go into.
+ */
+export function picture(el: HTMLElement, scale: number, room: number, radius = 0) {
+  const letters = read(el), base = el.getBoundingClientRect(), links = [...el.querySelectorAll("a")];
+  const w = el.offsetWidth + room * 2, h = el.offsetHeight + room * 2;
+  return sheet(w * scale, h * scale, (c) => {
+    c.scale(scale, scale);
+    c.translate(room, room);
+    c.textBaseline = "middle";
+    for (const l of letters) {
+      c.fillStyle = l.color;
+      c.globalAlpha = l.alpha;
+      write(c, l, l.x, l.y);
+    }
+    for (const a of links) {
+      const style = getComputedStyle(a);
+      if (!style.textDecorationLine.includes("underline")) continue;
+      // Under the words, not under the room around them.
+      const words = document.createRange();
+      words.selectNodeContents(a);
+      const b = words.getBoundingClientRect(), size = parseFloat(style.fontSize);
+      c.fillStyle = style.textDecorationColor;
+      c.fillRect(b.left - base.left, b.top - base.top + b.height / 2 + size * 0.5, b.width, Math.max(1, parseFloat(style.textDecorationThickness) || size / 16));
+    }
+    if (!radius) return;
+    const { width: W, height: H } = c.canvas, d = c.getImageData(0, 0, W, H), r = radius * scale;
+    const light = new Float32Array(W * H);
+    for (let i = 0; i < light.length; i++) light[i] = (d.data[i * 4 + 3] / 255) * 1.3;
+    letters.forEach((l, i) => {
+      if (seeded(i * 7 + 1) > 0.08) return;
+      light[Math.round((l.y + room) * scale) * W + Math.round((l.x + room + l.w / 2) * scale)] += Math.PI * r * r * (0.08 + 0.14 * seeded(i * 11 + 4));
+    });
+    const ink = getComputedStyle(el).color.match(/\d+/g)!.map(Number);
+    spread(light, W, H, r).forEach((v, i) => d.data.set([ink[0], ink[1], ink[2], Math.min(1, v) * 255], i * 4));
+    c.putImageData(d, 0, 0);
+  }, { willReadFrequently: radius > 0 });
 }
 
 /**
@@ -99,12 +150,7 @@ export function createDefocus(el: HTMLElement, day: boolean, tint: number, lean:
       const { width: W, height: H } = c.canvas;
       c.scale(scale, scale);
       c.textBaseline = "middle";
-      for (const l of letters) {
-        c.font = l.font;
-        // "middle" is the middle of the em box, the line's is a little higher in Poppins.
-        const m = c.measureText(l.text);
-        c.fillText(l.text, l.x + pad, l.y + pad + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2);
-      }
+      for (const l of letters) write(c, l, l.x + pad, l.y + pad);
       d = c.getImageData(0, 0, W, H);
       const light = new Float32Array(W * H);
       // Thin strokes lose their light as they spread. A little more exposure keeps them there.
@@ -116,7 +162,7 @@ export function createDefocus(el: HTMLElement, day: boolean, tint: number, lean:
         const x = l.x + pad + l.w * 0.25, y = l.y + pad + size * (seeded(i * 3 + tint) - 0.4) * 0.36;
         if (seeded(i * 7 + tint * 13 + 1) > (l.bold ? 0.45 : 0.2) || x - free < (r / scale) * 1.6) return;
         free = x;
-        light[Math.round(y * scale) * W + Math.round(x * scale)] += Math.PI * r * r * (0.07 + 0.17 * seeded(i * 11 + 4)) * [0, 1, 1, 0.4][depth];
+        light[Math.round(y * scale) * W + Math.round(x * scale)] += Math.PI * r * r * (0.09 + 0.2 * seeded(i * 11 + 4)) * [0, 0.8, 1, 0.6][depth];
       });
       outer = spread(light, W, H, r * (1 + fringe));
       // Capped by the wider one, so the colors differ at the edge only: a smaller disc is brighter in the middle of a thin

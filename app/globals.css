@@ -270,34 +270,9 @@ html.dark[data-pd-sky="1"] [data-site-header]:not([data-open]) {
   --hover-outline: rgba(0, 0, 0, 0.32);
 }
 
-/* ── Nav tint (components/site-header.tsx): no strip, no line, no backdrop blur ──
-   The menu is words and icons on the page itself. Behind them is only the page's own color, solid behind the words and gone
-   at the bottom edge, so text that scrolls up fades away before it reaches them and nothing shows on an empty page. Over
-   the /photos sky it is that sky's color (per theme and html[data-pd-sky]). The home page sets its own (engine/nav.ts):
-   its drawings run on to the top of the screen. `npm run check:nav` measures that the words can be read everywhere.
-   `--nav-tint` is set on <html> so its var() resolves to the page's own background, not the nav's re-pointed ink
-   tokens. The sky colour glides (0.3s) when the sky behind the nav changes. */
-html {
-  --nav-tint: rgb(var(--bg-rgb) / 1);
-}
-html:not(.dark)[data-pd-sky="0"] { --nav-tint: rgb(11 16 32 / 1); }   /* pre-dawn  --pd-l0 */
-html:not(.dark)[data-pd-sky="1"] { --nav-tint: rgb(20 29 63 / 1); }   /* dawn, top of --pd-l1 */
-html:not(.dark)[data-pd-sky="2"] { --nav-tint: rgb(242 182 90 / 1); } /* golden morning --pd-l2 */
-html.dark[data-pd-sky="1"] { --nav-tint: rgb(232 163 61 / 1); }       /* golden hour --pd-l1 */
-html.dark[data-pd-sky="2"] { --nav-tint: rgb(36 54 110 / 1); }        /* blue hour, top of --pd-l2 */
-
-.nav-tint {
-  height: var(--nav-reach, 100%);
-  background-color: var(--nav-tint);
-  opacity: var(--nav-solid, 1);
-  -webkit-mask-image: linear-gradient(#000 66%, transparent);
-  mask-image: linear-gradient(#000 66%, transparent);
-  transition: background-color 0.3s ease;
-}
-/* The phone menu covers the whole page and brings its own background. */
-[data-site-header][data-open] .nav-tint {
-  display: none;
-}
+/* ── The menu (components/site-header.tsx) ──
+   Words and icons on the page itself: nothing behind them, no strip, tint or shadow (the owner, 2026-12-31). The home
+   page only sets their color (engine/nav.ts). */
 [data-site-header] {
   /* Nothing in the menu is grey: over a picture grey is the first to go. */
   --muted: var(--fg) !important;
@@ -340,9 +315,6 @@ html.dark [data-theme-toggle] path {
 }
 @media (prefers-reduced-motion: reduce) {
   [data-theme-toggle] path {
-    transition: none;
-  }
-  .nav-tint {
     transition: none;
   }
 }

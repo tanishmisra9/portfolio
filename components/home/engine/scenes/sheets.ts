@@ -1,4 +1,4 @@
-import { clamp, hex, mixRgb, part, smooth } from "../math";
+import { clamp, part, smooth } from "../math";
 import { createArrival, type Arrival } from "../reveal";
 import { topIn, type Stage } from "../stage";
 import type { SheetId } from "../timeline";
@@ -30,8 +30,8 @@ const landing = (at: number) => (at < 0.7 ? (0.3 * (0.7 - at)) / 0.6 : 0.7 - at)
  * the stage, so the browser scrolls it like any other page. Here it is only measured, so the timeline leaves it exactly the
  * room it needs, and its edges and lines are eased in.
  */
-export function createSheets(s: Stage, hero: Parameters<typeof createMemory>[2]) {
-  const root = s.el("index"), lip = s.el("index-lip");
+export function createSheets(s: Stage) {
+  const root = s.el("index");
   // Not known yet: the engine before this one may have left a sheet faded back.
   const sheets: Sheet[] = IDS.flatMap((id) => {
     const el = root.querySelector<HTMLElement>(`[data-sheet="${id}"]`);
@@ -43,10 +43,9 @@ export function createSheets(s: Stage, hero: Parameters<typeof createMemory>[2])
       return { el, sheet, top: 0, arrival: createArrival(s, big, [...el.querySelectorAll<HTMLElement>("p:not(.date)")]) };
     }),
   );
-  let end = 0, left = NaN;
-  const memory = createMemory(s, root, hero);
+  let left = NaN;
+  const memory = createMemory(s, root);
   // "How I got here": where each period begins inside its sheet.
-  const bands = [...root.querySelectorAll<HTMLElement>("[data-era]")].map((el) => ({ el, tint: Number(el.dataset.era), top: 0 }));
 
   return {
     sheets,
@@ -57,9 +56,7 @@ export function createSheets(s: Stage, hero: Parameters<typeof createMemory>[2])
       memory.layout();
       for (const e of entries) e.top = topIn(e.el, root);
       for (const o of sheets) o.top = o.el.offsetTop;
-      for (const b of bands) b.top = topIn(b.el, b.el.closest<HTMLElement>("[data-sheet]")!);
       left = NaN;
-      end = memory.shotLength ? 0 : lip.offsetHeight / s.H;
       const at = Object.fromEntries(IDS.map((id) => [id, (sheets.find((o) => o.id === id)?.top ?? 0) / s.H])) as Record<SheetId, number>;
       // At the end of the story the photos come up behind it, so its last screen is theirs too.
       return { length: (root.offsetHeight - (memory.shotLength ? s.V : 0)) / s.H, at, shot: memory.shotLength };
@@ -77,27 +74,6 @@ export function createSheets(s: Stage, hero: Parameters<typeof createMemory>[2])
     },
     place(top: number) {
       root.style.top = `${top}px`;
-    },
-    /** The curve at the bottom, in screens. */
-    get lip() {
-      return end;
-    },
-    /** How much of it the menu needs, 0 to 1. */
-    get veil() {
-      return memory.veil;
-    },
-    /** The color of the sheet that is `y` pixels down the screen. */
-    behind(y: number): string {
-      const at = (o: Sheet) => (s.tl.index.full - s.r) * s.H + o.top;
-      let o = sheets[0];
-      for (const next of sheets) if (at(next) < y) o = next;
-      if (o?.id !== "journey") return s.look.projects;
-      if (memory.color) return memory.color;
-      // The same bands as in home.css: each fades in from the one before over its first 120px.
-      const colors = s.look.sky, d = y - at(o);
-      let i = 0;
-      while (i < bands.length - 1 && bands[i + 1].top <= d) i++;
-      return i ? mixRgb(hex(colors[bands[i - 1].tint]), hex(colors[bands[i].tint]), clamp((d - bands[i].top) / 120)) : colors[0];
     },
     draw() {
       const { H, W, still, tl } = s, r = clamp(s.r, tl.index.full - s.V / H, tl.index.end + 1.2), y0 = (tl.index.full - r) * H;

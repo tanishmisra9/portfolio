@@ -41,6 +41,15 @@ const synth = (sr: number, signal: AbortSignal) =>
     worker.postMessage(sr);
   });
 
+/** A stretch of recording as a loop: the end fades into the beginning, and it is brought to the level of the other beds. */
+function seamless(x: Float32Array, sr: number): Samples {
+  const n = Math.floor(sr * 0.5), length = x.length - n, o = new Float32Array(length);
+  o.set(x.subarray(0, length));
+  for (let i = 0; i < n; i++) o[i] = x[i] * Math.sqrt(i / n) + x[length + i] * Math.sqrt(1 - i / n);
+  const rms = Math.sqrt(o.reduce((sum, v) => sum + v * v, 0) / length) || 1;
+  return o.map((v) => (v * 0.05) / rms);
+}
+
 /** Builds everything into a context that a press has already started. Resolves when it can be played. */
 export async function createSound(ac: AudioContext, signal: AbortSignal) {
   const sr = ac.sampleRate, made = await synth(sr, signal);
@@ -78,13 +87,21 @@ export async function createSound(ac: AudioContext, signal: AbortSignal) {
   room.connect(gain(0.22, out));
 
   const shots = new Map((Object.keys(made.shots) as Shot[]).map((k) => [k, { takes: made.shots[k].map(buffer), last: -1, at: -9 }]));
-  const beds = new Map<Bed, { source: AudioBufferSourceNode; gain: GainNode; level: number }>();
-  for (const k of Object.keys(made.beds) as Bed[]) {
-    const source = looped(made.beds[k]), g = gain(0, out);
+  const beds = new Map<Bed | "pour", { source: AudioBufferSourceNode; gain: GainNode; level: number }>();
+  const lay = (name: Bed | "pour", x: Samples) => {
+    const source = looped(x), g = gain(0, out);
     source.connect(g);
     source.start(0, Math.random());
-    beds.set(k, { source, gain: g, level: 0 });
-  }
+    beds.set(name, { source, gain: g, level: 0 });
+  };
+  for (const k of Object.keys(made.beds) as Bed[]) lay(k, made.beds[k]);
+  // The one recording: a drink being poured into a glass, which code could not make sound like one. It comes when it
+  // comes; without it the coffee is quiet.
+  fetch("/sfx/pour.mp3", { signal })
+    .then((r) => r.arrayBuffer())
+    .then((bytes) => ac.decodeAudioData(bytes))
+    .then((b) => lay("pour", seamless(b.getChannelData(0), b.sampleRate)))
+    .catch(() => {});
   const motor = looped(made.motor), drive = ac.createWaveShaper(), high = ac.createBiquadFilter(), dull = ac.createBiquadFilter(), volume = gain(0), pan = ac.createStereoPanner(), whine = ac.createOscillator(), whineGain = gain(0, volume);
   drive.curve = Float32Array.from({ length: 513 }, (_, i) => Math.tanh((i / 256 - 1) * 2.6));
   let node: AudioNode = motor.connect(drive);
@@ -132,9 +149,9 @@ export async function createSound(ac: AudioContext, signal: AbortSignal) {
       if (wet) v.connect(gain(wet, room));
       source.start(t);
     },
-    bed(name: Bed, loud: number, rate = 1, ease = 0.09) {
-      const b = beds.get(name)!, to = loud < 0.002 ? 0 : loud;
-      if (!to && !b.level) return;
+    bed(name: Bed | "pour", loud: number, rate = 1, ease = 0.09) {
+      const b = beds.get(name), to = loud < 0.002 ? 0 : loud;
+      if (!b || (!to && !b.level)) return;
       b.level = to;
       b.gain.gain.setTargetAtTime(to, ac.currentTime, ease);
       if (to) b.source.playbackRate.setTargetAtTime(rate, ac.currentTime, 0.08);

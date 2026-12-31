@@ -51,7 +51,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
   const s: Stage = {
     root, el, W: 0, H: 0, V: 0, dpr: 1, wide: false, nav: 81, unit: 1, edge: 24, col: 24, look: night() ? NIGHT : DAY, still, time: 0, r: 0, u: 0, f: 0, dr: 0,
     tl: buildTimeline({ season: 1.36, index: 4, sheets: { projects: 0, journey: 1 }, shot: 0, photos: 1.4, kinds: groups.length }),
-    pointer: null, sans: getComputedStyle(root).fontFamily, back: paper("back"), mid: paper("mid"), front: paper("front"), deep: false, kick,
+    pointer: null, sans: getComputedStyle(root).fontFamily, back: paper("back"), mid: paper("mid"), front: paper("front"), deep: false, lens: false, kick,
   };
 
   /* The color under everything. Outside the F1 part it changes only where a scene covers it. */
@@ -65,7 +65,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
 
   const drive = createDrive(s), name = createName(s), wall = createWall(s), liquid = createLiquid(s), pile = createPile(s, liquid);
   const telogify = createTelogify(s, drive, liquid), coffee = createCoffee(s, liquid, pile), candle = createCandle(s, ground), toyota = createToyota(s, ground, steps);
-  const skills = createSkills(s, groups), sheets = createSheets(s, () => photos.hero()), photos = createPhotos(s), footer = createFooter(s, land);
+  const skills = createSkills(s, groups), sheets = createSheets(s), photos = createPhotos(s, signal), footer = createFooter(s, land);
   const menu = createNav(s, wall, liquid, pile, sheets), figures = [...telogify.figures, ...coffee.figures];
   const hearing = createHearing(s, { drive, name, liquid, pile, figures, skills, footerText: footer.text }, signal);
   const top = () => root.getBoundingClientRect().top + scrollY;
@@ -131,6 +131,9 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     const story = s.tl.index.full + sheets.from;
     const direct = part(goal, s.tl.index.full - 0.5, s.tl.index.full) * (1 - part(goal, story, story + 0.3)) * (1 - part(goal, s.tl.index.end + 1, s.tl.index.end + 1.4));
     let r = Math.abs(goal - before) > 2 || still ? goal : before + (goal - before) * Math.max(direct, follow(dt, goal > 3.1 && goal < 5.3 ? 9 : 16));
+    // The camera's flight is something to watch: a flick plays it through, quickly, and does not jump over it.
+    const flight = (at: number) => at > story && at < s.tl.index.end + 1.3;
+    if (!still && flight(before) && flight(goal) && Math.abs(goal - before) < 5) r = before + clamp(r - before, -2.4 * dt, 2.4 * dt);
     if (Math.abs(goal - r) < 0.0006) r = goal;
     seat(r);
     if (r !== goal) busy = true;
@@ -243,7 +246,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     const inGlass = !!parts?.glass && !!sheets.shot && !!sheets.view, home = inGlass ? sheets.view! : slot, picture = deep?.canvas;
     if (picture && picture.parentElement !== home) home.append(picture);
     if (inGlass) deep!.draw.glass(sheets.shot!);
-    photos.draw(!!sheets.shot);
+    photos.draw(s.lens ? sheets.shot?.eye : undefined);
     footer.draw();
     menu.draw();
     return moves && !rest;
@@ -303,6 +306,11 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     track.style.height = `${tl.length * H + s.V}px`;
     sheets.place(tl.index.full * H);
     for (const a of track.querySelectorAll<HTMLElement>("[data-stop]")) a.style.top = `${tl.stop[a.dataset.stop as StopId] * H}px`;
+    // Where the sections begin, for the way back up (up-link.tsx). A section this page does not have is left out.
+    const names = { top: "Top", f1: "F1", telogify: "Telogify", coffee: "Coffee", candle: "Candle", toyota: "Toyota", skills: "Skills", projects: "Projects", journey: "How I got here", photos: "Photos" } as const;
+    root.dataset.stops = JSON.stringify((Object.keys(names) as (keyof typeof names)[])
+      .filter((id) => (id !== "skills" || groups.length) && (id !== "photos" || root.querySelector("[data-el=wall] [data-ratio]")))
+      .map((id) => [names[id], Math.round(tl.stop[id] * H + top()), id]));
     name.layout();
     wall.layout();
     coffee.layout();
@@ -336,6 +344,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     layout();
     draw();
     s.kick();
+    goLens();
   };
 
   /* ---------- 3D ---------- */
@@ -355,7 +364,8 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
       if (!made || deep !== made || closed) return;
       deep = null;
       melts = 0;
-      s.deep = false;
+      s.deep = s.lens = false;
+      root.removeAttribute("data-lens");
       made.dispose(true);
       canvas.remove();
       root.toggleAttribute("data-flat", true);
@@ -379,6 +389,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
       s.deep = true;
       root.toggleAttribute("data-flat", false);
       s.kick();
+      goLens();
     } catch (e) {
       if (closed || deep !== made) return;
       deep?.dispose();
@@ -387,6 +398,18 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
       s.kick();
       console.warn("home: running without 3D", e);
     }
+  }
+
+  /** The camera, once the rest of the 3D is there and the window has room for it. Without it the words only fade. */
+  function goLens() {
+    const made = deep;
+    if (!made || !s.deep || s.lens || !s.tl.shot) return;
+    made.lens(slices(null)).then(() => {
+      if (deep !== made) return;
+      s.lens = true;
+      root.toggleAttribute("data-lens", true);
+      s.kick();
+    }, (e) => console.warn("home: running without the camera", e));
   }
 
   /* ---------- hands ---------- */
@@ -419,11 +442,19 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     coffee.poke(x, y);
   });
   // A click or tap, not the start of a swipe: a pulse runs out from it through the names.
+  let answered = false;
   listen(["click"], (e) => {
     if (onControl(e)) return;
-    name.pulse(...local(e));
+    const at = local(e);
+    answered = name.pulse(...at) || name.inPool(...at);
     s.kick();
   });
+  // The names and the pool below answer for themselves, and a key of the keyboard has its own press. Every other click, and
+  // every link and button, is heard as a small touch. On the document: the story lets clicks through, to what is not ours.
+  document.addEventListener("click", (e) => {
+    if (onControl(e) || (!answered && skills.finger < 0)) hearing.tap((local(e)[0] / s.W) * 2 - 1);
+    answered = false;
+  }, { signal, passive: true });
   listen(["pointermove"], (e) => {
     const [x, y] = local(e);
     if (press) {

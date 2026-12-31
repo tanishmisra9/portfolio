@@ -25,19 +25,6 @@ const NAV: NavItem[] = [
   { href: "/f1", label: "F1", tip: "Formula 1" },
 ];
 
-/** DOM order — must match home page sections for scroll-spy. */
-const SECTION_SCROLL_SPY_IDS = [
-  "experience",
-  "education",
-  "skills",
-  "certifications",
-  "projects",
-  "about",
-] as const;
-
-/** Sticky header (h-20) + small buffer so active swaps near where anchors land. */
-const SCROLL_SPY_HEADER_OFFSET = 88;
-
 function resolveNavHref(href: string, pathname: string): string {
   if (href.startsWith("#") && pathname !== "/") {
     return `/${href}`;
@@ -45,29 +32,8 @@ function resolveNavHref(href: string, pathname: string): string {
   return href;
 }
 
-function navItemIsActive(
-  item: NavItem,
-  activeSectionId: string | null,
-  pathname: string,
-): boolean {
-  if (!item.href.startsWith("#")) {
-    return pathname === item.href || pathname.startsWith(`${item.href}/`);
-  }
-  const id = item.href.slice(1);
-  return pathname === "/" && activeSectionId === id;
-}
-
-/** Viewport-only math. */
-function computeActiveSectionId(): string | null {
-  if (typeof document === "undefined") return null;
-  const line = SCROLL_SPY_HEADER_OFFSET;
-  let active: string | null = null;
-  for (const id of SECTION_SCROLL_SPY_IDS) {
-    const el = document.getElementById(id);
-    if (!el) continue;
-    if (el.getBoundingClientRect().top <= line) active = id;
-  }
-  return active;
+function navItemIsActive(item: NavItem, pathname: string): boolean {
+  return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 
 const mobileSpring = {
@@ -102,37 +68,8 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
 
   const logoHref = pathname === "/" ? "#top" : "/#top";
-
-  // Scroll-spy for the home page's sections. Listens only on "/" (it used to run on every scroll event of every page just
-  // to set null), and at most once per frame: computeActiveSectionId reads six section rects.
-  useEffect(() => {
-    if (pathname !== "/") {
-      setActiveSectionId(null);
-      return;
-    }
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const next = computeActiveSectionId();
-      setActiveSectionId((prev) => (prev === next ? prev : next));
-    };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    window.addEventListener("hashchange", schedule);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      window.removeEventListener("hashchange", schedule);
-    };
-  }, [pathname]);
 
   useEffect(() => {
     setMounted(true);
@@ -173,7 +110,7 @@ export function SiteHeader() {
     const ro = new ResizeObserver(measure);
     ro.observe(nav);
     return () => ro.disconnect();
-  }, [pathname, activeSectionId]);
+  }, [pathname]);
 
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
 
@@ -230,10 +167,7 @@ export function SiteHeader() {
       >
         {/* Glass lives on an inner layer so the sticky <header> has no background-color: Safari 26 tints its
             toolbar from a top sticky/fixed element's background-color, and this one fades on theme switch.
-            With none, Safari uses <body>, which snaps (app/layout.tsx), and Safari animates its tint itself.
-            It is no strip: the page's own color, fading out at the bottom, so what scrolls up is gone before it reaches the
-            words (globals.css, "Nav tint"). No backdrop blur: that was the biggest per-frame scroll cost on every page. */}
-        <div aria-hidden className="nav-tint pointer-events-none absolute inset-x-0 top-0 -z-10" />
+            With none, Safari uses <body>, which snaps (app/layout.tsx), and Safari animates its tint itself. */}
         <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-4 pl-6 pr-3 sm:pr-4">
           <Link
             href={logoHref}
@@ -265,11 +199,7 @@ export function SiteHeader() {
                 />
               )}
               {NAV.map((item) => {
-                const active = navItemIsActive(
-                  item,
-                  activeSectionId,
-                  pathname,
-                );
+                const active = navItemIsActive(item, pathname);
                 return (
                   <Tooltip key={item.label} label={item.tip} className="!static">
                       <Link
@@ -356,11 +286,7 @@ export function SiteHeader() {
                     aria-label="Mobile sections"
                   >
                     {NAV.map((item) => {
-                      const active = navItemIsActive(
-                        item,
-                        activeSectionId,
-                        pathname,
-                      );
+                      const active = navItemIsActive(item, pathname);
                       return (
                         <motion.li
                           key={item.label}

@@ -18,7 +18,7 @@ export function Snow() {
     if (!isSnowSeason(new Date())) return;
     setFlakes(
       Array.from({ length: window.innerWidth < 768 ? 22 : 45 }, () => {
-        const size = rng(4, 8), fall = rng(6, 12);
+        const size = rng(4, 8), fall = rng(4, 8);
         return {
           left: `${rng(0, 100)}%`,
           width: size,

@@ -114,6 +114,25 @@ const cases = {
     check("poking the pool is heard", before.now < 0.003 && peak > 0.02 && after.hits - before.hits >= 2, `before ${before.now.toFixed(4)}, peak ${peak.toFixed(3)}, ${after.hits - before.hits} knocks`);
     await browser.close();
   },
+  async "clicks are heard all the way down"() {
+    const { browser, page } = await open(wide);
+    await ready(page);
+    await page.mouse.click(5, 500);
+    await heard(page);
+    const at = await stops(page), silent = [];
+    // The photos last: they reach the edge, so the click there opens one.
+    for (const name of ["telogify", "candle", "toyota", "journey", "photos"]) {
+      await page.evaluate((y) => scrollTo(0, y), at[name]);
+      await sleep(2500);
+      const before = (await ear(page)).hits;
+      // The left margin: nothing to press there, above the photos.
+      await page.mouse.click(8, 500);
+      await sleep(250);
+      if ((await ear(page)).hits === before) silent.push(name);
+    }
+    check("clicks are heard all the way down", !silent.length, `silent at ${silent.join(", ")}`);
+    await browser.close();
+  },
   async "a tap and a key"() {
     const phone = await open({ width: 390, height: 664, hasTouch: true, init: listen });
     await ready(phone.page);

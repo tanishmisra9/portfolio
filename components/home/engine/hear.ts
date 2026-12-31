@@ -75,6 +75,10 @@ export function createHearing(s: Stage, h: Heard, signal: AbortSignal) {
         building = false;
       }
     },
+    /** A click or tap that nothing else answers: on a link or a button, and everywhere after the opening names. `x`: -1 to 1. */
+    tap(x: number) {
+      playing()?.hit("tap", { gain: 0.22, x, every: 0.05, room: 0.25 });
+    },
     sleep(hidden: boolean) {
       (hidden ? ac?.suspend() : ac?.resume())?.catch(() => {});
     },
@@ -137,15 +141,15 @@ export function createHearing(s: Stage, h: Heard, signal: AbortSignal) {
       crowd = Math.max(0, crowd - dt * 7);
       const force = part(hits.v / H, 0.3, 1.7);
       if (hits.v && !hits.silent && !quiet && !liquid.homeward && force > 0.03) {
-        hit("ice", { gain: (0.07 + 0.3 * force) / (1 + crowd * 0.35), rate: mix(1.1, 0.84, force) * (0.94 + 0.12 * Math.random()), x: (hits.x / W - 0.5) * 2, every: 0.042, room: 0.6 });
+        hit("ice", { gain: (0.07 + 0.3 * force) / (1 + crowd * 0.35), rate: mix(1.04, 0.95, force) * (0.985 + 0.03 * Math.random()), x: (hits.x / W - 0.5) * 2, every: 0.042, room: 0.6 });
         crowd += 1;
       }
-      // Coffee: it pours as fast as the level is moving, and turns dull once you are under the surface.
+      // Coffee: a real pour, as loud as the level is moving, a little higher as the glass fills. Under the surface it is
+      // only quieter: slowed down it was a roar, and bubbles made it sound like drinking.
       const pouring = (u > Z.coffee[0] - 0.4 && u < Z.coffee[1]) || liquid.homeward ? 1 : 0, under = part(-liquid.top, 0, 0.5), last = 1 - part(u, 7.6, 8);
-      bed("pour", pouring * clamp(Math.abs(liquid.v) / 1.6) * last * mix(0.4, 0.13, under) * open, mix(0.82 + 0.3 * clamp(liquid.amount), 0.62, under), 0.14);
-      bed("fizz", pouring * under * last * awake * 0.34, 0.9, 0.3);
+      bed("pour", pouring * clamp(Math.abs(liquid.v) / 1.6) * last * mix(0.4, 0.13, under) * open, 0.9 + 0.22 * clamp(liquid.amount), 0.14);
 
-      // The candle: catches and crackles. Going out is silent.
+      // The candle: a match, then the crackle. Going out is silent.
       const [k0] = tl.hold.candle, leave = part(u, ...Z.stream), lit = pass("lit", r, k0 - 0.03), snuffed = pass("out", leave, 0.16), side = wide ? 0.4 : 0;
       // Scrolling back lights it again.
       if (lit > 0 || snuffed < 0) hit("light", { gain: lit > 0 ? 0.28 : 0.16, x: side });

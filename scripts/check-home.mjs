@@ -23,10 +23,10 @@ check("Candle keeps its links when nothing is stored", empty.candle.press === ST
 const long = "A very long name that somebody typed in without thinking about the page ".repeat(3).trim();
 const many = homeContent({ ...none, projects: Array.from({ length: 40 }, (_, i) => project(`p-${i}`, { title: long })) });
 check("forty projects all show, in the stored order, names uncut", many.projects.length === 40 && many.projects[0].name === long && many.projects.map((p) => p.id).join() === Array.from({ length: 40 }, (_, i) => `p-${i}`).join());
-check("projects say what they took", homeContent({ ...none, projects: [project("x", { techStack: ["Python", "C (Programming Language)"] })] }).projects[0].small === "Python, C");
+check("projects say what they took", homeContent({ ...none, projects: [project("x", { techStack: ["Python", "C (Programming Language)"] })] }).projects[0].small === "Built with Python and C");
 check("missing details leave no empty line", homeContent({ ...none, projects: [project("x", { description: "" })] }).projects[0].line === undefined);
-check("the certificate in progress does not pass for finished", credentialNote(STORY.journey.aside.credentials.find((x) => x.title === "Google Cybersecurity Certificate")) === "In progress · 3 courses");
-check("a credential says only what is known about it", credentialNote({ title: "x", done: true }) === "Completed" && credentialNote({ title: "x", done: true, courses: 1 }) === "1 course completed" && credentialNote({ title: "x", done: false, issuer: "Y" }) === "Y · In progress");
+check("the certificate in progress does not pass for finished", credentialNote(STORY.journey.aside.credentials.find((x) => x.title === "Google Cybersecurity Certificate")) === "In progress, 3 courses");
+check("a credential says only what is known about it", credentialNote({ title: "x", done: true }) === "Completed" && credentialNote({ title: "x", done: true, courses: 1 }) === "1 course completed" && credentialNote({ title: "x", done: false, issuer: "Y" }) === "Y, In progress");
 check("the LinkedIn link follows the stored one", homeContent({ ...none, social: [{ label: "LinkedIn", href: "https://example.com/in" }] }).linkedin === "https://example.com/in" && empty.linkedin === undefined);
 check("Candle and Telogify are not listed twice", homeContent({ ...none, projects: ["project-candle", "project-telogify", "x"].map((id) => project(id)) }).projects.map((p) => p.id).join() === "x");
 const skill = (items) => homeContent({ ...none, skills: [{ id: "skills-frontend", category: "Frontend", items }] }).skills[0]?.keys.map((k) => k.label).join() ?? "";

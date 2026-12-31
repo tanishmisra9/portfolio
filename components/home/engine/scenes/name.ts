@@ -76,19 +76,16 @@ export function createName(s: Stage) {
   /** What a finger or mouse is doing, for the sound: a knock or a pulse not yet heard (`pulse`: where, -1 to 1), and how
       much the pool is being stirred. */
   const touch = { knock: 0, stir: 0, pulse: null as number | null };
-  /** Rings on their way out from where the reader clicked, and which letters each has reached. */
-  let pulses: { x: number; y: number; at: number; reached: boolean[]; ring: SVGCircleElement }[] = [];
-  /** One drawing for all the rings. A layer each, at this size, and the browser gave up painting the menu. */
-  const ripples = s.el("ripples");
-  // The engine before this one may have left rings on it.
-  ripples.replaceChildren();
+  /** Pulses on their way out from where the reader clicked, and which letters each has reached. Nothing is drawn for one:
+      only the letters show it. */
+  let pulses: { x: number; y: number; at: number; reached: boolean[] }[] = [];
   let under = { x: 0, y: 0, in: false };
 
   /** The slow weightless drift of one letter: every one has its own periods, and each name also rises and sinks as a body. */
   const drift = (i: number, row: 0 | 1) => {
     if (s.still) return { x: 0, y: 0, a: 0 };
     const wave = (k: number) => Math.sin((s.time * TAU) / (5 + 3 * seeded(i * 7 + k)) + seeded(i * 13 + k) * TAU), far = em * 80;
-    return { x: far * 0.35 * wave(1), y: far * wave(2) + far * 0.6 * Math.sin(s.time * 0.55 + row * 2.6), a: 0.13 * wave(3) };
+    return { x: far * 0.35 * wave(1), y: far * wave(2) + far * 0.6 * Math.sin(s.time * 0.55 + row * 2.6), a: 0.2 * wave(3) };
   };
 
   return {
@@ -141,7 +138,7 @@ export function createName(s: Stage) {
         const far = Math.hypot(dx, dy) || 1, pull = Math.min(em * 230, far * 0.35) * Math.exp(-far * far / (s.H * s.H * 0.3));
         return { x: (dx / far) * pull, y: (dy / far) * pull };
       });
-      // A pulse kicks each letter as its ring arrives: away from the click, with a tip and a swell, weaker the farther off.
+      // A pulse nudges each letter as it arrives: away from the click, with a slight tip and swell, weaker the farther off.
       const speed = Math.max(s.W, s.H) * 1.15;
       for (const wave of pulses) {
         const ring = (s.time - wave.at) * speed;
@@ -151,16 +148,16 @@ export function createName(s: Stage) {
           if (far > ring) return;
           wave.reached[i] = true;
           const force = Math.exp(-far / (s.W * 0.55));
-          o.vx += (dx / (far || 1)) * em * 2600 * force;
-          o.vy += (dy / (far || 1)) * em * 2600 * force;
-          o.va += clamp(dx / (em * 700), -1, 1) * 3.4 * force;
-          o.vs += 4.2 * force;
+          o.vx += (dx / (far || 1)) * em * 650 * force;
+          o.vy += (dy / (far || 1)) * em * 650 * force;
+          o.va += clamp(dx / (em * 700), -1, 1) * 0.7 * force;
+          o.vs += 0.8 * force;
           // Many pulses at once do not add up past this: the names stay names.
-          const top = em * 3600;
+          const top = em * 900;
           o.vx = clamp(o.vx, -top, top);
           o.vy = clamp(o.vy, -top, top);
-          o.va = clamp(o.va, -4, 4);
-          o.vs = clamp(o.vs, -4.2, 4.2);
+          o.va = clamp(o.va, -1, 1);
+          o.vs = clamp(o.vs, -0.8, 0.8);
         });
       }
       // Neither name may be carried onto the subtitle.
@@ -229,16 +226,17 @@ export function createName(s: Stage) {
         for (let i = 0; i < SKIN_POINTS; i++) a[i] -= sum;
       }
     },
-    /** While the names float, a click anywhere sends a ring out from it, and every letter it crosses answers. */
-    pulse(x: number, y: number) {
-      if (s.still || s.r > 0.1 || s.time - (pulses.at(-1)?.at ?? -1) < 0.15) return;
-      const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-      ring.setAttribute("cx", x.toFixed(1));
-      ring.setAttribute("cy", y.toFixed(1));
-      ring.setAttribute("r", "0");
-      ripples.append(ring);
-      pulses.push({ x, y, at: s.time, reached: [], ring });
+    /** While the names float, a click anywhere sends a soft pulse out from it, and the letters give a little as it passes. */
+    pulse(x: number, y: number): boolean {
+      if (s.still || s.r > 0.1 || s.time - (pulses.at(-1)?.at ?? -1) < 0.15) return false;
+      pulses.push({ x, y, at: s.time, reached: [] });
       touch.pulse = (x / s.W) * 2 - 1;
+      return true;
+    },
+    /** Whether a click here lands on the melted pool, which sounds for itself. */
+    inPool(x: number, y: number) {
+      const p = melt.pool;
+      return !s.still && s.r >= 0.2 && s.r <= HEAD && Math.hypot((x - p.x) / p.w, (y - p.y) / p.h) < 1.15;
     },
     /** A finger or mouse pushes the skin in, and the pool gives way a little. */
     dent(x: number, y: number) {
@@ -280,14 +278,7 @@ export function createName(s: Stage) {
     draw(shader: boolean): Melt | null {
       const { r, W, H, unit, wide, still, time } = s;
       const on = show(hero, r < 0.7);
-      pulses = pulses.filter((wave) => {
-        const age = s.time - wave.at, keep = !still && r <= 0.15 && age < 0.9;
-        if (keep) {
-          wave.ring.setAttribute("r", (age * Math.max(W, H) * 1.15).toFixed(1));
-          wave.ring.style.opacity = (0.45 * (1 - age / 0.9)).toFixed(3);
-        } else wave.ring.remove();
-        return keep;
-      });
+      pulses = pulses.filter((wave) => !still && r <= 0.15 && time - wave.at < 0.9);
       if (on) hero.style.opacity = String(1 - smooth(part(r, 0.05, 0.15)));
       if (r >= HEAD) return null;
       // They stop floating as the scroll begins, then every stroke runs toward the other name until the two just touch.

@@ -3,7 +3,7 @@ import { check, finish, open, sleep } from "./open.mjs";
 
 for (const [width, height] of [[440, 840], [886, 655], [1440, 860]]) {
   const { browser, page, errors, engine } = await open({ width, height });
-  await page.waitForSelector(".home[data-live]");
+  await page.waitForSelector(".home[data-lens]");
   await sleep(2500);
   let stops = 0;
   for (; stops < 120; stops++) {

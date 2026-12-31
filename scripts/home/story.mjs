@@ -1,24 +1,26 @@
 // "How I got here", and the camera it ends in. Can each one be read, does the camera move with some weight but never stop or
-// rush, does what was read keep still, is what ends up in the glass only light, and do the photos take over from the camera?
+// rush, does what was read keep still, does the page hand the view to the glass without it showing, and are the photos seen only
+// on the screen at the camera's back until that is all there is?
 import { check, finish, open, sleep } from "./open.mjs";
 
 // The `step`s of `WORLD` in engine/scenes/memory.ts, added up.
 const STOPS = [0, 0.5, 1.08, 1.68, 2.22, 2.76];
 const one = async (width, height) => {
   const { browser, page } = await open({ width, height });
-  await page.waitForSelector(".home[data-live]:not([data-flat])");
+  await page.waitForSelector(".home[data-lens]");
   // Snow falls over everything in the holidays.
   await page.addStyleTag({ content: ".snow { display: none !important; }" });
   // Without the camera and the lens many of the rules here have to fail.
-  if (process.env.BREAK) await page.addStyleTag({ content: ".home .step { transform: translateY(-50%) !important; visibility: visible !important; } .home .step h3 { opacity: 1 !important; } .home .rig { visibility: hidden !important; } .home .aside { pointer-events: none !important; } .home .rig .part { display: none; }" });
+  if (process.env.BREAK) await page.addStyleTag({ content: ".home .step { transform: translateY(-50%) !important; visibility: visible !important; } .home .step h3 { opacity: 1 !important; } .home .rig { visibility: hidden !important; } .home .aside { pointer-events: none !important; left: 30% !important; }" });
   const at = `${width}x${height}`, [top, lift] = await page.evaluate(() => { const e = document.querySelector(".moments"); return [e.getBoundingClientRect().top + scrollY, e.offsetHeight / innerHeight - 1]; }).then(([y, all]) => [y, all - STOPS[5] - 2.12]);
   /** Scrolls there and waits until nothing moves any more. Returns every moment: where it is, how large, how clear. */
   const look = (y) => page.evaluate(async (y) => {
-    const all = [...document.querySelectorAll(".step")], now = () => all.map((e) => e.style.transform + e.style.opacity).join() + (document.querySelector(".rig .part")?.style.transform ?? "");
+    const all = [...document.querySelectorAll(".step")], now = () => all.map((e) => e.style.transform + e.style.opacity).join() + (document.querySelector(".rig")?.dataset.wide ?? "") + (document.querySelector('[data-el="wall"]')?.style.transform ?? "");
     const frame = () => new Promise((r) => requestAnimationFrame(r));
     scrollTo(0, y);
     await frame();
-    for (let i = 0, same = 0, was = ""; i < 90 && same < 3; i++) {
+    // A long way inside the camera's flight is played through at the engine's own speed, not jumped.
+    for (let i = 0, same = 0, was = ""; i < 240 && same < 6; i++) {
       await frame();
       const is = now();
       same = is === was ? same + 1 : 0;
@@ -118,7 +120,7 @@ const one = async (width, height) => {
 
   // The list: at the very end, after the last moment has left, all of it on the screen, and its link takes a click.
   const list = await page.evaluate(() => [...document.querySelectorAll(".step h3, .aside h3")].map((e) => e.textContent).join("|"));
-  check(`${at}: the list comes last`, /Data Mine\.\|Beyond the classroom\.$/.test(list), list);
+  check(`${at}: the list comes last`, /Data Mine\.\|Certifications along the way\.$/.test(list), list);
   const links = [];
   for (const d of [-0.03, 0, 0.03]) {
     await look(after(d));
@@ -131,6 +133,33 @@ const one = async (width, height) => {
   const there = await look(after(0)), mine = await listed();
   check(`${at}: the list has the view to itself`, mine.seen === 1 && mine.whole && there.every((o) => o.sharp < 0.05), `list ${mine.seen}, moments ${there.map((o) => o.sharp.toFixed(2)).join(" ")}`);
   check(`${at}: and the last moment joins the ones before it`, there[5].seen > 0.1 && there[5].size < 0.85, `${there[5].seen.toFixed(2)} at ${there[5].size.toFixed(2)}`);
+  const off = await page.evaluate(() => { const g = document.createRange(); g.selectNodeContents(document.querySelector(".aside h3")); const b = g.getBoundingClientRect(); return Math.abs(b.left + b.width / 2 - innerWidth / 2) / innerWidth; });
+  check(`${at}: and stands in the middle`, off < 0.03, `${(off * 100).toFixed(1)} % off`);
+
+  // The handoff: the same scroll with the page over the glass and without it. Small, or the grain counts for more than the words.
+  const take = async (opacity) => {
+    await page.evaluate((o) => { document.querySelector('[data-sheet="journey"]').style.opacity = o; }, opacity);
+    await sleep(200);
+    return (await page.screenshot({ type: "png" })).toString("base64");
+  };
+  await look(after(0.24));
+  await sleep(900);
+  const pair = [await take("1"), await take("0")], changed = await page.evaluate(async (pair) => {
+    const [a, b] = await Promise.all(pair.map(async (src) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${src}`;
+      await img.decode();
+      const c = Object.assign(document.createElement("canvas"), { width: Math.round(img.width / 3), height: Math.round(img.height / 3) }).getContext("2d");
+      c.drawImage(img, 0, 0, c.canvas.width, c.canvas.height);
+      return c.getImageData(0, 0, c.canvas.width, c.canvas.height).data;
+    }));
+    let n = 0;
+    for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i + 1] - b[i + 1]) > 40) n++;
+    return n / (a.length / 4);
+  }, pair);
+  check(`${at}: the page hands the view to the glass without it showing`, changed < 0.004, `${(changed * 100).toFixed(2)} % of the picture differs`);
+  await page.evaluate(() => { document.querySelector('[data-sheet="journey"]').style.opacity = ""; });
+  await look(after(0));
   await look(spot(5));
   const before5 = await listed();
   check(`${at}: the last moment has the view to itself first`, before5.seen < 0.01, `list ${before5.seen}`);
@@ -145,36 +174,22 @@ const one = async (width, height) => {
   for (let a = 0.6; a < 2.5; a += 0.1) {
     const now = await look(after(a));
     out.push({ a, words: Math.max(...now.map((o) => o.sharp)), ...(await page.evaluate(() => {
-      const rig = document.querySelector(".rig"), title = document.querySelector('[data-el="photos-heading"]'), t = title.querySelector("span").getBoundingClientRect(), parts = [...rig.querySelectorAll(".part")], b = parts[0]?.getBoundingClientRect(), hero = document.querySelector("[data-hero]")?.getBoundingClientRect(), on = !title.closest("[data-off]");
+      const rig = document.querySelector(".rig"), title = document.querySelector('[data-el="photos-heading"]'), t = title.querySelector("span").getBoundingClientRect(), on = !title.closest("[data-off]"), wall = document.querySelector('[data-el="wall"]');
       const words = [...title.querySelectorAll("span")].map((e) => Number(getComputedStyle(e).opacity)), read = on && Math.min(Number(title.style.opacity || 1), ...words) > 0.9 && t.top > 60;
-      const photos = [...document.querySelectorAll("[data-ratio]:not([hidden])")].filter((e) => { const r = e.getBoundingClientRect(); return !e.closest("[data-off]") && r.top < innerHeight && r.bottom > 0 && Number(e.style.opacity) > 0.5; }).length;
-      return { camera: getComputedStyle(rig).visibility === "visible" && parts.length > 0, wide: b ? b.width / innerWidth : 0, glass: !!document.querySelector(".glass > canvas"), read, clear: !read || ((getComputedStyle(rig).visibility !== "visible" || b.top > t.bottom) && (!hero || hero.top > t.top + t.height * 0.8)), photos };
+      const camera = getComputedStyle(rig).visibility === "visible";
+      return { camera, dive: Number(rig.dataset.dive ?? 0), held: wall.style.transform.includes("matrix3d"), wide: wall.getBoundingClientRect().width / innerWidth, read, clicks: (() => { let n = 0; for (let x = 20; x < innerWidth; x += 30) for (let y = 90; y < innerHeight; y += 30) if (document.elementFromPoint(x, y)?.closest("[data-ratio]")) n++; return n; })(), glass: !!document.querySelector(".glass > canvas") };
     })) });
   }
   check(`${at}: no words can be read once there is a camera`, out.some((v) => v.camera) && out.every((v) => !v.camera || v.words === 0), out.filter((v) => v.camera && v.words).map((v) => v.a.toFixed(1)).join(" "));
-  check(`${at}: photos come while the camera is still large`, out.filter((v) => v.camera && v.photos >= 2 && v.wide > 0.45).length >= 2, out.map((v) => `${v.camera ? `c${v.wide.toFixed(1)}` : "-"}/${v.photos}${v.read ? "t" : ""}`).join(" "));
-  check(`${at}: the heading stands whole, clear of the camera and the photo before it`, out.filter((v) => v.read).length >= 3 && out.every((v) => v.clear), out.filter((v) => !v.clear).map((v) => v.a.toFixed(1)).join(" "));
+  const inside = out.filter((v) => v.camera && v.dive > 0.2 && v.held);
+  check(`${at}: on the way in the photos are on the screen on its back`, inside.length >= 3, out.map((v) => (v.camera ? (v.held ? "s" : "c") : "-")).join(""));
+  check(`${at}: and take no click until the camera is gone`, out.every((v) => !v.camera || v.clicks === 0), out.filter((v) => v.camera).map((v) => v.clicks).join(" "));
+  check(`${at}: then they are the page, with the heading whole`, out.filter((v) => !v.camera && !v.held && v.read).length >= 2, out.map((v) => (v.read ? "t" : "-")).join(""));
   check(`${at}: and then it is gone`, !out.at(-1).camera && !out.at(-1).glass);
-  // The red of the first photo, in the glass, before the photo itself can be seen.
-  await look(after(1.12));
-  await sleep(900);
-  const shot = (await page.screenshot({ type: "png" })).toString("base64"), red = await page.evaluate(async (src) => {
-    const img = new Image();
-    img.src = `data:image/png;base64,${src}`;
-    await img.decode();
-    const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height }).getContext("2d");
-    c.drawImage(img, 0, 0);
-    const d = c.getImageData(0, 0, img.width, img.height).data;
-    let n = 0;
-    for (let i = 0; i < d.length; i += 4) if (d[i] > 70 && d[i] > d[i + 1] * 2.2 && d[i] > d[i + 2] * 1.8) n++;
-    return n / (d.length / 4);
-  }, shot);
-  check(`${at}: the red of the first photo is in the glass`, red > 0.003, `${(red * 100).toFixed(2)} % of the picture`);
-
   for (const [where, to] of [["on to the photos", after(2.3)], ["back to the top", 0]]) {
     await look(after(1.3));
     await look(to);
-    const left = await page.evaluate(() => [document.querySelector(".glass > canvas") && "the 3D canvas", getComputedStyle(document.querySelector(".rig")).visibility === "visible" && "the camera"].filter(Boolean));
+    const left = await page.evaluate(() => [document.querySelector(".glass > canvas") && "the 3D canvas", getComputedStyle(document.querySelector(".rig")).visibility === "visible" && "the camera", document.querySelector('[data-el="wall"]').style.transform && "a small wall"].filter(Boolean));
     if (to) check(`${at}: the photos take clicks there`, await page.evaluate(() => { let n = 0; for (let x = 20; x < innerWidth; x += 60) for (let y = 120; y < innerHeight; y += 60) if (document.elementFromPoint(x, y)?.closest("[data-ratio]")) n++; return n > 20; }));
     check(`${at}: a jump ${where} leaves nothing behind`, !left.length, left.join(", "));
   }

@@ -97,6 +97,8 @@ export async function createDeep(s: Stage, context: WebGL2RenderingContext, lett
     renderer.clear();
   };
 
+  let lensing: Promise<void> | null = null;
+
   return {
     parts,
     canvas: context.canvas as HTMLCanvasElement,
@@ -115,9 +117,10 @@ export async function createDeep(s: Stage, context: WebGL2RenderingContext, lett
       await pause();
       parts.keys = await buildKeys(s, renderer, env.texture, skills, pause);
       s.kick();
-      await pause();
-      parts.glass = await buildGlass(s, renderer, pause);
-      s.kick();
+    },
+    /** The camera and its lens: a few megabytes, so after the rest, and only where it can appear. Asked again, the same wait. */
+    lens(pause: Pause) {
+      return (lensing ??= buildGlass(s, renderer, pause).then((glass) => void (parts.glass = glass)));
     },
     /** Everything that depends on the size of the window and is slow to make. */
     async resize(pause: Pause) {
@@ -143,9 +146,9 @@ export async function createDeep(s: Stage, context: WebGL2RenderingContext, lett
         take(s.dpr);
         parts.keys?.draw();
       },
-      // Nothing in it is sharp but its edge.
+      // As sharp as the page while it stands in for it; bent and soft, it needs fewer pixels.
       glass(shot: Shot) {
-        take(Math.min(s.dpr, 1.25));
+        take(Math.min(s.dpr, shot.bend < 0.2 ? 2 : 1.5));
         parts.glass?.draw(shot);
       },
     },

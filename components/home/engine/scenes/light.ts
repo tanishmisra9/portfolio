@@ -80,6 +80,11 @@ export function createLight(section: HTMLElement, tints: number[], day: boolean)
       el.style.opacity = on.toFixed(3);
       el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%)`;
     },
+    /** Each pool that can be seen, where it is on the screen, for the lens at the end. */
+    pictures() {
+      const k = Number(pane.style.opacity || 1);
+      return pools.filter((el) => !el.style.visibility && Number(el.style.opacity) * k > 0.01).map((el) => ({ el, box: el.getBoundingClientRect(), seen: Number(el.style.opacity) * k }));
+    },
     show(k: number) {
       pane.style.opacity = k.toFixed(3);
     },

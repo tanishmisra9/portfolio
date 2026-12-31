@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description,
       url: "https://tanishmisra.com",
       type: "website",
-      images: [{ url: "/home-preview.jpg", width: 1200, height: 630, alt: "Tanish Misra, in letters as wide as the page" }],
+      images: [{ url: "/home-preview.jpg", width: 1200, height: 630, alt: "Tanish Misra, in big floating letters" }],
     },
     twitter: { card: "summary_large_image" },
   };

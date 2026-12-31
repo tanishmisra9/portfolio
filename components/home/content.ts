@@ -28,7 +28,7 @@ export const STORY = {
   coffee: {
     line: ["I", "also", "really", "like", "coffee."],
     facts: [
-      { label: "Busiest month of 2026", value: "October", notes: ["42 Starbucks orders", "Go-to: iced white mocha"] },
+      { label: "Busiest month of 2026", value: "October", notes: ["42 Starbucks orders", "Go-to: iced white mocha with hazelnut"] },
       { label: "Stars earned in four months", value: "3,097", notes: [] },
       { label: "Studying actually done over coffee", value: "0%", notes: [] },
     ],
@@ -72,11 +72,11 @@ export const STORY = {
       ],
       [
         { date: "May 2026", head: "I spent the summer at *Toyota.*", line: "Back in Plano, I built an AI pipeline that turns written tests for car infotainment screens into automation scripts.", meta: "Software Engineering Co-op, Toyota Motor North America" },
-        { date: "Now", head: "I’m working with *The* *Data* *Mine.*", line: "My team is working with Cummins to help technicians capture clearer images of engine parts.", meta: "Corporate Partners · Purdue University" },
+        { date: "Now", head: "I’m working with *The* *Data* *Mine.*", line: "My team is working with Cummins to help technicians capture clearer images of engine parts.", meta: "Corporate Partners, Purdue University" },
       ],
     ],
     aside: {
-      title: "Beyond *the* *classroom.*",
+      title: "Certifications *along* *the* *way.*",
       // One line each, in this order. `courses` is how many are finished, `href` a page that proves it. The issuer only when the title does not say it.
       credentials: [
         { title: "Google AI Professional Certificate", done: true },
@@ -114,8 +114,12 @@ const PLAIN: Record<string, readonly [string, string?]> = {
   "AWS & DeepLearning.AI": ["AWS and DeepLearning.AI"],
 };
 const plain = (stored: string) => curly(PLAIN[stored]?.[0] ?? stored);
-/** A stack or a set of skills as one line, without the explanations: "C (Programming Language)" is "C". */
-const listed = (tags: string[] = []) => tags.map((t) => t.replace(/ \(.*\)$/, "")).join(", ") || undefined;
+/**
+ * A stack as a sentence, so it reads as what the thing is made with. Without the explanations: "C (Programming Language)" is
+ * "C".
+ */
+const sentence = new Intl.ListFormat("en-US");
+const listed = (tags: string[] = []) => (tags.length ? `Built with ${sentence.format(tags.map((t) => t.replace(/ \(.*\)$/, "")))}` : undefined);
 const curly = (s: string) => s.replace(/(\w)'(\w)/g, "$1’$2");
 
 /**
@@ -145,7 +149,7 @@ export interface Credential {
 }
 export function credentialNote({ issuer, done, courses }: Credential): string {
   const count = courses ? `${courses} ${courses === 1 ? "course" : "courses"}` : undefined;
-  return [issuer, ...(done ? [count ? `${count} completed` : "Completed"] : ["In progress", count])].filter(Boolean).join(" · ");
+  return [issuer, ...(done ? [count ? `${count} completed` : "Completed"] : ["In progress", count])].filter(Boolean).join(", ");
 }
 
 /** One line of the index: on the left a name and a note on it, on the right what it was and what it took. */
@@ -191,7 +195,7 @@ const GROUP_NAME: Record<string, string> = {
  */
 const KEYBOARD: Record<string, { keys: readonly (readonly [label: string, stored: string | null])[]; off: readonly string[] }> = {
   "skills-programming": {
-    keys: [["Python", "Python"], ["TypeScript", "TypeScript"], ["Java", "Java"], ["C", "C"], ["SQL", "SQL"]],
+    keys: [["Python", "Python"], ["Java", "Java"], ["C", "C"], ["TypeScript", "TypeScript"], ["SQL", "SQL"]],
     off: ["JavaScript"],
   },
   "skills-ml": {

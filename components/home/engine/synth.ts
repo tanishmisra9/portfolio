@@ -1,7 +1,8 @@
 import { TAU } from "./math";
 
 /**
- * Every sound of the home page, made in code after the first click, tap or key press: no recordings, no downloads. SHOTS are
+ * Every sound of the home page but one, made in code after the first click, tap or key press. The exception is the coffee being
+ * poured, a recording that `sound.ts` fetches. SHOTS are
  * single sounds (several takes each, so no two in a row are the same), BEDS are loops whose volume and speed follow the
  * scroll, and the engine is its own small instrument. This runs in a worker: on a slow phone it takes long enough to be
  * felt in the scroll. `sound.ts` plays them, `hear.ts` decides what plays and when.
@@ -139,20 +140,37 @@ const SHOTS = {
     }
     return peak(low(o, sr, 1800), 0.55);
   }),
+  /** A cube landing in a glass: the bright tick of the ice, and the glass ringing after it, the same glass every time. */
   ice: takes(8, (sr, i) => {
-    const o = silence(sr, 0.5), k = 0.82 + i * 0.05;
-    const modes: Mode[] = [[410, 0.55, 0.016], [930, 0.8, 0.03], [1510, 0.62, 0.034], [2390, 0.5, 0.028], [3340, 0.34, 0.022], [4720, 0.2, 0.016], [6350, 0.1, 0.011]];
-    struck(o, sr, modes.map(([f, a, d]): Mode => [f * k * between(0.94, 1.06), a * between(0.6, 1.1), d * between(0.8, 1.4)]));
-    add(o, shape(band(noise(sr, 0.03), sr, 3600, 0.8), sr, (t) => Math.exp(-t / 0.0018)), 0.8);
-    if (i % 3 === 1) add(o, o.slice(), 0.22, Math.floor(sr * between(0.035, 0.06)));
-    return peak(o, 0.7);
+    const o = silence(sr, 0.9), glass: Mode[] = [[1180, 0.5, 0.11], [2710, 1, 0.085], [4430, 0.55, 0.05], [6480, 0.22, 0.03]];
+    // Most land once, some skip and land again, a little softer.
+    const lands = i % 4 === 1 ? [[0, 1], [between(0.045, 0.075), 0.45]] : i % 4 === 3 ? [[0, 1], [between(0.03, 0.05), 0.55], [between(0.085, 0.12), 0.22]] : [[0, 1]];
+    for (const [at, k] of lands) {
+      struck(o, sr, glass.map(([f, a, d]): Mode => [f * between(0.995, 1.005), k * a * between(0.45, 1), d * between(0.7, 1.2)]), at);
+      // The ice itself does not ring: a tick, at its own pitch.
+      struck(o, sr, [[between(3200, 5200), k * between(0.5, 0.9), 0.004]], at);
+      add(o, shape(band(noise(sr, 0.012), sr, between(4200, 7500), 0.8), sr, (t) => Math.exp(-t / 0.0011)), 0.7 * k, Math.floor(at * sr));
+    }
+    return peak(o, 0.65);
   }),
-  /** The wick catching, and the flame going out. */
+  /** A match: the head scraping along the box, grain by grain, then the small soft flare as the wick takes. */
   light: takes(1, (sr) => {
-    const o = silence(sr, 1.3);
-    add(o, shape(low(noise(sr, 1.2), sr, (t) => 240 + 1500 * Math.exp(-(((t - 0.16) / 0.12) ** 2))), sr, (t) => Math.min(1, t / 0.09) * Math.exp(-Math.max(0, t - 0.12) / 0.2)), 1);
-    add(o, shape(band(noise(sr, 0.4), sr, 2600, 0.7), sr, (t) => Math.min(1, t / 0.03) * Math.exp(-t / 0.07)), 0.25);
-    return peak(o, 0.7);
+    const o = silence(sr, 1.2);
+    for (let t = 0.008; t < 0.14; t += between(0.002, 0.007)) {
+      const k = Math.sin((Math.PI * t) / 0.15) * between(0.25, 1);
+      add(o, shape(band(noise(sr, 0.012), sr, between(2600, 6800), 0.9), sr, (q) => Math.exp(-q / 0.0018)), 0.75 * k, Math.floor(t * sr));
+    }
+    add(o, shape(low(noise(sr, 1), sr, (t) => 420 + 1700 * Math.exp(-t / 0.08)), sr, (t) => (1 - Math.exp(-t / 0.022)) * Math.exp(-t / 0.17)), 0.9, Math.floor(0.125 * sr));
+    add(o, shape(band(noise(sr, 0.5), sr, 5200, 0.6), sr, (t) => (1 - Math.exp(-t / 0.01)) * Math.exp(-t / 0.11)), 0.22, Math.floor(0.12 * sr));
+    for (const [at, k] of [[0.31, 0.3], [0.47, 0.18]]) add(o, shape(band(noise(sr, 0.015), sr, between(1800, 3600), 1.2), sr, (q) => Math.exp(-q / 0.0015)), k, Math.floor(at * sr));
+    return peak(o, 0.65);
+  }),
+  /** A click or tap on the page: a small dry touch. */
+  tap: takes(3, (sr, i) => {
+    const o = silence(sr, 0.09), k = 0.94 + i * 0.06;
+    struck(o, sr, [[620 * k, 1, 0.008], [1480 * k, 0.45, 0.005]]);
+    add(o, shape(low(noise(sr, 0.02), sr, 2400), sr, (t) => Math.exp(-t / 0.0022)), 0.6);
+    return peak(o, 0.45);
   }),
   /** The car screen: soft tones, all from one chord. */
   press: takes(3, (sr, i) => peak(add(chime(sr, [[587.3], [659.3], [880]][i], 0.075, 0.1), shape(low(noise(sr, 0.02), sr, 1800), sr, (t) => Math.exp(-t / 0.003)), 0.6), 0.55)),
@@ -178,21 +196,6 @@ const BEDS = {
   rush: (sr: number) => {
     const x = noise(sr, 3.4), o = low(x, sr, 300);
     return level(loop(add(o, band(x, sr, 520, 0.6), 0.18), sr), 0.1);
-  },
-  /** Pouring over ice: mostly a low body, with a bubble here and there. Many bubbles were too much (the owner). */
-  pour: (sr: number) => {
-    const o = silence(sr, 3.8);
-    for (let t = 0; t < 3.7; t += between(0.03, 0.12)) {
-      const f = 260 * 8 ** (random() ** 1.5);
-      bubble(o, sr, t, f, between(0.1, 0.6) * (300 / f) ** 0.35, between(0.006, 0.02) * (700 / f) ** 0.3, between(0.1, 0.8));
-    }
-    return level(loop(add(o, low(noise(sr, 3.8), sr, 420), 1.4), sr), 0.1);
-  },
-  fizz: (sr: number) => {
-    const o = silence(sr, 6.4);
-    for (let t = 0.05; t < 6.2; t += between(0.4, 1.5)) bubble(o, sr, t, between(520, 1700), between(0.15, 0.8), between(0.008, 0.02), between(0.4, 1.4));
-    // Fewer bubbles at the same level would each be louder.
-    return level(loop(o, sr), 0.016);
   },
   crackle: (sr: number) => {
     const o = silence(sr, 7.4);

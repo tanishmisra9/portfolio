@@ -109,7 +109,8 @@ Portfolio/
 │   └── …                   # Motion timing, slugs, image helpers
 ├── public/
 │   ├── fonts/              # YD Gothic, ITC American Typewriter
-│   └── sfx/                # camera.mp3, passby.mp3, the F1 clips, radio/ (4-clip fallback)
+│   ├── sfx/                # camera.mp3, passby.mp3, the F1 clips, pour.mp3 (the home page coffee, CC0), radio/ (4-clip fallback)
+│   └── models/camera/      # the home page camera: "Camera 01" from Poly Haven (CC0), strap and maker's names removed, darkened
 ├── scripts/                # check-colors.mjs, hash-password.mjs
 ├── middleware.ts           # Gates /admin/*
 ├── types/content.ts        # Shared content types

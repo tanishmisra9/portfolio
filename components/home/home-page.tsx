@@ -9,6 +9,7 @@ import { HOVER_FILL_LINK, HoverFill } from "@/components/ui/hover-fill";
 import { credentialNote, homeContent, STORY, wallPhotos, type Row, type WallPhoto } from "./content";
 import { LETTERS, NAME, TRACK } from "./engine/letters";
 import { HomeClient } from "./home-client";
+import { UpLink } from "./up-link";
 import { Digits, Words } from "./text";
 import "./home.css";
 
@@ -209,12 +210,13 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
 
   return (
     <HomeClient className="home" skills={home.skills} steps={toyota.steps}>
+      <UpLink />
       <main id="main-content" tabIndex={-1} data-el="track">
         <i data-el="small" aria-hidden />
         <i data-el="large" aria-hidden />
         {/* Where links to a section land. The engine moves them to the right height. */}
-        {["about", "telogify", "candle", "toyota", ...(home.skills.length ? ["skills"] : []), ...(photos.length ? ["photos"] : []), "contact"].map((id) => (
-          <i key={id} id={id} data-stop={id === "about" ? "top" : id} aria-hidden />
+        {["about", "experience", "education", "certifications", "telogify", "candle", "toyota", ...(home.skills.length ? ["skills"] : []), ...(photos.length ? ["photos"] : []), "contact"].map((id) => (
+          <i key={id} id={id} data-stop={id === "about" ? "top" : id === "experience" || id === "education" || id === "certifications" ? "journey" : id} aria-hidden />
         ))}
 
         <div data-el="stage">
@@ -381,23 +383,23 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
           <i data-el="index-lip" data-tone="journey" aria-hidden style={{ background: `var(--e${((STORY.journey.eras.length - 1) % 3) + 1})` }} />
         </div>
 
-        {/* The rings of the pulses sent through the names: engine/scenes/name.ts. */}
-        <svg data-el="ripples" aria-hidden />
-
         <div data-el="last">
           <section className="scene" data-el="photos" data-off hidden={photos.length === 0}>
             <h2 data-el="photos-heading">
               <Words text={STORY.photos.title} />
             </h2>
-            {/* The camera "How I got here" was seen through (engine/scenes/camera.ts). The photos come up around it. */}
+            {/* The camera "How I got here" was seen through (engine/gl/camera.ts). The photos come up around it. */}
             <div className="rig" aria-hidden>
               <div className="glass" />
-              <i className="shade" />
             </div>
             <div data-el="wall" hidden>
               {photos.map((p) => (
                 <Photo key={p.src} photo={p} />
               ))}
+            </div>
+            {/* The camera's screen, while the photos are seen in one. */}
+            <div data-el="lcd" aria-hidden="true">
+              <i /><span><em>M</em><b>1/250</b><b>f/1.4</b><b>ISO 200</b><em><u /></em></span>
             </div>
             <div data-el="photos-all">
               <Go href="/photos" tip="Every album">

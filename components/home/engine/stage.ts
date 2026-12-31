@@ -43,6 +43,8 @@ export interface Stage {
   front: Ctx;
   /** There is a working 3D context. */
   deep: boolean;
+  /** The camera of "How I got here" is loaded too. */
+  lens: boolean;
   /** Ask for a frame. */
   kick(): void;
 }
