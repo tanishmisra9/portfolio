@@ -1,46 +1,73 @@
-import { easeInOut, easeOut, mix, part, rgba, seeded, smooth } from "../math";
+import { clamp, easeInOut, easeOut, hex, mix, mixRgb, part, rgba, seeded, setOff, smooth } from "../math";
 import { createLines } from "../reveal";
-import { box, fitLine, type Ctx, type Stage } from "../stage";
+import { box, fitLine, topIn, type Ctx, type Stage } from "../stage";
 import { Z } from "../timeline";
 
 const LANES = [-0.62, 0.62];
 
-/** Where the test that fails first stands on the wall, and when it fails and passes. The sound uses the same moments. */
-export const retry = (wide: boolean) => {
-  const n = wide ? 124 : 136;
-  return { fails: 0.02 + seeded(n + 77) * 0.34, passes: 0.55 + seeded(n + 31) * 0.33 };
-};
-export const wallTime = (s: Stage) => part(s.r, s.tl.hold.grid[0] - 0.25, s.tl.hold.grid[1] - 0.35);
+/** When the test that comes out wrong fails, and when it passes. The sound uses the same moments. */
+export const RETRY = { fails: 0.26, passes: 0.72 };
+export const wallTime = (s: Stage) => part(s.r, s.tl.hold.grid[0] - 0.25, s.tl.hold.grid[1] - 0.15);
 /** Seconds into the three steps the screen repeats. */
 export const loop = (s: Stage) => (s.still ? 0.8 : (s.time * 0.34) % 3);
 
 /**
  * The car screen that does what a sentence says, by itself. Then it is one of a whole wall of tests: each comes out right,
- * one comes out wrong and is tried again.
+ * one comes out wrong and is tried again. The tile that passes opens into a page of its own: what all of it saves.
  */
+/** The time a test script takes, on its way from 3 hours to 25 seconds: the same share less for each bit of scroll. */
+const counted = (k: number) => {
+  const t = 10800 * (25 / 10800) ** k, [n, unit] = t >= 3600 ? [t / 3600, "hour"] : t >= 60 ? [t / 60, "minute"] : [t, "second"], whole = Math.round(n);
+  return `${whole} ${unit}${whole === 1 ? "" : "s"}.`;
+};
+
 export function createToyota(s: Stage, ground: (u: number) => string, steps: readonly string[]) {
-  const first = createLines(s, s.el("toyota")), second = createLines(s, s.el("retry")), names = [s.el("toyota-name"), s.el("retry-name")];
+  const first = createLines(s, s.el("toyota")), second = createLines(s, s.el("retry")), third = createLines(s, s.el("payoff")), names = [s.el("toyota-name"), s.el("retry-name")];
+  const saved = s.el("saved");
   /** How far down the shade behind the words reaches on a phone. */
   let shade = 0.42;
+  /** Where the tick comes to rest, over the figures. */
+  const tick = { x: 0, y: 0, size: 0 };
+
+  /** When the figures arrive and go. The green page goes with them. */
+  const payoff = () => [s.tl.hold.payoff[0], s.tl.hold.payoff[1] - 0.3] as const;
+  /** The tile that passed, on its way to covering the page: 0 to 1 of the way, and where it is. */
+  const page = { open: 0, x: 0, y: 0, w: 0, h: 0 };
+  /** The tile it opens out of. */
+  const from = { x: 0, y: 0, h: 1, round: 0 };
+  const grow = (x: number, y: number, w: number, h: number, round: number) => {
+    const { r, W, V, still } = s, [start] = s.tl.hold.grid, k = still ? (r > start + 1.7 ? 1 : 0) : easeInOut(part(r, start + 0.98, start + 1.7));
+    // The same share larger for each bit of scroll, or it would seem to jump at you at the start.
+    const full = W / w, q = (full ** k - 1) / (full - 1);
+    Object.assign(from, { x, y, h, round });
+    Object.assign(page, { open: q, x: (x - w / 2) * (1 - q), y: (y - h / 2) * (1 - q), w: mix(w, W, q), h: mix(h, V, q) });
+  };
+  /** How far the green has deepened into the ground of the keyboard, which comes up out of it once the words are leaving. */
+  const deepened = () => (s.still ? (s.r > s.tl.hold.payoff[1] ? 1 : 0) : smooth(part(s.r, s.tl.hold.payoff[1] + 0.2, s.tl.hold.keys[0] - 0.12)));
 
   const width = () => (s.wide ? Math.min(s.W * 0.37, s.H * 0.72) : Math.min(s.W * 0.88, s.H * 0.72));
   const height = () => width() * 0.6;
   const centerX = () => (s.wide ? s.W * 0.95 - width() / 2 - 9 : s.W / 2);
-  const centerY = () => s.H * (s.wide ? 0.6 : 0.7);
+  const centerY = () => s.H * (s.wide ? 0.62 : 0.72);
+  /** Where the road ends. The dashboard is seen from the same place. */
+  const horizon = () => s.H * (s.wide ? 0.29 : 0.45);
+
+  /** How far down the dashboard has to go to be out of view. */
+  const sunk = () => s.V - centerY() + height() * (s.wide ? 0.16 : 0.2) + s.H * 0.1;
 
   const road = (alpha: number, middle: number) => {
     if (alpha <= 0) return;
-    const { back: c, W, H, V, u, time, look } = s, horizon = H * 0.4, ground = H - horizon, yAt = (z: number) => horizon + (ground * 0.72) / z;
+    const { back: c, W, H, V, u, time, look } = s, far = horizon(), ground = H - far, yAt = (z: number) => far + (ground * 0.72) / z;
     if (look.headlights) {
-      const g = c.createLinearGradient(0, horizon - H * 0.1, 0, horizon + H * 0.12);
+      const g = c.createLinearGradient(0, far - H * 0.1, 0, far + H * 0.12);
       g.addColorStop(0, "rgba(255,190,110,0)");
       g.addColorStop(0.45, `rgba(255,190,110,${0.16 * alpha})`);
       g.addColorStop(1, "rgba(255,190,110,0)");
       c.fillStyle = g;
-      c.fillRect(0, horizon - H * 0.1, W, H * 0.22);
+      c.fillRect(0, far - H * 0.1, W, H * 0.22);
       c.save();
       c.beginPath();
-      c.rect(0, horizon, W, V - horizon);
+      c.rect(0, far, W, V - far);
       c.clip();
       for (const side of [-1, 1]) {
         c.save();
@@ -57,9 +84,19 @@ export function createToyota(s: Stage, ground: (u: number) => string, steps: rea
       }
       c.restore();
     }
+    // The road itself, a shade off the land, to the same point as its lines.
+    const bed = c.createLinearGradient(0, far, 0, far + ground * 0.5);
+    bed.addColorStop(0, `rgba(${look.lane},0)`);
+    bed.addColorStop(1, `rgba(${look.lane},${(look.day ? 0.2 : 0.07) * alpha})`);
+    c.fillStyle = bed;
+    c.beginPath();
+    c.moveTo(middle, far);
+    c.lineTo(middle + W * 1.4, far + ground * 1.4);
+    c.lineTo(middle - W * 1.4, far + ground * 1.4);
+    c.fill();
     const y0 = yAt(9), color = (a: number) => `rgba(${look.lane},${a * alpha})`;
     const stripe = (X: number, w: number, ya: number, yb: number) => {
-      const za = (ground * 0.72) / (ya - horizon), zb = (ground * 0.72) / (yb - horizon);
+      const za = (ground * 0.72) / (ya - far), zb = (ground * 0.72) / (yb - far);
       c.beginPath();
       c.moveTo(middle + ((X - w) * W) / za, ya);
       c.lineTo(middle + ((X + w) * W) / za, ya);
@@ -80,6 +117,69 @@ export function createToyota(s: Stage, ground: (u: number) => string, steps: rea
     }
   };
 
+  /** The dashboard the screen stands on. `gone`: how far it has sunk out of view. */
+  const dash = (gone: number) => {
+    if (gone >= 1) return;
+    const { back: c, W, H, V, wide, look } = s, [edge, top, foot, strip] = look.dash, w = width(), h = height(), x = centerX(), y = centerY(), lip = y - h * (wide ? 0.16 : 0.2);
+    /** One line across it, `d` below its far edge. Lines further down bow less, as they are nearer the eye. */
+    const line = (d: number) => {
+      const bow = H * 0.05 * (1 - d / (V - lip));
+      c.moveTo(-9, lip + d + bow * 1.5);
+      c.bezierCurveTo(W * 0.3, lip + d - bow * 0.4, x - w * 0.6, lip + d - bow, x, lip + d - bow);
+      c.bezierCurveTo(x + w * 0.5, lip + d - bow, W, lip + d - bow * 0.4, W + 9, lip + d);
+    };
+    c.save();
+    c.translate(0, gone * sunk());
+    const g = c.createLinearGradient(0, lip - H * 0.05, 0, V);
+    g.addColorStop(0, top);
+    g.addColorStop(0.75, foot);
+    c.beginPath();
+    line(0);
+    c.lineTo(W + 9, V + 9);
+    c.lineTo(-9, V + 9);
+    c.closePath();
+    c.fillStyle = g;
+    c.fill();
+    // What comes in through the windshield falls on its far edge.
+    c.beginPath();
+    line(0);
+    c.lineWidth = 2;
+    c.strokeStyle = edge;
+    c.stroke();
+    // A seam, and under it the strip of light every new car has.
+    const seam = h * 0.62;
+    c.beginPath();
+    line(seam);
+    c.lineWidth = 7;
+    c.strokeStyle = rgba(foot, 0.9);
+    c.stroke();
+    c.beginPath();
+    line(seam + 3);
+    c.lineWidth = 2;
+    c.strokeStyle = rgba(strip, look.day ? 0.9 : 0.75);
+    c.stroke();
+    // The screen's light on the leather, and its own shadow under it.
+    c.save();
+    c.beginPath();
+    line(0);
+    c.lineTo(W + 9, V + 9);
+    c.lineTo(-9, V + 9);
+    c.clip();
+    for (const [dy, size, color] of [[0, 1.05, look.day ? "255,255,255" : "120,150,230"], [h * 0.52, 0.62, "0,0,0"]] as const) {
+      c.save();
+      c.translate(x, y + dy);
+      c.scale(w * size, h * (dy ? 0.2 : 1.05));
+      const q = c.createRadialGradient(0, 0, 0.3, 0, 0, 1);
+      q.addColorStop(0, `rgba(${color},${dy ? (look.day ? 0.4 : 0.8) : look.day ? 0.35 : 0.2})`);
+      q.addColorStop(1, `rgba(${color},0)`);
+      c.fillStyle = q;
+      c.fillRect(-1, -1, 2, 2);
+      c.restore();
+    }
+    c.restore();
+    c.restore();
+  };
+
   /** Finished: a tick. Came out wrong: red, going round again. Passed at the second try: green. */
   const verdict = (c: Ctx, size: number, kind: "pass" | "retry" | "fixed", alpha: number) => {
     if (alpha <= 0) return;
@@ -88,7 +188,7 @@ export function createToyota(s: Stage, ground: (u: number) => string, steps: rea
     c.scale(size, size);
     c.globalAlpha = alpha;
     box(c, -w / 2, -h / 2, w, h, 22);
-    c.fillStyle = kind === "pass" ? look.screen.bg : kind === "fixed" ? "#1f8f5b" : "#d8342b";
+    c.fillStyle = kind === "pass" ? look.screen.bg : kind === "fixed" ? look.pass : "#d8342b";
     c.fill();
     c.strokeStyle = kind === "pass" ? look.screen.tick : "#fff";
     c.lineWidth = h * 0.075;
@@ -181,47 +281,87 @@ export function createToyota(s: Stage, ground: (u: number) => string, steps: rea
     c.restore();
   };
 
+  const paint = (c: Ctx) => {
+    const { H, V, W, look, still } = s, { open } = page, deep = deepened(), green = hex(look.pass), [a, b] = payoff();
+    box(c, page.x, page.y, page.w, page.h, from.round * (1 - open));
+    c.fillStyle = mixRgb(green, hex(look.skills), deep);
+    c.fill();
+    // Not flat: a little light from where the tick stands.
+    const g = c.createRadialGradient(W * 0.3, page.y, 0, W * 0.3, page.y, Math.hypot(W, V));
+    g.addColorStop(0, `rgba(${mixRgb(green, [255, 255, 255], 0.1).slice(4, -1)},${part(open, 0.3, 1) * (1 - deep)})`);
+    g.addColorStop(1, `rgba(${mixRgb(green, [0, 0, 0], 0.35).slice(4, -1)},${part(open, 0.3, 1) * (1 - deep)})`);
+    c.fillStyle = g;
+    c.fill();
+    // Its tick grows with it, then settles over the figures and leaves with them.
+    const settle = smooth(part(open, 0.12, 1)), swell = Math.sin(Math.PI * part(open, 0, 0.9)), drift = still ? 0 : (0.1 * clamp((s.r - a) / (b - a)) - 0.018 + setOff(s.r - b, 0.25)) * H;
+    const q = mix(from.h * 0.2, tick.size * 0.5, settle) * (1 + 1.6 * swell);
+    c.save();
+    c.translate(mix(from.x, tick.x, settle), mix(from.y, tick.y, settle) - drift * settle);
+    c.strokeStyle = "#fff";
+    c.lineWidth = q * 0.375;
+    c.lineCap = c.lineJoin = "round";
+    c.beginPath();
+    c.moveTo(-q, 0);
+    c.lineTo(-q * 0.25, q * 0.75);
+    c.lineTo(q * 1.1, -q * 0.75);
+    c.stroke();
+    c.restore();
+  };
+
   return {
     layout() {
       for (const n of names) fitLine(n, n.parentElement!.clientWidth);
       first.layout();
       second.layout();
+      third.layout();
+      const mark = s.el("payoff-tick"), size = mark.offsetHeight;
+      Object.assign(tick, { x: s.edge + size * 0.62, y: topIn(mark, s.el("payoff")) + size * 0.5, size });
       const text = s.el("retry").firstElementChild as HTMLElement;
       shade = Math.min(1, Math.max(0.42, (text.offsetTop + text.offsetHeight) / s.H + 0.03));
     },
     drawText() {
       const { toyota, grid } = s.tl.hold;
       first.draw(toyota[0] - 0.35, toyota[1] - 0.2);
-      second.draw(grid[0] - 0.2, grid[1] - 0.35);
+      second.draw(grid[0] - 0.2, grid[1] - 0.55);
+      const [a, b] = payoff(), time = counted(s.still ? 1 : part(s.r, a + 0.34, a + 0.98));
+      if (third.draw(a, b) && saved.textContent !== time) saved.textContent = time;
     },
+    /** Whether the green page is at this spot of the screen, and still dark enough by day for white words. */
+    green: (x: number, y: number) => page.open > 0 && deepened() < 0.35 && s.u > Z.grid[0] && s.u < Z.fall[1] && x >= page.x && x <= page.x + page.w && y >= page.y && y <= page.y + page.h,
     /** Returns whether something on it moves by itself. */
     draw(): boolean {
-      const { back: c, u, W, H, V, wide, look, still, time } = s;
-      const shown = smooth(part(u, ...Z.dash)), wall = easeInOut(part(u, ...Z.grid)), fall = part(u, ...Z.fall), tests = wallTime(s), again = retry(wide);
-      if (!fall) {
-        c.fillStyle = ground(u);
+      const { back: c, r, u, W, H, V, wide, look, still, time } = s;
+      const come = part(u, ...Z.dash), shown = smooth(come), wall = easeInOut(part(u, ...Z.grid)), tests = wallTime(s), again = RETRY;
+      // Once the green page covers the window, what it uncovers as it goes is the next scene.
+      const covered = r >= s.tl.hold.grid[0] + 1.7;
+      // While the candle is still setting behind it, the page is already filled.
+      if (shown === 1) {
+        c.fillStyle = covered ? look.skills : ground(u);
         c.fillRect(0, 0, W, V);
-        if (wall < 1) road(1 - wall, mix(centerX(), W / 2, wall));
+      }
+      // The dashboard rises with the scroll, the screen on it, and the road comes out of the dark as the candle goes.
+      const rise = still ? 1 : come * (2 - come);
+      if (wall < 1) {
+        road(smooth(part(come, 0.5, 1)) * (1 - wall), centerX());
+        dash(Math.max(1 - rise, part(wall, 0, 0.7)));
       }
       // One step at a time: the sentence a person wrote, then the button presses itself.
       const now = loop(s), at = now % 1, step = Math.floor(now) + 1, press = at > 0.36 ? (step - 1 + (at - 0.36) * 1.5) / 3 : null;
       const columns = wide ? 3 : 2, w = width(), h = height(), size = mix(1, W / (wide ? 5.2 : 2.7) / (w + 26), wall), dx = (w + 26) * size, dy = (h + 26) * size;
       // On a phone the test that fails is in the first row below the words.
-      const x0 = mix(centerX(), W / 2, wall), y0 = mix(centerY(), wide ? H * 0.55 : Math.max(H * 0.55, H * (shade + 0.13) - dy), wall);
-      if (wide && shown > 0 && !fall) {
-        const g = c.createLinearGradient(0, 0, W * 0.62, 0), k = 1 - part(wall, 0, 0.6);
-        g.addColorStop(0, rgba(look.road, 0.94 * k));
-        g.addColorStop(0.7, rgba(look.road, 0.88 * k));
+      const x0 = mix(centerX(), W / 2, wall), y0 = mix(centerY() + (1 - rise) * sunk(), wide ? H * 0.55 : Math.max(H * 0.55, H * (shade + 0.13) - dy), wall);
+      if (wide && shown > 0 && wall < 1) {
+        const g = c.createLinearGradient(0, 0, W * 0.62, 0), k = shown * (1 - part(wall, 0, 0.6));
+        g.addColorStop(0, rgba(look.road, 0.9 * k));
+        g.addColorStop(0.6, rgba(look.road, 0.8 * k));
         g.addColorStop(1, rgba(look.road, 0));
         c.fillStyle = g;
         c.fillRect(0, 0, W, V);
       }
-      const rows = Math.min(9, Math.ceil(V / dy / 2) + 1);
+      const rows = covered ? -1 : Math.min(9, Math.ceil(V / dy / 2) + 1);
       for (let j = -rows; j <= rows; j++) for (let i = -columns - 1; i <= columns + 1; i++) {
-        const n = (j + 9) * 13 + i + 6, middle = !i && !j, alpha = middle ? 1 : part(wall, 0.02, 0.2), x = x0 + i * dx;
-        let y = y0 + j * dy;
+        const n = (j + 9) * 13 + i + 6, middle = !i && !j, alpha = middle ? 1 : part(wall, 0.02, 0.2), x = x0 + i * dx, y = y0 + j * dy;
         if (!alpha || Math.abs(y - V / 2) > V * 0.7 || Math.abs(x - W / 2) > W * 0.62) continue;
-        if (fall) y -= part(fall, (columns + 1 + i) * 0.07, 0.65 + (columns + 1 + i) * 0.07) ** 2 * V * 1.5;
         c.save();
         c.globalAlpha = alpha;
         c.translate(x, y);
@@ -246,15 +386,8 @@ export function createToyota(s: Stage, ground: (u: number) => string, steps: rea
         }
         c.restore();
       }
-      if (shown < 1) {
-        // Until then the whole scene waits in the dark, and comes up together.
-        c.globalAlpha = 1 - shown;
-        c.fillStyle = ground(u);
-        c.fillRect(0, 0, W, V);
-        c.globalAlpha = 1;
-      }
-      // It stays until the words have left.
-      const k = part(wall, 0.6, 1) * (1 - part(fall, 0.3, 0.7));
+      // Behind the words.
+      const k = covered ? 0 : part(wall, 0.6, 1);
       if (k > 0) {
         const g = wide ? c.createLinearGradient(0, 0, W * 0.8, 0) : c.createLinearGradient(0, 0, 0, H);
         g.addColorStop(0, rgba(look.road, k));
@@ -263,6 +396,9 @@ export function createToyota(s: Stage, ground: (u: number) => string, steps: rea
         c.fillStyle = g;
         c.fillRect(0, 0, W, V);
       }
+      const tile = { x: x0 + (wide ? dx : 0), y: y0 + (wide ? 0 : dy) };
+      grow(tile.x, tile.y, w * size, h * size, 22 * size);
+      if (page.open > 0) paint(c);
       // Once every test has its tick, nothing on the wall moves any more.
       return !still && (wall < 1 || tests < again.passes + 0.05);
     },

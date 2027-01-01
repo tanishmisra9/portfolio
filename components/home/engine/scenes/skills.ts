@@ -48,25 +48,8 @@ export function createSkills(s: Stage, groups: SkillGroup[]) {
     return Math.min(1.2, w);
   };
 
-  /** The name of the group changes in the middle of the heading. The longest one decides how big the heading can be. */
-  const fit = () => {
-    const kind = s.el("kind"), title = kind.closest("h2");
-    if (!title || !groups.length) return;
-    title.style.removeProperty("--fit");
-    const css = getComputedStyle(title), ink = document.createElement("canvas").getContext("2d")!;
-    ink.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
-    // On a phone the end of the sentence has its own line.
-    const line = kind.parentNode!, before = line.firstChild!.textContent, after = s.wide ? line.lastChild!.textContent : "";
-    const widest = Math.max(...groups.map((g) => {
-      const text = `${before} ${g.name} ${after}`.replace(/\s+/g, " ").trim();
-      return ink.measureText(text).width + text.length * parseFloat(css.letterSpacing);
-    }));
-    title.style.setProperty("--fit", String(Math.min(1, title.clientWidth / widest)));
-  };
-
   return {
     layout() {
-      fit();
       name.measure();
       lines.layout();
     },
@@ -126,8 +109,8 @@ export function createSkills(s: Stage, groups: SkillGroup[]) {
       s.kick();
     },
     draw() {
-      // Without the keyboard coming up, the text is all there is to arrive, so it sets off sooner.
-      if (groups.length) lines.draw(s.tl.hold.keys[0] - (s.deep ? 0.04 : 0.16), s.tl.hold.keys[1]);
+      // As the green behind it has all but turned into the color of this scene.
+      if (groups.length) lines.draw(s.tl.hold.keys[0] - 0.22, s.tl.hold.keys[1]);
     },
   };
 }

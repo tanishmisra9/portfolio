@@ -3,6 +3,7 @@ import { compile, type Pause } from "./index";
 import type { RGB } from "../math";
 import { SURFACE_POINTS, type LiquidLook } from "../scenes/liquid";
 import type { Stage } from "../stage";
+import { DEPTH, FILL } from "../timeline";
 
 /** The coffee, in one shader: a wavy surface, and slow swirls of milk that thin out as you go down. */
 export async function buildBrew(s: Stage, renderer: THREE.WebGLRenderer, pause: Pause) {
@@ -37,7 +38,7 @@ export async function buildBrew(s: Stage, renderer: THREE.WebGLRenderer, pause: 
   float b=ys-.034+sf(clamp(1.-x,0.,1.))*.55-.012*sin(X*4.3-t*.9+1.);  /* the far edge, seen across the top */
   float px=1.5*fwidth(y);
   float near=smoothstep(-px,px,d),far=smoothstep(-px,px,y-b)*step(b,f+.2);
-  float D=(s+y)*1.22*${(5 / 2.95).toFixed(3)};
+  float D=(s+y)*1.22*${(5 / (DEPTH - FILL)).toFixed(3)};
   /* swirls: noise bent by noise, sliding slower than the scroll */
   vec2 q=vec2(X*1.5,(y+s*.62)*1.9);vec2 w=vec2(F(q+vec2(0.,t*.045)),F(q+vec2(5.2,1.3)-t*.035));
   float m=F(q*vec2(1.,.8)+3.1*w+vec2(t*.03,-t*.05));
@@ -50,7 +51,8 @@ export async function buildBrew(s: Stage, renderer: THREE.WebGLRenderer, pause: 
   c=mix(c,vec3(.985,.93,.82),go*.75*milk*exp(-pow((d-.0035)/.0032,2.)));    /* the bright line where it meets the air */
   c*=1.-go*.10*exp(-pow((d-.013)/.007,2.));
   vec3 top=mix(f0,f1,smoothstep(b,f,y));  /* the top of the drink, between far and near */
-  c=mix(c,c4,smoothstep(5.5,5.9,D));
+  /* the last of it goes dark along the swirls, not along a line, and is all dark where the candle's room begins */
+  float dusk=clamp((D-4.8)/1.25,0.,1.);c=mix(c,c4,smoothstep(0.,.75,dusk*1.75-smoothstep(.22,.78,m)));
   float al=max(near,far*(1.-near));gl_FragColor=vec4(mix(top,c,near)*al,al);
  }`,
   });

@@ -1,8 +1,8 @@
-import { easeOut, part, setOff, smooth } from "../math";
+import { clamp, easeOut, part, setOff, smooth } from "../math";
 import type { Drive } from "../drive";
 import { raise } from "../reveal";
-import { fitLine, show, type Stage } from "../stage";
-import { F, WALL, Z } from "../timeline";
+import { show, type Stage } from "../stage";
+import { F, STORY_AT, WALL, Z } from "../timeline";
 import type { Liquid } from "./liquid";
 
 /** 1 once a block, from y down to y+h, has all come up over the bottom edge. It leaves as it is, with the scroll. With reduced
@@ -50,13 +50,15 @@ export type Figure = ReturnType<typeof createFigure>;
 export function createTelogify(s: Stage, drive: Drive, liquid: Liquid) {
   const intro = s.el("telogify"), before = s.el("telogify-before"), name = s.el("telogify-name"), line = s.el("telogify-line");
   const season = s.el("season"), parts = [...s.el("season-page").children] as HTMLElement[], source = parts.length - 1;
+  /** The words of each quote, and how much faster than the page each part goes by: they hang at different depths. */
+  const said = parts.map((el) => [...el.querySelectorAll<HTMLElement>("[data-word]")]), PACE = [0, 0, 0.16, 0.05, 0.2, 0];
   const words = [...line.querySelectorAll<HTMLElement>("[data-word]")];
-  const figures = parts.slice(1, source).map((el) => createFigure(s, el));
+  /** Without motion a part shows only whole, or in the middle of the window if it is taller than that. */
+  const whole = (y: number, h: number) => Number((y >= s.nav && y + h <= s.H) || Math.abs(y + h / 2 - (s.nav + s.H) / 2) < s.H * 0.02);
   let tops: number[] = [], heights: number[] = [], long = 0, introTops: number[] = [];
 
   return {
-    figures,
-    /** Returns how far the season's figures scroll, in screens. */
+    /** Returns how far it all scrolls after the name, in screens. */
     layout(): number {
       const { W, H, wide, edge, nav } = s, room = W - 2 * edge;
       name.style.fontSize = "100px";
@@ -66,17 +68,24 @@ export function createTelogify(s: Stage, drive: Drive, liquid: Liquid) {
       introTops = [y - small, y, y + name.offsetHeight + gap];
       [before, name, line].forEach((el, i) => (el.style.top = `${introTops[i]}px`));
 
-      for (const el of parts.slice(1, source)) fitLine(el.children[1] as HTMLElement, room);
       heights = parts.map((el) => el.offsetHeight);
-      const step = heights[1] / H + (wide ? 0.05 : 0.13), first = Math.max(0.27, (nav + heights[0]) / H + 0.065);
-      long = first + (source - 1) * step + (wide ? 0.03 : 0) + heights[source] / H - 0.96;
-      tops = parts.map((_, i) => (i < 1 ? nav + H * 0.025 : i < source ? (first + (i - 1) * step) * H : (long + 0.96) * H - heights[i]));
+      // Each has room around it, and its small heading stays close.
+      const gapped = (i: number) => H * (i ? (wide ? 0.15 : 0.1) : 0.035);
+      tops = heights.map((_, i) => nav + H * 0.05 + heights.slice(0, i).reduce((sum, h, j) => sum + h + gapped(j), 0));
+      // It ends with the links at the bottom of the window.
+      long = STORY_AT.length + Math.max(0, (tops[source] + heights[source]) / H - 0.96);
       parts.forEach((el, i) => (el.style.top = `${tops[i]}px`));
       return long;
     },
-    /** `backwards`: the reader is scrolling up. */
-    draw(backwards: boolean) {
-      const { f, u, r, H, nav, wide, still } = s, gone = part(u, ...Z.lean), on = f > F.go[0] && (gone < 1 || (liquid.homeward && u < 6.7)), up = part(f, ...F.up);
+    /** Where each quote is in the middle of the window, in screens after the name. */
+    reads: () => parts.flatMap((_, i) => {
+      if (!i || i >= source) return [];
+      // The first one with its small heading, if both fit.
+      const end = tops[i] + heights[i], from = i === 1 && end - tops[0] <= s.H - s.nav ? tops[0] : tops[i];
+      return [STORY_AT.length + Math.max(0, (from + end - s.nav - s.H) / 2 / s.H)];
+    }),
+    draw() {
+      const { f, u, r, H, still } = s, gone = part(u, ...Z.lean), on = f > F.go[0] && (gone < 1 || (liquid.homeward && u < 6.7)), up = part(f, ...F.up);
       if (show(intro, on && up < 1)) {
         const wiped = (s.deep ? drive.wake : part(f, ...F.go) * 1.6) * 100;
         // Measured from the bottom of the layout, which is above the bottom of the stage on a phone.
@@ -87,29 +96,22 @@ export function createTelogify(s: Stage, drive: Drive, liquid: Liquid) {
         for (const el of [before, name, line]) el.style.transform = `translateY(${-moved * H}px)`;
         words.forEach((w, i) => raise(w, still ? 1 : easeOut(part(f, F.go[0] + 0.62 + i * 0.045, F.go[0] + 0.92 + i * 0.045)), 0.42));
       }
-      /* The season in a few figures. They pass at the speed of the scroll while their digits come in, the name of each one a
-         little behind. They leave with the scroll, never stopping, and the ice lands in the room they leave. When the coffee drains on the
-         way back, each one rises again once the surface has gone past it. */
-      if (!show(season, on && up > 0)) return;
-      const past = r - s.tl.toR(Z.lean[0]), off = Math.max(0, r - F.up[1] - WALL) * H;
-      // On a phone the figures set off a little faster, so no empty screen passes between them and the sentence.
-      const from = (1 - up - (wide || still ? 0 : 0.95 * up * (1 - up) ** 2)) * (H - nav + 12), drains = liquid.homeward && liquid.cap >= 0.6, surface = liquid.top * H;
+      /* Then how it works, on a lap (lap.ts), and after it what people said. That leaves with the scroll, never stopping, and the
+         ice lands in the room it leaves. When the coffee drains on the way back, each part rises again once the surface has gone
+         past it. */
+      const past = r - s.tl.toR(Z.lean[0]), off = (r - F.up[1] - WALL - STORY_AT.length) * H;
+      if (!show(season, on && off > -H * 1.05)) return;
+      const drains = liquid.homeward && liquid.cap >= 0.6, surface = liquid.top * H;
       parts.forEach((el, i) => {
-        const y = tops[i] + from - off, h = heights[i], fact = i > 0 && i < source;
-        const lost = past <= 0 ? 0 : drains ? 1 - smooth(part(surface - (tops[i] + h - off), 0, H * 0.16)) : smooth(part(gone, 0.88, 1));
+        const h = heights[i], flat = tops[i] - off, y = flat + (still ? 0 : clamp(flat / H - 0.35, -1, 1) * (PACE[i] ?? 0) * H);
+        const lost = past <= 0 ? 0 : drains ? 1 - smooth(part(surface - (y + h), 0, H * 0.16)) : smooth(part(gone, 0.88, 1));
         show(el, lost <= 0.99 && y <= 1.02 * H && y >= -h);
-        const seen = risen(s, y, h);
-        el.style.opacity = String((1 - lost) * (i === source ? smooth(part(H - 8 - y - h, 0, H * 0.018)) : seen));
-        el.style.transform = still ? "" : `translateY(${(-lost * 0.045 * H).toFixed(1)}px)`;
-        if (!fact || y >= 1.1 * H || y <= -0.4 * H) return;
-        figures[i - 1].show(seen, backwards);
-        (el.children[1] as HTMLElement).style.transform = still ? "" : `translateY(${(Math.max(-0.02 * H, y - 0.36 * H) * 0.04).toFixed(1)}px)`;
+        el.style.opacity = String((1 - lost) * (still ? (i ? whole(y, h) : Number(y >= s.nav) * whole(tops[1] - off, heights[1])) : smooth(part(H - y, 0, Math.min(h, H * 0.4)))));
+        el.style.transform = still ? "" : `translateY(${(y - flat - lost * 0.045 * H).toFixed(1)}px)`;
+        // Said one word after the other, by the scroll.
+        said[i].forEach((w, j) => raise(w, still ? 1 : easeOut(part(H * 0.9 - y, j * H * 0.011, j * H * 0.011 + H * 0.22)), 0.42));
       });
-      season.style.transform = `translateY(${(from - off).toFixed(1)}px)`;
-    },
-    /** How long the figures are, in screens. */
-    get long() {
-      return long;
+      season.style.transform = `translateY(${(-off).toFixed(1)}px)`;
     },
   };
 }

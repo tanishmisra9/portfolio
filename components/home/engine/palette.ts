@@ -32,6 +32,10 @@ export interface Palette {
   road: string;
   lane: string;
   headlights: boolean;
+  /** The dashboard: its lit edge, its top, its foot, and the strip of light along it. */
+  dash: [string, string, string, string];
+  /** The test that passed, and the page it opens into. */
+  pass: string;
   screen: { bg: string; edge: string; text: string; button: string; icon: string; on: string; onIcon: string; tick: string };
   projects: string;
   /** "How I got here", one color per period. */
@@ -65,6 +69,8 @@ export const DAY: Palette = {
   road: "#dde5ec",
   lane: "92,112,130",
   headlights: false,
+  dash: ["#f4f7f9", "#aab6c0", "#8797a5", "#eef4f8"],
+  pass: "#17754a",
   screen: { bg: "#f6f8fa", edge: "#8d9aa8", text: "#16202c", button: "#dbe3ea", icon: "#4b5c6c", on: "#16202c", onIcon: "#ffffff", tick: "#6d8092" },
   projects: "#f2c3ae",
   sky: ["#a8c5dc", "#e0cfa3", "#bcc8cc"],
@@ -97,6 +103,8 @@ export const NIGHT: Palette = {
   road: "#060a16",
   lane: "255,236,206",
   headlights: true,
+  dash: ["#4a5678", "#151b30", "#03050b", "#ffb46a"],
+  pass: "#11623c",
   screen: { bg: "#141b33", edge: "#39415c", text: "#ffffff", button: "#2a3454", icon: "#9fb0d4", on: "#ffffff", onIcon: "#0b1020", tick: "#5b6b92" },
   projects: "#2b1613",
   sky: ["#0f2034", "#2a2213", "#152528"],

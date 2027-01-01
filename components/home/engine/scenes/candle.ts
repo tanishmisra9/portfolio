@@ -149,7 +149,7 @@ function paintWax(c: Ctx, x: number, top: number, w: number, H: number, V: numbe
   c.stroke();
 }
 
-/** It lights, and what it lights is the text. It goes out the way it came on: the flame sinks and the room goes dark. */
+/** It lights, and what it lights is the text. It leaves like a sun: still burning, it sets behind the dashboard that comes up (toyota.ts). */
 export function createCandle(s: Stage, ground: (u: number) => string) {
   const section = s.el("candle"), name = s.el("candle-name"), lines = createLines(s, section);
   let below = 0;
@@ -177,21 +177,22 @@ export function createCandle(s: Stage, ground: (u: number) => string) {
     },
     drawText() {
       const [a, b] = s.tl.hold.candle;
-      lines.draw(a + 0.02, b - 0.1);
+      // While the last of the coffee is still leaving, so nothing stands still in between.
+      lines.draw(a - 0.12, b - 0.1);
     },
     /** From where it starts to rise. It lights before it has quite come to rest, so the scroll always does something. */
     on: () => s.r > s.tl.hold.candle[0] - 0.4 && s.u < Z.stream[1],
     /** On the coffee it is drawn without the room. Returns whether the flame is burning. */
     draw(c: Ctx): boolean {
       const { r, u, W, H, V, unit, wide, look, still, time } = s, [k0] = s.tl.hold.candle;
-      const leave = part(u, ...Z.stream), burning = 1 - smooth(part(leave, 0.02, 0.46)), lit = easeOut(part(r, k0 - 0.06, k0 + 0.38)) * burning, up = easeOut(part(r, k0 - 0.4, k0 + 0.16));
+      const leave = part(u, ...Z.stream), burning = 1 - smooth(part(leave, 0.4, 0.85)), lit = easeOut(part(r, k0 - 0.06, k0 + 0.38)) * burning, up = easeOut(part(r, k0 - 0.4, k0 + 0.16));
       // On a phone it stands below the text, however long that is.
-      const rest = wide ? H * 0.6 : Math.max(H * 0.76, Math.min(H * 0.93, below + (unit / 390) * 184 + 48));
+      const rest = wide ? H * 0.6 : Math.max(H * 0.76, Math.min(H * 0.97, below + (unit / 390) * 184 + 48));
       if (lit > 0) age += clamp(time - last, 0, 0.1);
       last = time;
       // It burns down, slower as it goes, and the flame and lip go down with it.
       const z0 = unit / 390, sink = 26 * z0 * (1 - Math.exp(-age / 180));
-      const top = rest + sink + (1 - up) * H * 0.45, x = wide ? W * 0.75 : W / 2, flicker = still ? 1 : 1 + 0.035 * Math.sin(time * 9) + 0.03 * Math.sin(time * 23.3);
+      const top = rest + sink + ((1 - up) * 0.45 + 0.62 * leave ** 1.4) * H, x = wide ? W * 0.75 : W / 2, flicker = still ? 1 : 1 + 0.035 * Math.sin(time * 9) + 0.03 * Math.sin(time * 23.3);
       const flare = still ? 0 : (wide ? 1 : 0.2) * Math.sin(Math.PI * part(r, k0 + 1.1, k0 + 1.6));
       if (c === s.back) {
         c.fillStyle = leave > 0 ? ground(u) : look.room;
@@ -206,9 +207,7 @@ export function createCandle(s: Stage, ground: (u: number) => string) {
         c.fillStyle = g;
         c.fillRect(0, 0, W, V);
       }
-      const alpha = 1 - part(leave, 0.38, 0.5);
-      if (alpha <= 0 || up <= 0) return false;
-      c.globalAlpha = alpha;
+      if (up <= 0) return false;
       const w = unit * (wide ? 0.74 : 0.62), wax = (from: string, to: string) => mixRgb(hex(from), hex(to), lit);
       paintWax(c, x, top, w, H, V, z0, age, lit, look, wax);
       // The wick stands tall enough that the flame burns clear of the far side of the lip, against the dark.
@@ -236,7 +235,6 @@ export function createCandle(s: Stage, ground: (u: number) => string) {
       char.addColorStop(1, wax(look.wick, "#e0651c"));
       c.strokeStyle = char;
       wick();
-      c.globalAlpha = 1;
       return lit > 0;
     },
   };

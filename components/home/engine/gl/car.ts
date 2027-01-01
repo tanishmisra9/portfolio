@@ -26,10 +26,14 @@ export async function buildCar(s: Stage, renderer: THREE.WebGLRenderer, env: THR
   await pause();
   scene.add(world);
   world.add(car, pad);
-  const key = new THREE.DirectionalLight("#fff4e6", 2.6), rim = new THREE.DirectionalLight("#ff5a3c", 3);
+  const key = new THREE.DirectionalLight("#ffe6d6", 2.1), rim = new THREE.DirectionalLight("#ff5a3c", 3);
   key.position.set(-4, 7, 9);
   rim.position.set(6, 3, -5);
-  scene.add(key, rim);
+  // The floor is red and all around it: its light comes up along the flanks, and under everything that faces away from us.
+  const bounce = new THREE.HemisphereLight("#ffd9cc", "#ff1e0c", 1.5), flank = new THREE.DirectionalLight("#ff3a20", 2.4);
+  bounce.position.set(0, 0, 1);
+  flank.position.set(-7, -4, 1.5);
+  scene.add(key, rim, bounce, flank);
   const shade = new THREE.CanvasTexture(sheet(128, 256, (c) => {
     c.scale(1, 2);
     const g = c.createRadialGradient(64, 64, 6, 64, 64, 64);

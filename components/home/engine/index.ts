@@ -16,6 +16,8 @@ import { createPhotos } from "./scenes/photos";
 import { createPile } from "./scenes/pile";
 import { createSheets } from "./scenes/sheets";
 import { createSkills } from "./scenes/skills";
+import { createFloor } from "./scenes/floor";
+import { createLap } from "./scenes/lap";
 import { createTelogify } from "./scenes/telogify";
 import { createToyota } from "./scenes/toyota";
 import { createWall } from "./scenes/wall";
@@ -51,12 +53,12 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
   const night = () => document.documentElement.classList.contains("dark");
   const s: Stage = {
     root, el, W: 0, H: 0, V: 0, dpr: 1, wide: false, nav: 81, unit: 1, edge: 24, col: 24, look: night() ? NIGHT : DAY, still, time: 0, r: 0, u: 0, f: 0, dr: 0,
-    tl: buildTimeline({ season: 1.36, index: 4, sheets: { projects: 0, journey: 1 }, shot: 0, photos: 1.4, kinds: groups.length }),
+    tl: buildTimeline({ season: 1.36, quotes: [], index: 4, sheets: { projects: 0, journey: 1 }, shot: 0, photos: 1.4, kinds: groups.length }),
     pointer: null, sans: getComputedStyle(root).fontFamily, back: paper("back"), mid: paper("mid"), front: paper("front"), deep: false, lens: false, kick,
   };
 
   /* The color under everything. Outside the F1 part it changes only where a scene covers it. */
-  const grounds = () => ([[0, "paper"], [3.6, "paper"], [3.61, "red"], [7, "red"], [7.01, "room"], [10.2, "room"], [10.6, "road"], [12.4, "road"], [12.8, "skills"], [30, "skills"]] as const).map(([u, k]) => [u, hex(s.look[k])] as [number, RGB]);
+  const grounds = () => ([[0, "paper"], [3.6, "paper"], [3.61, "red"], [7, "red"], [7.01, "room"], [9.95, "room"], [10.5, "road"], [12.285, "road"], [12.295, "skills"], [30, "skills"]] as const).map(([u, k]) => [u, hex(s.look[k])] as [number, RGB]);
   let table = grounds();
   const ground = (u: number) => {
     let i = 0;
@@ -65,9 +67,9 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
   };
 
   const drive = createDrive(s), name = createName(s), wall = createWall(s), liquid = createLiquid(s), pile = createPile(s, liquid);
-  const telogify = createTelogify(s, drive, liquid), coffee = createCoffee(s, liquid, pile), candle = createCandle(s, ground), toyota = createToyota(s, ground, steps);
+  const telogify = createTelogify(s, drive, liquid), lap = createLap(s), floor = createFloor(s), coffee = createCoffee(s, liquid, pile), candle = createCandle(s, ground), toyota = createToyota(s, ground, steps);
   const skills = createSkills(s, groups), sheets = createSheets(s), photos = createPhotos(s, signal), footer = createFooter(s, land);
-  const menu = createNav(s, wall, liquid, pile, sheets), figures = [...telogify.figures, ...coffee.figures];
+  const menu = createNav(s, wall, liquid, pile, toyota, sheets), figures = [...lap.figures, ...coffee.figures];
   const hearing = createHearing(s, { drive, name, liquid, pile, figures, skills, footerText: footer.text }, signal);
   const top = () => root.getBoundingClientRect().top + scrollY;
   const guide = createGuide(s, { signal, top });
@@ -131,7 +133,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     // stands still and only the camera moves: it has some weight, like the rest of the page.
     const story = s.tl.index.full + sheets.from;
     const direct = part(goal, s.tl.index.full - 0.5, s.tl.index.full) * (1 - part(goal, story, story + 0.3)) * (1 - part(goal, s.tl.index.end + 1, s.tl.index.end + 1.4));
-    let r = Math.abs(goal - before) > 2 || still ? goal : before + (goal - before) * Math.max(direct, follow(dt, goal > 3.1 && goal < 5.3 ? 9 : 16));
+    let r = Math.abs(goal - before) > 2 || still ? goal : before + (goal - before) * Math.max(direct, follow(dt, goal > 1.4 + WALL && goal < 3.6 + WALL ? 9 : 16));
     // The camera's flight is something to watch: a flick plays it through and does not jump over it. The further behind, the
     // faster: a fixed speed trailed the hand on every quick scroll, which felt like lag.
     const flight = (at: number) => at > story && at < s.tl.index.end + 1.3;
@@ -187,10 +189,10 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     if (color !== background) stage.style.background = background = color;
 
     // The name, "really really like f1", the candle and the car screen share the canvas at the back.
-    const parts = deep?.parts, inWall = r >= HEAD && f < opened, inCandle = candle.on(), inToyota = u >= Z.dash[0] && u < Z.fall[1];
+    const parts = deep?.parts, inWall = r >= HEAD && f < opened, inCandle = candle.on(), inToyota = u >= Z.dash[0] && u < Z.fall[1], inLap = lap.on(), onFloor = floor.on();
     // The first 3D frames can take a moment to reach the screen. Until then the name also stays here, or it would blink.
     const flat = r < HEAD && (!parts?.melt || melts < 6);
-    if (show(s.back.canvas, flat || inWall || (inCandle && u >= Z.coffee[1]) || inToyota)) wipe(s, s.back);
+    if (show(s.back.canvas, flat || inWall || (inCandle && u >= Z.coffee[1]) || inToyota || inLap || onFloor)) wipe(s, s.back);
     // Also further down: without 3D nothing else takes the opening line away after a jump.
     if (flat || !parts?.melt) name.draw(false);
     const melt = parts?.melt ? name.draw(true) : null;
@@ -198,6 +200,8 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     if (r < HEAD) moves = true;
     if (inWall && wall.draw()) moves = true;
     if (inCandle && u >= Z.coffee[1] && candle.draw(s.back)) moves = true;
+    if (onFloor) floor.draw();
+    if (inLap && lap.draw()) moves = true;
     if (inToyota && toyota.draw()) moves = true;
     root.toggleAttribute("data-front", f < opened);
 
@@ -220,7 +224,8 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
       el("f1").style.opacity = String(part(f, from, from + 0.2) * (1 - part(f, out - 0.12, out + 0.1)));
       headline.style.transform = `translateY(${(mix(0.62, -0.04, part(f, from, out + 0.1)) * s.H).toFixed(1)}px)`;
     }
-    telogify.draw(s.dr < 0);
+    telogify.draw();
+    lap.drawText(s.dr < 0);
 
     const icy = pile.any(), pouring = u > 3 && (u > Z.lean[0] || icy) && (u < Z.coffee[0] || (liquid.homeward && u < 7));
     root.toggleAttribute("data-pour", pouring);
@@ -275,6 +280,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
         wall.build();
         await pause();
         await pile.build(pause);
+        await floor.build(pause);
         s.kick();
         await deep?.resize(pause);
         s.kick();
@@ -306,7 +312,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
       c.canvas.height = s.V * s.dpr;
     }
     const season = telogify.layout(), index = sheets.layout(), height = photos.layout(index.shot > 0);
-    s.tl = buildTimeline({ season, index: index.length, sheets: index.at, shot: index.shot, photos: height, kinds: groups.length });
+    s.tl = buildTimeline({ season, quotes: telogify.reads(), index: index.length, sheets: index.at, shot: index.shot, photos: height, kinds: groups.length });
     const { tl, H } = s;
     track.style.height = `${tl.length * H + s.V}px`;
     sheets.place(tl.index.full * H);
@@ -319,6 +325,7 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
     name.layout();
     wall.layout();
     coffee.layout();
+    lap.layout();
     candle.layout();
     toyota.layout();
     skills.layout();
@@ -506,10 +513,9 @@ export function createEngine(root: HTMLElement, { skills: groups, steps, still }
   /** Tab reaches links that are not on the screen yet. The page goes to where they are. */
   const stopOf = (e: Element): number | null => {
     const { tl } = s, home = e.closest<HTMLElement>("[data-el]")?.dataset.el;
-    if (home === "f1") return tl.stop.f1;
     if (home === "season-page" || home === "season") return F.up[1] + WALL + tl.season;
     if (home === "candle") return tl.hold.candle[0] + 1.65;
-    if (home === "retry") return tl.hold.grid[0] + 0.9;
+    if (home === "payoff") return tl.hold.payoff[0] + 1.3;
     if (home === "photos-all") return tl.index.end + 1 + tl.photos;
     if (home === "wall") return photos.stopAt(e);
     if (e.closest('[data-sheet="journey"]')) return sheets.stopAt(e);

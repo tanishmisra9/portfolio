@@ -3,6 +3,7 @@ import type { Stage } from "./stage";
 import type { Liquid } from "./scenes/liquid";
 import type { Pile } from "./scenes/pile";
 import type { SheetsScene } from "./scenes/sheets";
+import type { ToyotaScene } from "./scenes/toyota";
 import type { WallScene } from "./scenes/wall";
 
 const DARK = "#1c1c1a", LIGHT = "#f5f5f4";
@@ -13,13 +14,13 @@ const DARK = "#1c1c1a", LIGHT = "#f5f5f4";
  * Everything runs on behind the menu to the top of the screen, and nothing is laid over it. By day the words are dark, and white over red: a word that lies across the edge of the red changes color
  * exactly there. No glow around them: that was tried, and looked like a rendering fault.
  */
-export function createNav(s: Stage, wall: WallScene, liquid: Liquid, pile: Pile, sheets: SheetsScene) {
+export function createNav(s: Stage, wall: WallScene, liquid: Liquid, pile: Pile, toyota: ToyotaScene, sheets: SheetsScene) {
   const nav = document.querySelector<HTMLElement>("[data-site-header]");
   const items = [...(nav?.querySelectorAll<HTMLElement>("a, button") ?? [])].map((el) => ({ el, x: 0, y: 0, w: 0, shown: "", snap: 0 }));
-  /** By day: whether white is what can be read here: over the red, and over the camera. */
+  /** By day: whether white is what can be read here: over the red, the green, and the camera. */
   const red = (x: number, y: number) => {
     const { r, f, u } = s;
-    if (sheets.dark(x, y)) return true;
+    if (sheets.dark(x, y) || toyota.green(x, y)) return true;
     if (r < HEAD || u >= Z.coffee[1]) return false;
     if (f < F.zoom[1]) return wall.onRed(x, y);
     // Dark can be read on ice and on red, so ice that only touches the word is enough.

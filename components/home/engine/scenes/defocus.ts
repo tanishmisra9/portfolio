@@ -10,28 +10,38 @@ import { GLOW } from "./light";
 
 /** Radius of the disc at each depth, in pixels under a 60px headline, and at what size it is worked out. */
 const DEPTHS = [{ r: 3.5, scale: 0.6 }, { r: 8.5, scale: 0.4 }, { r: 18, scale: 0.28 }, { r: 36, scale: 0.16 }];
+/** How far the disc is cut at the edge of the window: half the distance between the two, in radii. */
+const NARROW = 0.42;
 /** Room around the text for the light to spill into, in headline sizes. */
 const ROOM = 1.7;
 /**
  * What a lens does: the light of every point goes evenly into a disc, a little more of it to the edge. In real numbers, not
  * by stamping on a canvas: there each faint layer is rounded, and hundreds of them turn into stripes and wrong colors.
+ * `n`: where in the window it is, 1 being its edge. Towards there the barrel cuts into the disc from two sides, and it narrows
+ * like a cat's eye.
  */
-function spread(from: Float32Array, w: number, h: number, radius: number): Float32Array {
+function spread(from: Float32Array, w: number, h: number, radius: number, [nx, ny] = [0, 0]): Float32Array {
   const out = new Float32Array(w * h), sums = new Float32Array((w + 1) * h);
   for (let y = 0; y < h; y++) for (let x = 0, i = y * (w + 1), sum = 0; x < w; x++) sums[i + x + 1] = sum += from[y * w + x];
   for (const [r, part] of [[radius, 1.3], [radius * 0.85, -0.3]]) {
-    const rows = Math.ceil(r), spans: number[] = [];
+    const rows = Math.ceil(r), ends: [number, number][] = [], cut = (NARROW * r * Math.min(1, Math.hypot(nx, ny))) / (Math.hypot(nx, ny) || 1);
+    // What two discs, set apart along the line from the middle of the window, have in common.
+    const half = (v: number) => Math.sqrt(Math.max(0, r * r - v * v)), dx = nx * cut, dy = ny * cut;
     let area = 0;
-    for (let v = -rows; v <= rows; v++) area += 2 * (spans[v + rows] = Math.sqrt(Math.max(0, r * r - v * v)));
+    for (let v = -rows; v <= rows; v++) {
+      const a = half(v - dy), b = half(v + dy), lo = a && b ? Math.max(dx - a, -dx - b) : 0, hi = a && b ? Math.min(dx + a, b - dx) : 0;
+      ends.push(hi > lo ? [lo, hi] : [0, 0]);
+      area += Math.max(0, hi - lo);
+    }
     for (let v = -rows; v <= rows; v++) {
       // The ends of a row count for the part of a pixel they cover, or a small disc has corners.
-      const span = spans[v + rows], whole = Math.floor(span), rest = span - whole, k = part / area;
-      if (!span) continue;
+      const [lo, hi] = ends[v + rows], k = part / area, i = Math.floor(lo), j = Math.floor(hi) + 1, p = lo - i, q = hi - j + 1;
+      if (lo === hi) continue;
       for (let y = Math.max(0, -v); y < Math.min(h, h - v); y++) {
         const row = (y + v) * (w + 1), line = (y + v) * w, to = y * w;
         for (let x = 0; x < w; x++) {
-          const a = Math.max(0, x - whole), b = Math.min(w, x + whole + 1);
-          out[to + x] += k * (sums[row + b] - sums[row + a] + rest * ((a ? from[line + a - 1] : 0) + (b < w ? from[line + b] : 0)));
+          const a = Math.min(w, Math.max(0, x + i)), b = Math.max(0, Math.min(w, x + j));
+          out[to + x] += k * (sums[row + b] - sums[row + a] - (x + i >= 0 && a < w ? p * from[line + a] : 0) + (x + j >= 0 && b < w ? q * from[line + b] : 0));
         }
       }
     }
@@ -73,11 +83,12 @@ function read(el: HTMLElement): Letter[] {
   return out;
 }
 
-/** A letter where the page has it. "middle" is the middle of the em box, the line's is a little higher in Poppins. */
+/** A letter where the page has it. "middle" is the middle of the em box, the line's is a little higher in Poppins. A browser
+ * gives a line whole pixels above and below its baseline. */
 function write(c: CanvasRenderingContext2D, l: Letter, x: number, y: number) {
   c.font = l.font;
   const m = c.measureText(l.text);
-  c.fillText(l.text, x, y + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2);
+  c.fillText(l.text, x, y + (Math.round(m.fontBoundingBoxAscent) - Math.round(m.fontBoundingBoxDescent)) / 2);
 }
 
 /**
@@ -123,9 +134,9 @@ export function picture(el: HTMLElement, scale: number, room: number, radius = 0
 
 /**
  * `el`: a moment, standing flat. `lean`: how far red stands apart from blue where it hangs, outwards from the middle of the
- * window, in its own pixels: on the way in (`ahead`) and afterwards (`behind`).
+ * window, in its own pixels: on the way in (`ahead`) and afterwards (`behind`). `at`: where it settles, 1 being the edge.
  */
-export function createDefocus(el: HTMLElement, day: boolean, tint: number, lean: { ahead: [number, number]; behind: [number, number] }) {
+export function createDefocus(el: HTMLElement, day: boolean, tint: number, lean: { ahead: [number, number]; behind: [number, number] }, at: [number, number]) {
   const head = el.querySelector<HTMLElement>("h3")!, size = parseFloat(getComputedStyle(head).fontSize), pad = Math.round(size * ROOM);
   const w = head.offsetWidth + pad * 2, h = head.offsetHeight + pad * 2, letters = read(head);
   const small = [...el.querySelectorAll<HTMLElement>("p, ul")];
@@ -164,10 +175,10 @@ export function createDefocus(el: HTMLElement, day: boolean, tint: number, lean:
         free = x;
         light[Math.round(y * scale) * W + Math.round(x * scale)] += Math.PI * r * r * (0.09 + 0.2 * seeded(i * 11 + 4)) * [0, 0.8, 1, 0.6][depth];
       });
-      outer = spread(light, W, H, r * (1 + fringe));
+      outer = spread(light, W, H, r * (1 + fringe), at);
       // Capped by the wider one, so the colors differ at the edge only: a smaller disc is brighter in the middle of a thin
       // stroke, which tinted all of it.
-      inner = fringe ? spread(light, W, H, r * (1 - fringe)).map((v, i) => Math.min(v, outer[i])) : outer;
+      inner = fringe ? spread(light, W, H, r * (1 - fringe), at).map((v, i) => Math.min(v, outer[i])) : outer;
       develop(c, outer, inner, outer, lean.ahead);
     });
     picture(behind, (c) => develop(c, inner, outer, outer.map((v, i) => (v + inner[i]) / 2), lean.behind));

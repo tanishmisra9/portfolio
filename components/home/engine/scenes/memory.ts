@@ -17,9 +17,9 @@ import { createDefocus, picture } from "./defocus";
 import { createLight } from "./light";
 
 /** The part of the way that belongs to reading, and how much of the way is even: the camera is slow there, never still. */
-const HOLD = 0.12, DRIFT = 0.36;
+const HOLD = 0.06, DRIFT = 0.55;
 /** How much scroll it takes from the last moment to the list of what was learned, in screens. */
-const LIST = 0.8;
+const LIST = 0.7;
 /** How far red and blue stand apart at the edge of the window, on the screen, in pixels (defocus.ts). */
 const LATERAL = 0.9;
 /** Where a focused moment has its middle, down the window. The same as `top` in home.css. */
@@ -29,19 +29,20 @@ const EYE = 0.5;
  * `step`: how much scroll it takes to get to this one from the one before, in screens.
  * `from`: where it comes from, out of focus: across and down from its place, in windows, and how large it is there.
  * `rest`: where the middle of its headline settles afterwards, from the middle of the window, and how large.
+ * They keep to no rows: each has a height, a side and a size of its own.
  * `yaw`: how it hangs, in degrees, seen from elsewhere. More moments than places: the last three take turns.
  */
 const WORLD: { step: number; from: [number, number, number]; rest: [number, number, number]; yaw: number }[] = [
-  { step: 0, from: [0, 0, 1], rest: [-0.27, -0.31, 0.8], yaw: 12 },
+  { step: 0, from: [0, 0, 1], rest: [-0.29, -0.23, 0.74], yaw: 13 },
   // While the first job went on: close by. Hardly more than a change of focus.
-  { step: 0.5, from: [0.05, 0.42, 1.1], rest: [0.23, -0.26, 0.74], yaw: -12 },
+  { step: 0.46, from: [0.05, 0.42, 1.1], rest: [0.26, -0.32, 0.68], yaw: -14 },
   // Away from there: mostly depth.
-  { step: 0.58, from: [-0.06, 0.46, 1.5], rest: [0.14, 0.34, 0.78], yaw: -10 },
+  { step: 0.56, from: [-0.13, 0.44, 1.5], rest: [0.22, 0.35, 0.82], yaw: -10 },
   // Across from high school: down from the other side, while that one sinks away.
-  { step: 0.6, from: [0.32, -0.27, 1.1], rest: [0.02, -0.36, 0.72], yaw: 8 },
-  // Back in Plano: a long way out, and straight at us.
-  { step: 0.54, from: [0.02, 0.48, 1.45], rest: [-0.25, -0.35, 0.76], yaw: 12 },
-  { step: 0.54, from: [0.3, 0.42, 1.2], rest: [-0.22, 0.33, 0.78], yaw: -8 },
+  { step: 0.64, from: [0.27, -0.22, 1.1], rest: [-0.06, 0.46, 0.68], yaw: 11 },
+  // Back in Plano: a long way out, and straight at us, from above.
+  { step: 0.52, from: [0.15, -0.36, 1.45], rest: [-0.16, -0.43, 0.78], yaw: 7 },
+  { step: 0.52, from: [0.26, 0.4, 1.2], rest: [-0.27, 0.31, 0.82], yaw: 9 },
 ];
 /** How bright a headline is 0, 1, 2, ... moments from the focus, and how far out of focus (see defocus.ts). */
 const BEHIND = { seen: [1, 0.46, 0.33, 0.25, 0.2, 0.16], soft: [0, 3, 3.2, 3.4, 3.5, 3.6] };
@@ -77,9 +78,9 @@ const END = {
   /** The view bends and closes in, from past the corners of the window to the size of the lens. */
   bend: [0.2, 0.52], close: [0.2, 0.8],
   /** The camera turns its back to us, and we go in at its screen. */
-  turn: [0.2, 1.2], dive: [1.18, 1.58],
+  turn: [0.2, 1.1], dive: [1.06, 1.46],
   /** The photos begin to come, behind it. */
-  photos: 0.66,
+  photos: 0.54,
 } as const;
 
 /** A flat picture standing somewhere on the screen, for the glass. */
@@ -125,7 +126,7 @@ export function createMemory(s: Stage, root: HTMLElement) {
   const section = root.querySelector<HTMLElement>('[data-sheet="journey"]');
   const track = section?.querySelector<HTMLElement>(".moments") ?? null;
   const rig = s.root.querySelector<HTMLElement>("[data-el=\"photos\"]:not([hidden]) .rig"), glass = rig?.querySelector<HTMLElement>(".glass") ?? null;
-  const headings = [...(section?.querySelectorAll<HTMLElement>("h2, .under") ?? [])];
+  const headings = [...(section?.querySelectorAll<HTMLElement>("h2") ?? [])];
   const items = [...(section?.querySelectorAll<HTMLElement>(".step") ?? [])].map((el, i) => ({
     el,
     /** Which color of the sky belongs to it. */
@@ -282,7 +283,7 @@ export function createMemory(s: Stage, root: HTMLElement) {
               const k = (LATERAL / size) * Math.min(1, 1 / (Math.hypot(2 * x, 2 * y) || 1));
               return [2 * x * k, 2 * y * k];
             };
-            next.lens = createDefocus(next.el, look.day, next.tint, { ahead: lean(fx, fy, 1), behind: lean(rx, ry, rs) });
+            next.lens = createDefocus(next.el, look.day, next.tint, { ahead: lean(fx, fy, 1), behind: lean(rx, ry, rs) }, [rx * 2, ry * 2]);
           }
           next.lens.draw();
           next.key = "?";
@@ -292,7 +293,7 @@ export function createMemory(s: Stage, root: HTMLElement) {
 
       const P = Math.max(W, H * 1.25), middle = Math.max(from, 0) + H * EYE - high, pane = Math.max(0, y0 + section.offsetTop);
       // Sideways there is less room on a phone, and the text is as wide as the window.
-      const room = W * clamp((W - 340) / 700, 0.32, 1);
+      const room = W * clamp((W - 340) / 700, 0.37, 1);
       // The page goes, and under it the glass has the same picture. Without 3D there is none: the words only fade.
       const taken = s.lens ? smooth(part(a, ...END.take)) : part(a, 0.2, 1.05);
       section.style.opacity = taken ? (1 - taken).toFixed(3) : "";
@@ -309,7 +310,9 @@ export function createMemory(s: Stage, root: HTMLElement) {
           const speed = Math.min((last ? -s0 : s1 - s0) * 0.42, least);
           return d < 0 ? curve(s0, mid, (mid - s0) * 0.8, speed, e) : curve(mid, s1, speed, 0, go);
         };
-        let x = track(sx, ex, 0) * far, y = track(sy, ey, 0, -H * 0.45) * far, size = (d < 0 ? mix(fs, 1, smooth(e)) : mix(1, rs, smooth(go))) * far;
+        // Up through its place, or down through it if it comes from above and settles below.
+        const way = sy < 0 && ey > 0 ? -1 : 1;
+        let x = track(sx, ex, 0) * far, y = way * track(way * sy, way * ey, 0, -H * 0.45) * far, size = (d < 0 ? mix(fs, 1, smooth(e)) : mix(1, rs, smooth(go))) * far;
         // At the end all of it goes back together, each where it is.
         const away = 1 / (1 + 0.22 * back);
         // The first one comes forward out of the dark, into focus.
@@ -378,9 +381,9 @@ export function createMemory(s: Stage, root: HTMLElement) {
         const [around, tipped, px, py, pz, nearness] = path([
           [0.2, 0, 0, 0, 0, 0, Math.log(R0 / R1)],
           [0.64, 0, 0, 0, 0, 0, Math.log(2.5)],
-          [0.92, 1.4, 0.72, -1.3, 1.2, -3, Math.log(2.9)],
-          [1.12, 2.4, 0.4, 0.9, 0.8, -4.4, Math.log(2.7)],
-          [1.34, Math.PI, 0, SCREEN[0], SCREEN[1], SCREEN[2], Math.log(1.9)],
+          [0.88, 1.4, 0.72, -1.3, 1.2, -3, Math.log(2.9)],
+          [1.02, 2.4, 0.4, 0.9, 0.8, -4.4, Math.log(2.7)],
+          [1.22, Math.PI, 0, SCREEN[0], SCREEN[1], SCREEN[2], Math.log(1.9)],
         ], a);
         const rolled = 0, grown = Math.log(R1) + nearness;
         // In the end its screen is larger than the window.

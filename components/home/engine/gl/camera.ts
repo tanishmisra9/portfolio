@@ -64,6 +64,8 @@ function lights() {
 export async function buildBody(renderer: THREE.WebGLRenderer) {
   const scene = new THREE.Scene(), model = new THREE.Group(), air = lights(), eye = new THREE.PerspectiveCamera();
   const room = studio(renderer), env = room.texture;
+  /** Of the picture, in its own pixels. */
+  const size = { value: new THREE.Vector2(1, 1) };
   scene.add(model, air);
   // Without it, the lens and the screen are still there.
   const file = await new GLTFLoader().loadAsync("/models/camera/camera.gltf").catch(() => null);
@@ -79,12 +81,19 @@ export async function buildBody(renderer: THREE.WebGLRenderer) {
         m.color.set(0x050608);
       }
       m.envMap = env;
-      // Polished: the lamps are sharp in it.
-      m.roughness = 0.6;
-      m.envMapIntensity = 0.75;
+      // Worn leather and satin paint: the lamps are broad and soft in it, and its grain only shows close up.
+      m.roughness = 0.95;
+      m.envMapIntensity = 0.55;
+      // Scaled, not set: the loader turned y round for this model, and setting it lights the grain inside out.
+      m.normalScale.multiplyScalar(0.45);
+      m.color.multiplyScalar(0.6);
       // But no mirrors: nearer one than this, the squares of the small picture of the room show in it.
       m.onBeforeCompile = (shader) => {
-        shader.fragmentShader = shader.fragmentShader.replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = max(roughnessFactor, 0.2);");
+        shader.uniforms.size = size;
+        shader.fragmentShader = `uniform vec2 size;\n${shader.fragmentShader}`
+          .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = max(roughnessFactor, 0.36);")
+          // What we look at is always in the middle of the window. Away from there it falls into the dark.
+          .replace("#include <opaque_fragment>", "outgoingLight *= mix(1.0, 0.2, smoothstep(0.22, 0.85, length(gl_FragCoord.xy / size - 0.5) * 1.5));\n#include <opaque_fragment>");
       };
     });
     model.add(file.scene);
@@ -115,10 +124,10 @@ export async function buildBody(renderer: THREE.WebGLRenderer) {
     scene.add(l);
   };
   // From behind on both sides and above, for the edges. A little from the front, for the faces.
-  light(0xbfd4ff, 1.7, -5, 3, -2);
-  light(0xffe4c4, 1.1, 6, 2, -3);
-  light(0xffffff, 0.55, -1, 7, -1);
-  light(0xffffff, 0.18, -2, 3, 6);
+  light(0xbfd4ff, 4.2, -5, 3, -3);
+  light(0xffe4c4, 2.8, 6, 2, -4);
+  light(0xffffff, 1.1, -1, 7, -2);
+  light(0xffffff, 0.22, -2, 3, 6);
 
   return {
     scene,
@@ -141,6 +150,7 @@ export async function buildBody(renderer: THREE.WebGLRenderer) {
       air.scale.setScalar(R);
       air.rotation.set(tilt * 0.12, Math.sin(angle) * 0.22, roll * 0.3);
       for (const m of air.children as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[]) m.material.opacity = m.userData.bright * lit;
+      renderer.getDrawingBufferSize(size.value);
       renderer.clearDepth();
       renderer.render(scene, eye);
     },

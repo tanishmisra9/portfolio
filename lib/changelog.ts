@@ -5,6 +5,49 @@ export type Release = { version: string; date: string; changes: string[] };
 
 export const CHANGELOG: Release[] = [
   {
+    version: "3.7.7",
+    date: "2026-12-31",
+    changes: [
+      "On the home page, the keyboard rises out of the green page with 25 seconds on it.",
+      "The coffee scrolls at nearly the speed of your hand, and turns dark in swirls before the candle, without a blurred line across the page.",
+      "Candle's three links are the same size, and the names under what people said about Telogify have more room.",
+    ],
+  },
+  {
+    version: "3.7.6",
+    date: "2026-12-31",
+    changes: [
+      "Telogify explains how it works on a lap drawn as tall as the cars are fast: the laps of the 2026 season, the corners compared in them, and the insights that come out.",
+      "What people around Formula 1 said about it is set large, and each quote goes by at its own pace.",
+      "Telogify's red has depth: darker edges, soft reflections that move with the scroll, a little grain and traces of rubber.",
+      "The words of \"I also really like coffee.\" float more freely.",
+    ],
+  },
+  {
+    version: "3.7.5",
+    date: "2026-12-31",
+    changes: [
+      "What was read in “How I got here” hangs at different heights, sides and distances instead of in rows, and passes at a more even speed.",
+      "Out of focus, points of light narrow towards the edges of the window, as in a real lens.",
+      "The certifications are larger and share one left edge.",
+      "The camera is darker, with softer light on it and brighter edges, and turns faster.",
+      "“All photos” and “Stay in touch” on the home page are larger.",
+    ],
+  },
+  {
+    version: "3.7.4",
+    date: "2026-12-31",
+    changes: [
+      "Toyota ends on what the pipeline saves: the test that passes opens into a page of its own, where 3 hours count down to 25 seconds.",
+      "The car screen stands on a dashboard, with the road running out ahead of it.",
+      "Coffee is shorter: 42 orders in October, then how much studying got done over them, with less ice on the way down.",
+      "Candle sets behind the dashboard of the car like a sun, instead of going dark, and its links are easier to tell apart.",
+      "The keyboard has one heading, with the kind of tool underneath.",
+      "There are fewer rows of \"really\", the car picks up the red around it, and its smoke tears into streaks.",
+      "The link to the F1 page stands with the other Telogify links.",
+    ],
+  },
+  {
     version: "3.7.3.1",
     date: "2026-12-31",
     changes: [

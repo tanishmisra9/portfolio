@@ -7,7 +7,7 @@ import { unrest, type NameScene } from "./scenes/name";
 import type { Pile } from "./scenes/pile";
 import type { SkillsScene } from "./scenes/skills";
 import type { Figure } from "./scenes/telogify";
-import { loop, retry, wallTime } from "./scenes/toyota";
+import { loop, RETRY, wallTime } from "./scenes/toyota";
 import type { Sound } from "./sound";
 import type { Stage } from "./stage";
 import type { Deep } from "./gl";
@@ -155,13 +155,13 @@ export function createHearing(s: Stage, h: Heard, signal: AbortSignal) {
       bed("pour", pouring * clamp(Math.abs(liquid.v) / 1.6) * last * mix(0.4, 0.13, under) * open, 0.9 + 0.22 * clamp(liquid.amount), 0.14);
 
       // The candle: a match, then the crackle. Going out is silent.
-      const [k0] = tl.hold.candle, leave = part(u, ...Z.stream), lit = pass("lit", r, k0 - 0.03), snuffed = pass("out", leave, 0.16), side = wide ? 0.4 : 0;
+      const [k0] = tl.hold.candle, leave = part(u, ...Z.stream), lit = pass("lit", r, k0 - 0.03), snuffed = pass("out", leave, 0.62), side = wide ? 0.4 : 0;
       // Scrolling back lights it again.
       if (lit > 0 || snuffed < 0) hit("light", { gain: lit > 0 ? 0.28 : 0.16, x: side });
-      bed("crackle", easeOut(part(r, k0 - 0.03, k0 + 0.38)) * (1 - smooth(part(leave, 0.02, 0.3))) * open * (u < 13 ? 1 : 0) * 0.35, 1, 0.25);
+      bed("crackle", easeOut(part(r, k0 - 0.03, k0 + 0.38)) * (1 - smooth(part(leave, 0.3, 0.75))) * open * (u < 13 ? 1 : 0) * 0.35, 1, 0.25);
 
       // The car screen: a soft tone as the button presses itself. On the wall, the one test that fails and then passes.
-      const grid = easeInOut(part(u, ...Z.grid)), clock = loop(s), press = turned("press", still ? 0 : Math.floor(clock + 0.64) % 3), tests = wallTime(s), again = retry(wide);
+      const grid = easeInOut(part(u, ...Z.grid)), clock = loop(s), press = turned("press", still ? 0 : Math.floor(clock + 0.64) % 3), tests = wallTime(s), again = RETRY;
       if (press !== null && smooth(part(u, ...Z.dash)) > 0.8 && grid < 0.1 && awake > 0.5) hit("press", { gain: 0.24, take: Math.floor(clock), x: wide ? 0.35 : 0 });
       if (pass("fails", tests, again.fails + 0.03) > 0 && grid > 0.5) hit("fail", { gain: 0.26, x: wide ? 0.3 : 0 });
       if (pass("passes", tests, again.passes + 0.03) > 0 && grid > 0.5) hit("pass", { gain: 0.26, x: wide ? 0.3 : 0 });

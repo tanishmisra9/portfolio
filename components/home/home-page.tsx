@@ -116,7 +116,7 @@ function Projects({ rows }: { rows: Row[] }) {
 }
 
 function Journey({ linkedin }: { linkedin?: string }) {
-  const { title, sub, eras, aside } = STORY.journey;
+  const { title, eras, aside } = STORY.journey;
   // Three colors take turns, so any number of periods works. Each band fades in from the one before it.
   const tint = (i: number) => `var(--e${(Math.max(0, i) % 3) + 1})`;
   return (
@@ -125,7 +125,6 @@ function Journey({ linkedin }: { linkedin?: string }) {
         <h2>
           <Words text={title} />
         </h2>
-        <p className="under">{sub}</p>
         {/* The camera's room: engine/scenes/memory.ts holds the view still and moves through these. */}
         <div className="moments">
           <div className="view">
@@ -238,11 +237,6 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
           <canvas data-el="mid" data-off aria-hidden />
           <section className="scene" data-el="f1" data-off>
             <h2>{f1.title}</h2>
-            <div className="go">
-              <Go href={f1.link.href} tip={f1.link.tip}>
-                {f1.link.label}
-              </Go>
-            </div>
           </section>
           <section className="scene" data-el="telogify" data-off>
             <p data-el="telogify-before">{telogify.before}</p>
@@ -251,25 +245,47 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
               <Words text={telogify.line} />
             </p>
           </section>
+          {/* How it works, on a lap (engine/scenes/lap.ts). */}
+          <section className="scene" data-lap="why" data-off>
+            <div className="text">
+              <p className="say" data-line data-words>
+                <Words text={telogify.why} />
+              </p>
+            </div>
+          </section>
+          {telogify.steps.map((x) => (
+            <section key={x.value} className="scene" data-lap="step" data-off>
+              <div className="text">
+                <p className="value" data-line>
+                  <Digits value={x.value} />
+                </p>
+                <p className="lead" data-line data-words>
+                  <Words text={x.line} />
+                </p>
+              </div>
+            </section>
+          ))}
           <section className="scene" data-el="season" data-off>
             <div data-el="season-page">
-              <p className="lead">{telogify.season}</p>
-              {telogify.figures.map((x) => (
-                <dl key={x.label}>
-                  <dt>{x.label}</dt>
-                  <dd>
-                    <Digits value={x.value} />
-                  </dd>
-                </dl>
+              <p className="heard">{telogify.heard}</p>
+              {telogify.quotes.map((q) => (
+                <figure key={q.who} className="said">
+                  <blockquote>
+                    <Words text={`“${q.text}”`} />
+                  </blockquote>
+                  <figcaption>{q.who}</figcaption>
+                </figure>
               ))}
               <div className="source">
-                <p>{telogify.source}</p>
                 {home.telogify.stack && <p className="stack">{home.telogify.stack}</p>}
                 <div className="links">
                   <Go href={telogify.link.href} tip={telogify.link.tip}>
                     {telogify.link.label}
                   </Go>
                   {read(telogify.post)}
+                  <Go href={f1.link.href} tip={f1.link.tip}>
+                    {f1.link.label}
+                  </Go>
                 </div>
               </div>
             </div>
@@ -289,43 +305,39 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
           <canvas data-el="front" data-off aria-hidden />
           <section className="scene" data-el="coffee" data-off>
             {coffee.facts.map((x) => (
-              <dl key={x.label} data-fact>
-                <dt>{x.label}</dt>
-                <dd className={/^[a-z]/i.test(x.value) ? "word" : undefined}>
+              <div key={x.label} data-fact>
+                <p className="value">
                   <Digits value={x.value} />
-                </dd>
-                {x.notes.length > 0 && (
-                  <dd className="notes">
-                    {x.notes.map((n) => (
-                      <span key={n}>{n}</span>
-                    ))}
-                  </dd>
-                )}
-              </dl>
+                </p>
+                <p className="label">{x.label}</p>
+                {"note" in x && <p className="note">{x.note}</p>}
+              </div>
             ))}
           </section>
           <section className="scene" data-el="candle" data-off>
             <div className="text">
               <Title before={candle.before} name={candle.name} el="candle-name" />
               <div className="turns">
-                <p className="say" data-line data-words data-to="1.16">
+                <p className="say" data-line data-words data-to="1.3">
                   <Words text={candle.what} />
                 </p>
                 <div>
-                  <p className="say" data-line data-words data-from="1.03">
+                  <p className="say" data-line data-words data-from="1.17">
                     <Words text={candle.adopted} />
                   </p>
-                  <div className="links" data-line data-from="1.18">
+                  <div className="links" data-line data-from="1.32">
                     <Go href={home.candle.press} tip="The foundation’s announcement">
                       Read the press release
                     </Go>
+                  </div>
+                  <div className="links" data-line data-from="1.36">
                     <Go href={home.candle.site} tip="Open the site in a new tab">
                       Visit Candle
                     </Go>
                     {read(candle.post)}
                   </div>
                   {home.candle.stack && (
-                    <p className="stack" data-line data-from="1.18">
+                    <p className="stack" data-line data-from="1.38">
                       {home.candle.stack}
                     </p>
                   )}
@@ -349,7 +361,25 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
                   <Words text={line} />
                 </p>
               ))}
-              <div className="links" data-line>
+            </div>
+          </section>
+          <section className="scene" data-el="payoff" data-off>
+            <div className="text">
+              <i data-el="payoff-tick" aria-hidden />
+              <p className="before" data-line data-words data-from="0.6">
+                <Words text={toyota.payoff.was} />
+              </p>
+              {/* Counts down from 3 hours with the scroll (engine/scenes/toyota.ts). */}
+              <p className="now" data-line data-from="0">
+                <span className="sr-only">{toyota.payoff.now}</span>
+                <span data-el="saved" aria-hidden>
+                  {toyota.payoff.now}
+                </span>
+              </p>
+              <p className="lead" data-line data-from="0.06">
+                {toyota.payoff.line}
+              </p>
+              <div className="links" data-line data-from="0.9">
                 {read(toyota.post)}
               </div>
             </div>
@@ -357,15 +387,14 @@ export function HomePage({ data, version }: { data: PublishedData; version: stri
           <section className="scene" data-el="skills" data-off hidden={home.skills.length === 0}>
             <div className="text">
               <h2 className="name" data-line>
-                <span className="sr-only">{STORY.skills.join(" ")}</span>
-                <span aria-hidden>
-                  {STORY.skills[0]}{" "}
-                  <span data-el="kind">
-                    <span>{home.skills[0]?.name}</span>
-                  </span>{" "}
-                  <span className="rest">{STORY.skills[1]}</span>
-                </span>
+                {STORY.skills}
               </h2>
+              {/* Repeats a line of the list below. */}
+              <div className="kind" data-line aria-hidden>
+                <span data-el="kind">
+                  <span>{home.skills[0]?.name}</span>
+                </span>
+              </div>
               {/* The keyboard is a drawing. This is what it says, for everyone who cannot see it. */}
               <ul data-el="skill-list" data-line>
                 {home.skills.map((g) => (

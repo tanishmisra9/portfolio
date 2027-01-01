@@ -29,7 +29,7 @@ export interface Burnout {
   back: THREE.Vector3;
 }
 
-/** Four lit clouds: big soft lobes at the back, small bright ones on the side the light hits. */
+/** Four lit puffs: big soft lobes at the back, small bright ones on the side the light hits. */
 function cloudTexture() {
   const canvas = sheet(512, 512, (c) => {
     let n = 0;
@@ -87,18 +87,20 @@ export function buildSmoke(floor: THREE.Object3D) {
     g.index = quad.index;
     g.setAttribute("position", quad.attributes.position);
     g.setAttribute("uv", quad.attributes.uv);
-    for (const k of ["pa", "pb"]) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4).setUsage(THREE.DynamicDrawUsage));
+    for (const k of ["pa", "pb", "pc"]) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4).setUsage(THREE.DynamicDrawUsage));
     g.instanceCount = 0;
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms, premultipliedAlpha: true,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       // pa: where it is and how big. pb: how old (0 to 1), how turned, which of the four shapes, how dense.
-      vertexShader: `attribute vec4 pa,pb;varying vec2 v,n;varying float ag,al;
-   void main(){ag=pb.x;al=pb.w*smoothstep(0.,.07,ag)*(1.-smoothstep(.45,1.,ag));float t=pb.z;v=(uv+vec2(mod(t,2.),floor(t*.5)))*.5;n=uv*.55+vec2(pb.w*7.3+t*.31,pb.y*.21-ag*.18);
-    vec2 c=position.xy*pa.w;c=vec2(c.x*cos(pb.y)-c.y*sin(pb.y),c.x*sin(pb.y)+c.y*cos(pb.y));float sc=length(modelMatrix[0].xyz);vec4 mv=modelViewMatrix*vec4(pa.xyz,1.);mv.xy+=c*sc;gl_Position=projectionMatrix*mv;}`,
-      // As a puff ages, noise eats into it, so it breaks into wisps instead of just turning see-through.
-      fragmentShader: `precision mediump float;uniform sampler2D map,nz;uniform float fade;varying vec2 v,n;varying float ag,al;
-   void main(){vec4 t=texture2D(map,v);float w=texture2D(nz,n).r*.65+texture2D(nz,n*2.3+.37).r*.35,cut=mix(-.25,.62,ag);t*=smoothstep(cut,cut+.38,w)*mix(1.,.86,ag);t.rgb*=mix(vec3(1.),vec3(.95,.8,.78),smoothstep(.2,.9,ag));gl_FragColor=t*al*fade;}`,
+      // pc: which way it is thrown over the floor, and how far that draws it out.
+      vertexShader: `attribute vec4 pa,pb,pc;varying vec2 v,n,e;varying float ag,al;
+   void main(){ag=pb.x;al=pb.w*smoothstep(0.,.07,ag)*(1.-smoothstep(.45,1.,ag));float t=pb.z;vec2 q=position.xy;e=q;q=vec2(q.x*cos(pb.y)-q.y*sin(pb.y),q.x*sin(pb.y)+q.y*cos(pb.y));v=(q*.94+.5+vec2(mod(t,2.),floor(t*.5)))*.5;n=vec2(uv.x*.42-ag*.14,uv.y*.8)+vec2(pb.w*7.3+t*.31,pb.w*3.1+t*.17);
+    vec2 d=(modelViewMatrix*vec4(pc.x,0.,pc.y,0.)).xy;d=length(d)>1e-4?normalize(d):vec2(1.,0.);vec2 c=position.xy*pa.w*vec2(1.+pc.z,1.-.3*pc.z);c=c.x*d+c.y*vec2(-d.y,d.x);float sc=length(modelMatrix[0].xyz);vec4 mv=modelViewMatrix*vec4(pa.xyz,1.);mv.xy+=c*sc;gl_Position=projectionMatrix*mv;}`,
+      // Noise drawn out along the way it is thrown tears it into streaks from the start, and eats more of it with age.
+      // Its shaded side is lit by the floor, which is red.
+      fragmentShader: `precision mediump float;uniform sampler2D map,nz;uniform float fade;varying vec2 v,n,e;varying float ag,al;
+   void main(){vec4 t=texture2D(map,v);float w=texture2D(nz,n).r*.65+texture2D(nz,n*2.3+.37).r*.35,cut=mix(.04,.64,ag);t*=smoothstep(cut,cut+.4,w)*(1.-smoothstep(.34,.5,length(e)));float lit=smoothstep(.62,.95,t.g/max(t.a,.001));t.rgb*=mix(vec3(.86,.4,.35),vec3(1.,.9,.87),lit*mix(.55,1.,w))*mix(vec3(1.),vec3(.92,.7,.67),smoothstep(.15,.9,ag));gl_FragColor=t*al*fade;}`,
     }));
     m.renderOrder = front ? 4 : -2;
     m.frustumCulled = false;
@@ -167,16 +169,17 @@ export function buildSmoke(floor: THREE.Object3D) {
     draw(fade: number) {
       uniforms.fade.value = fade;
       meshes.forEach((m, front) => {
-        const a = m.geometry.attributes.pa as THREE.InstancedBufferAttribute, b = m.geometry.attributes.pb as THREE.InstancedBufferAttribute;
+        const [a, b, d] = ["pa", "pb", "pc"].map((k) => m.geometry.attributes[k] as THREE.InstancedBufferAttribute);
         let n = 0;
         for (const p of puffs) {
           if (p.front !== front || n >= MOST) continue;
           a.setXYZW(n, p.x, p.y, p.z, p.size * (0.75 + 2.9 * Math.sqrt(p.age)));
-          b.setXYZW(n, p.age, p.turn, p.shape, 0.42 + 0.3 * p.k);
+          b.setXYZW(n, p.age, p.turn, p.shape, 0.4 + 0.3 * p.k);
+          d.setXYZW(n, p.vx, p.vz, 0.55 * Math.min(1, Math.hypot(p.vx, p.vz) / 1.1), 0);
           n++;
         }
         m.geometry.instanceCount = n;
-        a.needsUpdate = b.needsUpdate = true;
+        a.needsUpdate = b.needsUpdate = d.needsUpdate = true;
         m.visible = n > 0;
       });
     },

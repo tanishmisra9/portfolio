@@ -23,7 +23,8 @@ export interface Lines {
   draw(a: number, b: number): boolean;
 }
 
-export function createLines(s: Stage, section: HTMLElement, rise?: number): Lines {
+/** `span`: a sentence has set off within this much scroll, however long it is. */
+export function createLines(s: Stage, section: HTMLElement, rise?: number, span = 0.36): Lines {
   const lines: Line[] = [...section.querySelectorAll<HTMLElement>("[data-line]")].map((el, i) => ({
     el,
     i,
@@ -34,7 +35,7 @@ export function createLines(s: Stage, section: HTMLElement, rise?: number): Line
     height: 0,
   }));
   const paragraphs = lines.filter((l) => l.words && !l.el.dataset.from && !l.el.dataset.to);
-  const together = paragraphs.length > 1, pace = together ? 0.5 / paragraphs.reduce((n, l) => n + l.words!.length, 0) : 0.026, each = together ? 0.14 : 0.24;
+  const together = paragraphs.length > 1, pace = together ? 0.5 / paragraphs.reduce((n, l) => n + l.words!.length, 0) : Math.min(0.026, span / Math.max(1, ...lines.map((l) => l.words?.length ?? 0))), each = together ? 0.14 : 0.24;
   if (together) {
     let next = paragraphs[0].from;
     for (const l of lines.slice(paragraphs[0].i)) {

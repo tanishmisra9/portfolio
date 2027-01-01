@@ -48,10 +48,10 @@ check("nothing says he built AI, and no amounts of money", !/built (an? )?AI\b(?
 console.log("\nOrder of the scenes:");
 const sheets = (n) => ({ projects: 0, journey: n });
 for (const [name, m] of Object.entries({
-  "as it is today": { season: 1.36, index: 5.1, sheets: sheets(1.2), photos: 1.6, kinds: 5 },
-  "nothing in the lists": { season: 0.9, index: 0, sheets: sheets(0), photos: 0.02, kinds: 0 },
-  "one of each": { season: 1.2, index: 3.9, sheets: sheets(0.95), photos: 0.6, kinds: 1 },
-  "very long lists": { season: 2.4, index: 60, sheets: sheets(15), photos: 4, kinds: 24 },
+  "as it is today": { season: 5.1, quotes: [2.95, 3.25, 3.75, 4.3], index: 5.1, sheets: sheets(1.2), photos: 1.6, kinds: 5 },
+  "nothing in the lists": { season: 2.95, quotes: [], index: 0, sheets: sheets(0), photos: 0.02, kinds: 0 },
+  "one of each": { season: 4, quotes: [2.95, 3.4], index: 3.9, sheets: sheets(0.95), photos: 0.6, kinds: 1 },
+  "very long lists": { season: 9, quotes: [3, 4.5, 6, 7.5], index: 60, sheets: sheets(15), photos: 4, kinds: 24 },
 })) {
   const t = buildTimeline(m), all = [t.length, ...Object.values(t.stop), ...t.rests, ...t.zones.flat(), ...t.zonesUp.flat(), ...t.marks];
   check(`${name}: every place is a number on the page`, all.every((v) => Number.isFinite(v) && v >= 0 && v <= t.length + 1e-9));

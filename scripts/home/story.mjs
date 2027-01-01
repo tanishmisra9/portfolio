@@ -4,7 +4,7 @@
 import { check, finish, open, sleep } from "./open.mjs";
 
 // The `step`s of `WORLD` in engine/scenes/memory.ts, added up.
-const STOPS = [0, 0.5, 1.08, 1.68, 2.22, 2.76];
+const STOPS = [0, 0.46, 1.02, 1.66, 2.18, 2.7];
 const one = async (width, height) => {
   const { browser, page } = await open({ width, height });
   await page.waitForSelector(".home[data-lens]");
@@ -12,7 +12,7 @@ const one = async (width, height) => {
   await page.addStyleTag({ content: ".snow { display: none !important; }" });
   // Without the camera and the lens many of the rules here have to fail.
   if (process.env.BREAK) await page.addStyleTag({ content: ".home .step { transform: translateY(-50%) !important; visibility: visible !important; } .home .step h3 { opacity: 1 !important; } .home .rig { visibility: hidden !important; } .home [data-el=\"wall\"] > i { transform: none !important; } .home .aside { pointer-events: none !important; left: 30% !important; }" });
-  const at = `${width}x${height}`, [top, lift] = await page.evaluate(() => { const e = document.querySelector(".moments"); return [e.getBoundingClientRect().top + scrollY, e.offsetHeight / innerHeight - 1]; }).then(([y, all]) => [y, all - STOPS[5] - 1.66]);
+  const at = `${width}x${height}`, [top, lift] = await page.evaluate(() => { const e = document.querySelector(".moments"); return [e.getBoundingClientRect().top + scrollY, e.offsetHeight / innerHeight - 1]; }).then(([y, all]) => [y, all - STOPS[5] - 1.54]);
   /** Scrolls there and waits until nothing moves any more. Returns every moment: where it is, how large, how clear. */
   const look = (y) => page.evaluate(async (y) => {
     const all = [...document.querySelectorAll(".step")], now = () => all.map((e) => e.style.transform + e.style.opacity).join() + (document.querySelector(".rig")?.dataset.wide ?? "") + (document.querySelector('[data-el="wall"]')?.style.transform ?? "");
@@ -133,8 +133,8 @@ const one = async (width, height) => {
   const there = await look(after(0)), mine = await listed();
   check(`${at}: the list has the view to itself`, mine.seen === 1 && mine.whole && there.every((o) => o.sharp < 0.05), `list ${mine.seen}, moments ${there.map((o) => o.sharp.toFixed(2)).join(" ")}`);
   check(`${at}: and the last moment joins the ones before it`, there[5].seen > 0.1 && there[5].size < 0.85, `${there[5].seen.toFixed(2)} at ${there[5].size.toFixed(2)}`);
-  const off = await page.evaluate(() => { const g = document.createRange(); g.selectNodeContents(document.querySelector(".aside h3")); const b = g.getBoundingClientRect(); return Math.abs(b.left + b.width / 2 - innerWidth / 2) / innerWidth; });
-  check(`${at}: and stands in the middle`, off < 0.03, `${(off * 100).toFixed(1)} % off`);
+  const edges = await page.evaluate(() => ["h3", "li", ".links a span.relative"].map((q) => { const g = document.createRange(); g.selectNodeContents(document.querySelector(`.aside ${q}`)); return Math.min(...[...g.getClientRects()].filter((b) => b.width > 9 && b.left > 1).map((b) => b.left)); }));
+  check(`${at}: and all of it starts on one edge`, Math.max(...edges) - Math.min(...edges) < 4, edges.map((v) => v.toFixed(1)).join(" "));
 
   // The handoff: the same scroll with the page over the glass and without it. Small, or the grain counts for more than the words.
   const take = async (opacity) => {
@@ -144,7 +144,8 @@ const one = async (width, height) => {
   };
   await look(after(0.198));
   await sleep(900);
-  const pair = [await take("1"), await take("0")], changed = await page.evaluate(async (pair) => {
+  const pair = [await take("1"), await take("0")];
+  const changed = await page.evaluate(async (pair) => {
     const [a, b] = await Promise.all(pair.map(async (src) => {
       const img = new Image();
       img.src = `data:image/png;base64,${src}`;

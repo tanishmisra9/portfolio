@@ -10,10 +10,12 @@ export const Z = {
   lean: [3.65, 4.35],
   coffee: [6, 8],
   stream: [9.7, 10.6],
-  dash: [10.13, 10.55],
+  /** The dashboard comes up over the candle, which sets behind it. */
+  dash: [9.72, 10.52],
   grid: [11.55, 12.2],
-  fall: [12.3, 12.95],
-  keyIn: [12.35, 13],
+  /** The green page deepens into the ground of the keyboard, which comes up out of it. */
+  fall: [12.3, 13.05],
+  keyIn: [12.35, 13.05],
   drop: [15.32, 15.8],
   rise: [19.7, 20.44],
   contact: [20.14, 20.48],
@@ -23,7 +25,7 @@ export const Z = {
 /** The name has left. */
 export const HEAD = 0.86;
 /** How much scroll the wall of "really" takes. */
-export const WALL = 1.4 + HEAD - 0.55;
+export const WALL = 1 + HEAD - 0.55;
 
 /** The F1 part runs on `f`: scroll with the wall taken out. Each move starts where the one before it ends, or the scroll does nothing in between. */
 export const F = { zoom: [0.96, 2.55], enter: [2.2, 3.15], go: [3.8, 4.7], up: [4.98, 5.95] } as const;
@@ -35,28 +37,34 @@ export const wallAt = (r: number) =>
 /** Once the last of Telogify is there, with its link, it scrolls on for this many screens before the ice comes. */
 export const PAUSE = 0.35;
 
+/** How it works, on the lap (scenes/lap.ts), in screens from where Telogify's name has gone: when its first line comes, from one line to
+ *  the next, how long each stays, and when what people said comes up after it. */
+export const STORY_AT = { first: -0.4, step: 0.74, stay: 0.6, lines: 4, room: 0.14, length: 2.95 } as const;
+
 /** The coffee, in screens: the first `FILL` of it brings the surface up the page, after that it is how deep you are. */
-export const DEPTH = 3.85;
+export const DEPTH = 3.3;
 export const FILL = 0.9;
 export const poured = (u: number) => clamp((u - Z.coffee[0]) / (Z.coffee[1] - Z.coffee[0])) * DEPTH;
 const uAt = (deep: number) => Z.coffee[0] + ((Z.coffee[1] - Z.coffee[0]) * (deep + FILL)) / DEPTH;
-/** How deep you are when each of the three facts is in the middle. */
-const FACT_RESTS = [1.2, 1.8, 2.38];
+/** How deep you are when each of the two facts is in the middle. */
+const FACT_RESTS = [0.98, 1.64];
 export const depth = (q: number) => (q < 1 ? q * (1 - FILL) : q - FILL);
 
-/** Screens of scroll to one screen of coffee, `deep` down. It slows for the headline and each fact and gathers again, in one
- *  smooth swell: a hold with corners felt like the page sticking there. */
-const pace = (deep: number) => 1.4 + [0.3, ...FACT_RESTS].reduce((n, d) => n + 0.5 * Math.exp(-(((deep - d) / 0.2) ** 2)), 0);
+/** Screens of scroll to one screen of coffee, `deep` down. It hardly slows for the headline and each fact: at 1.2 and up to
+ *  1.7 the words moved at little more than half the speed of the scroll, and the page felt stuck. */
+const pace = (deep: number) => 1 + [0.3, ...FACT_RESTS].reduce((n, d) => n + 0.16 * Math.exp(-(((deep - d) / 0.2) ** 2)), 0);
 /** From where the headline lands to the bottom of the coffee, in steps too small to feel. */
 const DIVE_FROM = 0.12, DIVE_STEP = (DEPTH - FILL - DIVE_FROM) / 60;
 
 /** One entry per kind of key on the keyboard. */
-export type Hold = "wall" | "candle" | "toyota" | "grid" | "keys" | "index";
+export type Hold = "wall" | "candle" | "toyota" | "grid" | "payoff" | "keys" | "index";
 
 /** Lengths that depend on the content, in screens. Measured on every layout. */
 export interface Measured {
-  /** How far the season's figures scroll. */
+  /** How far the rest of Telogify scrolls: how it works, then what people said. */
   season: number;
+  /** Where each thing people said is read, in the same screens. */
+  quotes: number[];
   /** Projects and "How I got here", together. */
   index: number;
   /** Where each sheet starts inside the index. */
@@ -107,10 +115,10 @@ export function buildTimeline(m: Measured): Timeline {
     // By now the page is full. The last cubes land above its top edge, where nobody sees them, so they take hardly any scroll.
     [4.35, 0.03],
     // Straight to where the surface reaches the page: below it, scroll would do nothing.
-    [6.06, 0.02], [uAt(DIVE_FROM), 0.65],
-    // The page slows down a little around each fact, or a flick goes past all three.
+    [Z.coffee[0] + 0.231 / DEPTH, 0.02], [uAt(DIVE_FROM), 0.65],
+    // The page slows down a little around each fact, or a flick goes past both.
     ...Array.from({ length: 60 }, (_, i): Step => [uAt(DIVE_FROM + (i + 1) * DIVE_STEP), pace(DIVE_FROM + (i + 0.5) * DIVE_STEP) * DIVE_STEP]), [8.2, 1.95, "candle"], [9.7, 0.05], [10.6, 0.8], [10.8, 0.2],
-    [10.85, 1.15, "toyota"], [11.55, 0.02], [12.2, 0.7], [12.28, 1.8, "grid"], [13.05, 0.8], [13.2, keys, "keys"], [15.3, 0.02],
+    [10.85, 1.15, "toyota"], [11.55, 0.02], [12.2, 0.7], [12.28, 1.5, "grid"], [12.29, 2.05, "payoff"], [13.05, 0.9], [13.2, keys, "keys"], [15.3, 0.02],
     [15.8, 0.6], [16, sheets - 0.22, "index"], [17.9, 0.02], [18.3, 0.62], [19.7, m.photos], [Z.end, 0.8],
   ];
   const map: [r: number, u: number][] = [[0, 0]];
@@ -153,8 +161,8 @@ export function buildTimeline(m: Measured): Timeline {
   const photoStops = Math.max(1, Math.ceil(m.photos / 0.6));
   const rests = [
     0, HEAD + 0.2, 0.55 + WALL * 0.6, 1.02 + WALL, stop.f1, stop.telogify,
-    ...[0.02, m.season * 0.37, m.season * 0.74, m.season].map((v) => F.up[1] + WALL + v),
-    coffeeLine, ...FACT_RESTS.map(deep), stop.candle, hold.candle[0] + 1.65, stop.toyota, hold.grid[0] + 0.9,
+    ...[...Array.from({ length: STORY_AT.lines }, (_, i) => STORY_AT.first + i * STORY_AT.step + (i && STORY_AT.room) + 0.42), ...m.quotes.map((v) => Math.min(v, m.season)), m.season].map((v) => F.up[1] + WALL + v),
+    coffeeLine, deep(FACT_RESTS[0] - 0.1), deep(FACT_RESTS[1] - 0.04), stop.candle, hold.candle[0] + 1.65, stop.toyota, hold.grid[0] + 0.75, hold.payoff[0] + 1.3,
     ...Array.from({ length: m.kinds }, (_, i) => kindAt(i + 0.5) + (i || kinds === 1 ? 0 : 0.12)),
     index.full, index.end,
     ...Array.from({ length: photoStops + 1 }, (_, i) => index.end + 1 + (m.photos * i) / photoStops),
@@ -164,13 +172,13 @@ export function buildTimeline(m: Measured): Timeline {
     [0.12, HEAD + 0.15],
     [1.12 + WALL, 3.12 + WALL],
     [F.go[0] + WALL + 0.06, F.go[1] + WALL + 0.06],
-    [F.up[0] + WALL + 0.03, F.up[1] + WALL + 0.06],
+    [F.up[0] + WALL + 0.03, F.up[1] + WALL + STORY_AT.first + STORY_AT.stay],
     [toR(Z.lean[0]) + 0.2, coffeeLine],
-    [deep(2.7), hold.candle[0] + 0.42],
+    [deep(DEPTH - FILL - 0.25), hold.candle[0] + 0.42],
     [hold.candle[1] + 0.03, hold.toyota[0] + 0.08],
-    // Where the last of its paragraphs and the link have arrived.
+    // Where its paragraph has arrived.
     [hold.toyota[1] + 0.05, hold.grid[0] + 0.72],
-    ...(m.kinds ? ([[hold.grid[1] + 0.03, hold.keys[0] + 0.38], [hold.keys[1] + 0.03, index.full]] as const) : ([[hold.grid[1] + 0.03, index.full]] as const)),
+    ...(m.kinds ? ([[hold.payoff[1] + 0.03, hold.keys[0] + 0.38], [hold.keys[1] + 0.03, index.full]] as const) : ([[hold.payoff[1] + 0.03, index.full]] as const)),
     // The move at the end of the story is all the reader's own.
     ...(m.shot ? [] : ([[index.end + 0.3, index.end + 1]] as const)),
     [toR(Z.rise[0]) + 0.02, toR(Z.contact[1])],

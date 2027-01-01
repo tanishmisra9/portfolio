@@ -7,10 +7,12 @@ import type { Pile } from "./pile";
 import { createFigure, risen } from "./telogify";
 
 /** How deep each fact is, in screens. */
-const FACTS_AT = [1.5, 2.1, 2.66];
+const FACTS_AT = [1.22, 1.95];
 /** How the shader stretches depth into color. */
-const SHADE = (1.22 * 5) / 2.95;
-const DEPTHS = [1.9, 1.94, 1.99, 2.03, 2.33, 2.37, 2.42, 2.47, 2.52, 2.57, 2.92, 2.97, 3.03, 3.09, 3.15];
+const SHADE = (1.22 * 5) / (DEPTH - FILL);
+/** Where each cube waits: most of them by the headline, a few on the way down. On a phone they keep to the gaps between the figures. */
+const DEPTHS = [1.58, 1.61, 1.64, 1.67, 1.7, 1.73, 1.76, 1.79, 2.36, 2.46, 2.6];
+const DEPTHS_WIDE = [1.2, 1.27, 1.33, 1.4, 1.46, 1.53, 1.6, 1.72, 1.9, 2.12, 2.36];
 
 interface Float {
   /** Turn, share of the scroll it moves at, easing. */
@@ -46,7 +48,7 @@ interface Front extends Float {
 }
 
 /** Pace, starting point and tilt in degrees of each floating word. Long words tilt less. */
-const BOB = [[1.4, 0, 2.5], [1.12, 1.9, 2], [0.98, 3.7, 1.3], [1.26, 5.2, 2.1], [0.9, 2.6, 1.2]];
+const BOB = [[1.24, 0, 6.5], [1, 1.9, 4.6], [0.86, 3.7, 2.8], [1.12, 5.2, 4.8], [0.78, 2.6, 2.8]];
 
 /**
  * Inside the coffee. Three things move at three speeds: the words go at the pace of the scroll, the coffee comes up faster
@@ -57,10 +59,10 @@ export function createCoffee(s: Stage, liquid: Liquid, pile: Pile) {
   const section = s.el("coffee"), facts = [...section.querySelectorAll<HTMLElement>("[data-fact]")], figures = facts.map((el) => createFigure(s, el));
   let sizes: { w: number; h: number }[] = [], places: { x: number; y: number; w: number; h: number }[] = [], textSize = 1, sink = 0;
 
-  const cubes: Drifting[] = Array.from({ length: 23 }, (_, n) => {
+  const cubes: Drifting[] = Array.from({ length: DEPTHS.length }, (_, n) => {
     const i = n + 7;
     return {
-      x: 0.1 + 0.8 * ((i * 0.618 + 0.1) % 1), row: DEPTHS[n] ?? 9, s: ([0.12, 0.09][n] ?? [0.16, 0.1, 0.135, 0.08, 0.15][i % 5]) + 0.02 * seeded(i + 3), a: seeded(i) * 6, b: seeded(i + 7) * 6,
+      x: 0.1 + 0.8 * ((i * 0.618 + 0.1) % 1), row: DEPTHS[n], s: ([0.12, 0.09][n] ?? [0.16, 0.1, 0.135, 0.08, 0.15][i % 5]) + 0.02 * seeded(i + 3), a: seeded(i) * 6, b: seeded(i + 7) * 6,
       column: 0, push: 0, vpush: 0, k: 0, ease: 4 + seeded(i + 50) * 7, rate: 0.72 + seeded(i + 90) * 0.62, up: 0, y0: null, X: 0, Y: 0, S: 1,
     };
   });
@@ -91,7 +93,7 @@ export function createCoffee(s: Stage, liquid: Liquid, pile: Pile) {
     return mix(s.look.day ? 0.5 : 0.3, 1, smooth(n));
   };
   const scaleOf = (wide: number) => (s.wide ? s.unit * wide : Math.min(s.unit, s.H * 0.5));
-  const heightOf = (c: Drifting, i: number, k: number) => 0.5 + ((s.wide ? 1.4 + i * 0.085 : c.row) - 0.5 - k) * c.rate;
+  const heightOf = (c: Drifting, i: number, k: number) => 0.5 + ((s.wide ? DEPTHS_WIDE[i] : c.row) - 0.5 - k) * c.rate;
 
   return {
     figures,
@@ -99,7 +101,7 @@ export function createCoffee(s: Stage, liquid: Liquid, pile: Pile) {
       const { W, H, edge, nav } = s;
       const range = document.createRange();
       sizes = facts.map((el) => {
-        const figure = el.children[1] as HTMLElement;
+        const figure = el.children[0] as HTMLElement;
         fitLine(figure, W - 2 * edge);
         let w = 0;
         for (const c of el.children) {
@@ -154,7 +156,9 @@ export function createCoffee(s: Stage, liquid: Liquid, pile: Pile) {
         c.push += c.vpush * n;
       }
       /* Ice floats, so it keeps rising when the scroll stops. One that leaves through the top while its own place is still on
-         the screen comes back in from below, so a page left alone never runs out of ice. */
+         the screen comes back in from below, so a page left alone never runs out of ice. Further
+         down it stays gone: there the figures have the room. */
+      const calm = depth(liquid.amount) < 1.1;
       for (const c of [...cubes, ...front]) {
         if (!inside || still) {
           c.up = 0;
@@ -163,7 +167,7 @@ export function createCoffee(s: Stage, liquid: Liquid, pile: Pile) {
         if (c.y0 === null || liquid.top > -0.4) continue;
         const m = c.S * 1.6;
         if (c.y0 < H * 1.25 && c.y0 - c.up > -m) c.up += dt * H * (0.026 + 0.03 * c.rate);
-        if (c.y0 - c.up <= -m && c.y0 > -m) c.up -= H + m * 2;
+        if (calm && c.y0 - c.up <= -m && c.y0 > -m) c.up -= H + m * 2;
       }
     },
     /** A finger or mouse pushes the ice it touches. */
@@ -182,7 +186,7 @@ export function createCoffee(s: Stage, liquid: Liquid, pile: Pile) {
         surface: clamp((liquid.top + 0.45) / 0.25),
         heights: liquid.heights,
         // Halfway between the things you read, so each has a shade of its own.
-        shades: [(FACTS_AT[0] - 0.12) * k, ((end(0) + FACTS_AT[1]) / 2) * k, ((end(1) + FACTS_AT[2]) / 2) * k, (end(2) + 0.3) * k],
+        shades: [(FACTS_AT[0] - 0.12) * k, ((end(0) + FACTS_AT[1]) / 2) * k, (end(1) + 0.02) * k, (end(1) + 0.3) * k],
       };
     },
     /** The ice, the near side of the drink and the bubbles. The drink itself is drawn by the shader. */
@@ -238,7 +242,7 @@ export function createCoffee(s: Stage, liquid: Liquid, pile: Pile) {
         const y = ((((b.y - time * b.v * 1.9 - deep * (0.55 + b.v * 6)) % 1) + 1) % 1) * H * 1.1, x = b.x * W + Math.sin(time + b.y * 20) * 5;
         // They shrink away behind the figures, and never show above the surface.
         const size = FACTS_AT.reduce((n, at, i) => {
-          const d = y / H - at + deep, tall = [0.34, 0.2, 0.2][i];
+          const d = y / H - at + deep, tall = sizes[i].h / H;
           return Math.min(n, Math.max(part(-d, 0.01, 0.05), part(d, tall - 0.02, tall + 0.03)));
         }, 1) * (surface ? part(y / H - liquid.level(clamp(x / W)), 0, 0.05) : 1);
         if (size <= 0) continue;
@@ -260,7 +264,7 @@ export function createCoffee(s: Stage, liquid: Liquid, pile: Pile) {
         const spread = d > 0 ? d * d * 0.6 * row[i] : 0;
         e.style.opacity = String(smooth(part(H - places[i].y - places[i].h - (sink + Math.max(0, spread) * H), -H * 0.015, H * 0.05)));
         const [pace, start, tilt] = BOB[i], t = time * pace + start;
-        const x = textSize * 0.03 * Math.sin(t * 0.63 + i * 2), y = textSize * (0.085 * Math.sin(t) + 0.025 * Math.sin(t * 1.7 + i));
+        const x = textSize * (0.075 * Math.sin(t * 0.63 + i * 2) + 0.02 * Math.sin(t * 1.3 + i)), y = textSize * (0.13 * Math.sin(t) + 0.04 * Math.sin(t * 1.7 + i));
         e.style.transform = still ? "" : `translate(${x.toFixed(2)}px,${(spread * H + y).toFixed(2)}px) rotate(${(tilt * Math.sin(t * 0.8 + 1.1)).toFixed(3)}deg)`;
       });
     },

@@ -14,12 +14,12 @@ import { buildMelt } from "./melt";
 /** Lets the page breathe between two pieces of work. Rejects once the work is no longer wanted. */
 export type Pause = () => Promise<void>;
 
-/** A soft studio: big lights the car's paint and the keys reflect. */
-function studio(renderer: THREE.WebGLRenderer) {
+/** A soft studio: big lights the car's paint and the keys reflect. The car stands in a red one, as its floor is. */
+function studio(renderer: THREE.WebGLRenderer, red = false) {
   const room = new THREE.Scene();
-  room.background = new THREE.Color(0.5, 0.5, 0.51);
-  const light = (x: number, y: number, z: number, w: number, h: number, i: number) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(i, i, i), side: THREE.DoubleSide }));
+  room.background = red ? new THREE.Color(0.62, 0.04, 0.025) : new THREE.Color(0.5, 0.5, 0.51);
+  const light = (x: number, y: number, z: number, w: number, h: number, i: number, glow = false) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: glow && red ? new THREE.Color(2.6, 0.12, 0.05) : new THREE.Color(i, i, i), side: THREE.DoubleSide }));
     m.position.set(x, y, z);
     m.lookAt(0, 0, 0);
     room.add(m);
@@ -27,8 +27,8 @@ function studio(renderer: THREE.WebGLRenderer) {
   light(-6, 3, 4, 3, 9, 3.4);
   light(6, 5, 2, 2, 8, 2.4);
   light(0, 9, 0, 9, 6, 2.6);
-  light(0, -7, 0, 12, 12, 0.1);
-  light(3, 1, -8, 6, 3, 1.2);
+  light(0, -7, 0, 12, 12, 0.1, true);
+  light(3, 1, -8, 6, 3, 1.2, true);
   const maker = new THREE.PMREMGenerator(renderer), target = maker.fromScene(room, 0.03);
   maker.dispose();
   disposeScene(room);
@@ -84,7 +84,7 @@ export async function createDeep(s: Stage, context: WebGL2RenderingContext, lett
   // Asking for the errors makes the page wait for the graphics card.
   renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   const parts: Parts = {};
-  let env: THREE.WebGLRenderTarget | null = null, ratio = 0, w = 0, h = 0;
+  let env: THREE.WebGLRenderTarget | null = null, redEnv: THREE.WebGLRenderTarget | null = null, ratio = 0, w = 0, h = 0;
 
   /** Sizes the drawing buffer for the scene whose turn it is. */
   const take = (r: number) => {
@@ -111,7 +111,9 @@ export async function createDeep(s: Stage, context: WebGL2RenderingContext, lett
       await pause();
       env = studio(renderer);
       await pause();
-      parts.car = await buildCar(s, renderer, env.texture, drive, pause);
+      redEnv = studio(renderer, true);
+      await pause();
+      parts.car = await buildCar(s, renderer, redEnv.texture, drive, pause);
       await pause();
       parts.brew = await buildBrew(s, renderer, pause);
       await pause();
@@ -159,6 +161,7 @@ export async function createDeep(s: Stage, context: WebGL2RenderingContext, lett
       if (parts.melt) disposeScene(parts.melt.scene);
       if (parts.brew) disposeScene(parts.brew.scene);
       env?.dispose();
+      redEnv?.dispose();
       renderer.dispose();
       // Browsers allow only a few contexts at a time. Hand this one back now, not whenever it is collected.
       if (!lost) renderer.forceContextLoss();

@@ -12,14 +12,21 @@ export const STORY = {
     before: "I built",
     name: "Telogify",
     line: "Three insights from every F1 race weekend.",
-    season: "The result says who won. Telogify answers the rest. Here’s its 2026 season.",
-    // Typed in by hand from Telogify. Update them there and here together.
-    figures: [
-      { label: "Clean laps", value: "42,735" },
-      { label: "Corner passes analyzed", value: "493,460" },
-      { label: "Insights written from all of it", value: "127" },
+    why: "Some of the best stories in a race weekend are sitting in the *data.* I built Telogify to go get them.",
+    // How it works, a figure a step. Typed in by hand from Telogify: update them there and here together.
+    steps: [
+      { value: "42,735", line: "clean laps of the 2026 season, each one full of data." },
+      { value: "493,460", line: "passes through a corner, measured and compared by code." },
+      { value: "127", line: "insights, written by AI. None goes out until every number checks out." },
     ],
-    source: "From official timing data.",
+    heard: "What people around F1 said",
+    // Word for word from telogify.com/how-it-works.
+    quotes: [
+      { text: "Neat job on Telogify, the extra layer of analytics is an interesting touch, worth developing.", who: "Race strategy team member, Formula 1 team" },
+      { text: "We took a look at the platform and it’s impressive work, especially for a solo developer.", who: "F1 timing and data project" },
+      { text: "Hey, this is really great.", who: "Video producer, F1 YouTube channel" },
+      { text: "Love the design.", who: "F1 data project maintainers" },
+    ],
     link: { label: "Visit Telogify", tip: "Open Telogify in a new tab", href: "https://www.telogify.com" },
     post: { slug: "Telogify-build", label: "Read how I built it" },
   },
@@ -28,16 +35,15 @@ export const STORY = {
   coffee: {
     line: ["I", "also", "really", "like", "coffee."],
     facts: [
-      { label: "Busiest month of 2026", value: "October", notes: ["42 Starbucks orders", "Go-to: iced white mocha with hazelnut"] },
-      { label: "Stars earned in four months", value: "3,097", notes: [] },
-      { label: "Studying actually done over coffee", value: "0%", notes: [] },
+      { value: "42", label: "Starbucks orders in October alone.", note: "Usually an iced white mocha with hazelnut." },
+      { value: "0%", label: "of my studying actually done over coffee." },
     ],
   },
   candle: {
     before: "I also built",
     name: "Candle",
-    what: "Research on a *rare* *eye* *disease,* in one place.",
-    adopted: "Officially adopted by the *Choroideremia* *Research* *Foundation.*",
+    what: "Every clinical trial and research paper on *choroideremia,* a rare inherited eye disease, in plain language.",
+    adopted: "Now officially adopted by the *Choroideremia* *Research* *Foundation.*",
     press: "https://www.einpresswire.com/article/918493577/choroideremia-research-foundation-highlights-candle-a-patient-developed-resource-hub-advancing-access-to-chm-research",
     site: "https://candleforchm.org",
     post: { slug: "candle-v2", label: "Read how I rebuilt it" },
@@ -46,38 +52,36 @@ export const STORY = {
     build: { before: "At Toyota, I built", name: "a pipeline", line: "that turns written instructions into automated test scripts." },
     retry: { before: "If a script comes out wrong", name: "it tries again.", lines: [
         "The exact error goes back to where it started, so each retry fixes *only* *what* *went* *wrong.*",
-        "It works in batches, with several AI models, and keeps up with the team’s code.",
-        // Both figures are in the published post.
-        "Writing a test case took *3\u00a0hours.* Now it takes *25\u00a0seconds.*",
       ] },
+    // Both figures are in the published post.
+    payoff: { was: "What took 3 hours now takes", now: "25 seconds.", line: "to turn a written test case into an automation script." },
     post: { slug: "toyota-reflection", label: "Read about my summer there" },
     // What a person writes, on the car screen. Made up for this page.
     steps: ["Play some music.", "Skip this song.", "Go back home."],
   },
-  skills: ["What", "I build with"],
+  skills: "What I build with.",
   projects: { title: "What else I’ve built." },
   // Jobs, schools and certificates, told as one story. Written here, not read from /admin, until the admin has fields for it.
   journey: {
     title: "How I got here.",
-    sub: "The short version, in order.",
     // In the order they happened. Add a step to the last group, or a new group for a new period: the colors take turns. A date is when it began.
     // *Stars* mark what changed.
     eras: [
       [
-        { date: "June 2023", head: "I got my *first* *part-time* *job.*", line: "I welcomed students, helped customers and did office work at a college prep center.", meta: "Student Worker, Karen Dillard’s College Prep" },
-        { date: "March 2024", head: "I interned in *AI* *before* *college.*", line: "I trained a model to help flag sensitive data, and retraining it on its own mistakes helped lift accuracy from 22% to 90%.", meta: "Data, Analytics, and AI Intern, Q Spark Group" },
+        { date: "jun 2023", head: "I got my *first* *part-time* *job.*", line: "I welcomed students, helped customers and did office work at a college prep center.", meta: "Student Worker, Karen Dillard’s College Prep" },
+        { date: "mar 2024", head: "I interned in *AI* *before* *college.*", line: "I trained a model to help flag sensitive data, and retraining it on its own mistakes helped lift accuracy from 22% to 90%.", meta: "Data, Analytics, and AI Intern, Q Spark Group" },
       ],
       [
-        { date: "May 2025", head: "I graduated from *Plano* *West.*", line: "I played clarinet in the marching band and helped lead the AI Club.", meta: "Plano West Senior High School" },
-        { date: "August 2025", head: "I committed to being a *Boilermaker.*", line: "I’m studying computer science with concentrations in machine intelligence and security, plus a statistics minor.", meta: "Purdue University" },
+        { date: "may 2025", head: "I graduated from *Plano* *West.*", line: "I played clarinet in the marching band and helped lead the AI Club.", meta: "Plano West Senior High School" },
+        { date: "aug 2025", head: "I became a *Boilermaker.*", line: "I’m studying computer science with concentrations in machine intelligence and security, plus a statistics minor.", meta: "Purdue University" },
       ],
       [
-        { date: "May 2026", head: "I spent the summer at *Toyota.*", line: "Back in Plano, I built an AI pipeline that turns written tests for car infotainment screens into automation scripts.", meta: "Software Engineering Co-op, Toyota Motor North America" },
-        { date: "Now", head: "I’m working with *The* *Data* *Mine.*", line: "My team is working with Cummins to help technicians capture clearer images of engine parts.", meta: "Corporate Partners, Purdue University" },
+        { date: "may 2026", head: "I spent the summer at *Toyota.*", line: "Back in Plano, I built an AI pipeline that turns written tests for car infotainment screens into automation scripts.", meta: "Software Engineering Co-op, Toyota Motor North America" },
+        { date: "now", head: "I’m working with *The* *Data* *Mine.*", line: "My team is working with Cummins to help technicians capture clearer images of engine parts.", meta: "Corporate Partners, Purdue University" },
       ],
     ],
     aside: {
-      title: "Certifications *along* *the* *way.*",
+      title: "*Certifications* along the way.",
       // One line each, in this order. `courses` is how many are finished, `href` a page that proves it. The issuer only when the title does not say it.
       credentials: [
         { title: "Google AI Professional Certificate", done: true },
@@ -165,7 +169,7 @@ export interface Row {
   href?: string;
 }
 export interface SkillGroup {
-  /** Fills the blank in "What ___ I build with". */
+  /** Stands under the heading while its keys are lit. */
   name: string;
   keys: { label: string }[];
 }
@@ -182,13 +186,13 @@ export interface HomeContent {
 /** These two have scenes of their own. */
 const OWN_SCENE = ["project-candle", "project-telogify"];
 
-/** The stored names of the skill groups are headings. These read well in the middle of a sentence. */
+/** The stored names of the skill groups, shorter. */
 const GROUP_NAME: Record<string, string> = {
-  "Programming Languages": "languages",
-  "AI & Machine Learning": "AI libraries",
-  "Backend & Data": "backend and data",
-  Frontend: "frontend",
-  "Developer Tools": "tools",
+  "Programming Languages": "Languages",
+  "AI & Machine Learning": "AI & ML",
+  "Backend & Data": "Data & backend",
+  Frontend: "Frontend",
+  "Developer Tools": "Developer tools",
 };
 /**
  * The keyboard shows a selection. `keys` maps what a key says to the stored skill it stands for; `off` are stored skills

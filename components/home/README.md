@@ -5,7 +5,8 @@ One long scroll, drawn as you go: the name melts into a ball, then a wall of "re
 | Part | What it does |
 |---|---|
 | `home-page.tsx` | All the markup, rendered on the server from the published content. `data-el` names what the engine looks up. |
-| `content.ts` | What the page says. Lists come from the published snapshot; the story's own lines (F1, Telogify, coffee, Candle, Toyota) are in `STORY`. Telogify's three figures are typed in by hand there. |
+| `content.ts` | What the page says. Lists come from the published snapshot; the story's own lines (F1, Telogify, coffee, Candle, Toyota) are in `STORY`. Telogify's season figures and what people said are typed in by hand there. |
+| `engine/lap.ts` | The speeds of Ferrari and Mercedes over one lap of the 2026 British Grand Prix, read off the official timing data with FastF1. `engine/scenes/lap.ts` draws them: one lap that explains how Telogify works. `engine/scenes/floor.ts` paints the red it lies on. |
 | `home.css` | Layout and type, all under `.home`. Portrait first; `min-aspect-ratio: 105/100` is "wide". |
 | `home-client.tsx` | Starts and stops the engine, and falls back to the plain page. |
 | `engine/timeline.ts` | Where everything happens. **Pacing is changed here, and only here.** |
@@ -23,7 +24,7 @@ One long scroll, drawn as you go: the name melts into a ball, then a wall of "re
 - **The name melts into a blob that rises away, and the owner likes that** (2026-12-27). At rest the letters are solid: they hold, step to new lengths and settle without swinging. "Goopy" was about the constant swaying and the moving subtitle, not the melt.
 - **The menu** belongs to the site and has no background. `engine/nav.ts` gives it colors that suit the scene behind it, and takes them back on leaving.
 - **No scroll without an effect.** Every step of the scroll moves something you can see, at any pace. A pause for reading slows down or keeps drifting, it never stops, and one move starts where the last one ends. `scripts/home/effect.mjs` fails on any 50 px that show nothing.
-- **The coffee slows around its facts.** One smooth swell (`pace` in `timeline.ts`), about 0.5 to 0.7 of the speed of the scroll; without it a flick went past all three. It used to hold at 0.16 with sharp corners, and that felt sticky.
+- **The coffee hardly slows for its facts** (`pace` in `timeline.ts`): the words move at about 0.9 of the speed of the scroll. At 0.16 it felt sticky, and at 0.55 to 0.65 still "super stubborn".
 - **Several paragraphs arrive as one**, top to bottom (`createLines` in `reveal.ts`).
 - **Two clocks.** `r` is scroll in screens; `u` is scene time. Scenes are written in `u`; `buildTimeline` decides how much scroll each stretch takes, from measured content. Never compare a scroll position with a `u` number.
 - **Two heights.** Things are laid out in `H` (100svh) and painted down to `V` (100lvh), so a phone's address bar can come and go without a jump or a gap. CSS offsets from the bottom need `--under`.
